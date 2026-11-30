@@ -14,6 +14,7 @@ import {
   defaultDayIndex,
   festivalDayRows,
   festivalIcs,
+  festivalSpan,
   festivalScopeId,
   groupByStart,
   nowAndNext,
@@ -217,6 +218,17 @@ describe('festivalIcs', () => {
       { _key: 'son', date: '2027-01-31' },
     ],
   };
+
+  it('spans the whole festival as one all-day entry for Google and Outlook', () => {
+    expect(festivalSpan(festival, 'en', 'https://example.org/bgm')).toMatchObject({
+      title: 'Board Game Masters 2027',
+      allDayDate: '2027-01-29',
+      allDayEndDate: '2027-01-31',
+      location: 'Tasta bydelshus, Tastaveden 2',
+      url: 'https://example.org/bgm',
+    });
+    expect(festivalSpan({ ...festival, days: [] }, 'en')).toBeUndefined();
+  });
 
   it('makes one entry per session, with stable ids from the Sanity keys', () => {
     const entries = festivalIcs(festival, 'en', 'https://example.org/bgm');

@@ -23,6 +23,7 @@ import {
   festivalDate,
   festivalDayIcs,
   festivalIcs,
+  festivalSpan,
   formatsOf,
   nowAndNext,
   scheduledSessions,
@@ -226,6 +227,7 @@ export function FestivalProgram({ festival }: { festival: FestivalTypes }) {
             <span className="flex flex-wrap gap-x-4">
               <AddToCalendar
                 event={wholeFestival()}
+                span={festivalSpan(festival, locale, window.location.href)}
                 filename={`${festival.slug}.ics`}
                 label={t('program.addToCalendar')}
                 linkClassName="focus-visible:outline-focus-ring underline underline-offset-4 focus-visible:outline-2"

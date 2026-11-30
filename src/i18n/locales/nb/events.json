@@ -136,6 +136,7 @@
     "google": "Google Kalender",
     "outlook": "Outlook",
     "file": "Last ned .ics-fil",
-    "menu": "Velg kalender"
+    "menu": "Velg kalender",
+    "wholeHint": "Hele arrangementet som én oppføring"
   }
 }

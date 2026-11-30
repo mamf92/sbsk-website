@@ -54,5 +54,6 @@ export function useCalendarLabels() {
     outlook: t('calendarMenu.outlook'),
     file: t('calendarMenu.file'),
     menu: t('calendarMenu.menu'),
+    wholeHint: t('calendarMenu.wholeHint'),
   };
 }

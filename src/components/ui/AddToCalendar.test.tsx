@@ -48,6 +48,26 @@ describe('AddToCalendar', () => {
     ]);
   });
 
+  it('gives Google and Outlook the whole range for a programme, and says so', async () => {
+    const span = {
+      ...event,
+      title: 'Festival',
+      allDayDate: '2027-01-29',
+      allDayEndDate: '2027-01-31',
+    };
+    render(<AddToCalendar event={[event, event]} span={span} filename="x.ics" label="Program" />);
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getAllByRole('menuitem').map((i) => i.firstChild?.textContent)).toEqual([
+      'Apple Kalender',
+      'Google Kalender',
+      'Outlook',
+      'Last ned .ics-fil',
+    ]);
+    expect(screen.getAllByText('Hele arrangementet som én oppføring')).toHaveLength(2);
+    const href = screen.getByRole('menuitem', { name: /Google Kalender/ }).getAttribute('href')!;
+    expect(new URL(href).searchParams.get('dates')).toBe('20270129/20270201');
+  });
+
   it('moves with the arrow keys and closes on Escape, returning focus to the trigger', async () => {
     render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
     const trigger = screen.getByRole('button');

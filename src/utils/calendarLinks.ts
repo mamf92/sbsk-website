@@ -26,7 +26,7 @@ function nextDay(date: string): string {
 /** Google Calendar's «new event» page, filled in. Opens in a tab; the person picks the account. */
 export function googleCalendarUrl(event: IcsEventInput): string {
   const dates = event.allDayDate
-    ? `${event.allDayDate.replace(/-/g, '')}/${nextDay(event.allDayDate).replace(/-/g, '')}`
+    ? `${event.allDayDate.replace(/-/g, '')}/${nextDay(event.allDayEndDate ?? event.allDayDate).replace(/-/g, '')}`
     : `${compactUtc(event.start)}/${compactUtc(event.end)}`;
   const params = new URLSearchParams({
     action: 'TEMPLATE',
@@ -49,7 +49,7 @@ export function outlookCalendarUrl(event: IcsEventInput): string {
   });
   if (event.allDayDate) {
     params.set('startdt', event.allDayDate);
-    params.set('enddt', nextDay(event.allDayDate));
+    params.set('enddt', nextDay(event.allDayEndDate ?? event.allDayDate));
     params.set('allday', 'true');
   } else {
     params.set('startdt', event.start.toISOString().replace(/\.\d{3}Z$/, 'Z'));

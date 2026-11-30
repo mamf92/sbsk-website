@@ -5,6 +5,8 @@ export type AddToCalendarLabels = {
   file: string;
   /** Names the menu for assistive tech. */
   menu: string;
+  /** Under Google and Outlook when they add a whole programme as one entry. */
+  wholeHint: string;
 };
 
 /** Norwegian, for the sections that are not translated. Translated pages pass their own. */
@@ -14,4 +16,5 @@ export const NB_CALENDAR_LABELS: AddToCalendarLabels = {
   outlook: 'Outlook',
   file: 'Last ned .ics-fil',
   menu: 'Velg kalender',
+  wholeHint: 'Hele arrangementet som én oppføring',
 };
