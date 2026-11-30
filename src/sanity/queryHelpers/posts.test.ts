@@ -5,19 +5,40 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const fetchMock = vi.fn();
 vi.mock('../client', () => ({ client: { fetch: (...args: unknown[]) => fetchMock(...args) } }));
 
-const { POST_BY_SLUG_QUERY, postDetailLoader } = await import('./posts');
+const { MORE_POSTS_QUERY, POST_BY_SLUG_QUERY, postDetailLoader } = await import('./posts');
 
 const args = (id?: string) => ({ params: { id } }) as unknown as LoaderFunctionArgs;
 
 describe('postDetailLoader', () => {
   beforeEach(() => fetchMock.mockReset());
 
-  it('passes the slug as a parameter and returns the post', async () => {
-    fetchMock.mockResolvedValue({ _id: 'p1', title: 'Høstprogrammet' });
+  it('passes the slug as a parameter and returns the post with the newest others', async () => {
+    fetchMock.mockImplementation((query: string) =>
+      Promise.resolve(
+        query === MORE_POSTS_QUERY
+          ? [{ _id: 'p2', title: 'Godt nytt år!' }]
+          : { _id: 'p1', title: 'Høstprogrammet' },
+      ),
+    );
     await expect(postDetailLoader(args('host"]'))).resolves.toEqual({
       post: { _id: 'p1', title: 'Høstprogrammet' },
+      more: [{ _id: 'p2', title: 'Godt nytt år!' }],
     });
     expect(fetchMock).toHaveBeenCalledWith(POST_BY_SLUG_QUERY, { slug: 'host"]' });
+    expect(fetchMock).toHaveBeenCalledWith(MORE_POSTS_QUERY, { slug: 'host"]' });
+  });
+
+  it('still returns the post when «Flere innlegg» fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    fetchMock.mockImplementation((query: string) =>
+      query === MORE_POSTS_QUERY
+        ? Promise.reject(new Error('offline'))
+        : Promise.resolve({ _id: 'p1', title: 'Høstprogrammet' }),
+    );
+    await expect(postDetailLoader(args('host'))).resolves.toEqual({
+      post: { _id: 'p1', title: 'Høstprogrammet' },
+      more: [],
+    });
   });
 
   it('is a 404 when there is no such post, and a 400 without a slug', async () => {

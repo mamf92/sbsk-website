@@ -63,15 +63,36 @@ export const POST_BY_SLUG_QUERY = `*[_type == "post" && slug.current == $slug][0
   }
 }`;
 
-/** `/innlegg/:id`: one post by its slug. 404 when there is none. */
+// «Flere innlegg» beside a post: the newest others, with only what a card shows. The first
+// inline photo and the first carousel photo are enough for `getThumbnail`.
+export const MORE_POSTS_QUERY = `*[
+  _type == "post"
+  && defined(slug.current)
+  && slug.current != $slug
+]|order(publishedAt desc)[0...3]{
+  _id, title, subtitle, slug, publishedAt, category,
+  "content": content[_type == "image"][0...1]{..., asset->{_id, url, metadata{dimensions, lqip}}},
+  "carousel": carousel[0...1]{..., asset->{_id, url, metadata{dimensions, lqip}}}
+}`;
+
+/**
+ * `/innlegg/:id`: one post by its slug, 404 when there is none. `more` is the newest other
+ * posts; a failure there costs only that list, never the post.
+ */
 export async function postDetailLoader({ params }: LoaderFunctionArgs) {
   const slug = params.id;
   if (!slug) throw new Response('Missing post slug', { status: 400 });
-  const post = await client.fetch<PostTypes | null>(POST_BY_SLUG_QUERY, { slug });
+  const [post, more] = await Promise.all([
+    client.fetch<PostTypes | null>(POST_BY_SLUG_QUERY, { slug }),
+    client.fetch<PostTypes[] | null>(MORE_POSTS_QUERY, { slug }).catch((error) => {
+      console.error('More posts failed to load:', error);
+      return null;
+    }),
+  ]);
   if (!post || typeof post !== 'object' || !('_id' in post)) {
     throw new Response('Post not found', { status: 404 });
   }
-  return { post };
+  return { post, more: Array.isArray(more) ? more : [] };
 }
 
 // `/innlegg`: every post, newest first. Capped so the page cannot grow unbounded.
