@@ -59,7 +59,7 @@ export function GameNightStrip({
             alle, ingen påmelding
           </p>
         </div>
-        <ol className="-mx-4 flex snap-x gap-4 overflow-x-auto px-4 pt-3 pb-4 sm:mx-0 sm:px-0">
+        <ol className="-mx-4 flex snap-x scroll-px-4 gap-4 overflow-x-auto px-4 pt-3 pb-4 sm:mx-0 sm:scroll-px-0 sm:px-0">
           {nights.map((event, i) => {
             const start = new Date(event.eventStartTime);
             const note = isSpecialEvent(event)
