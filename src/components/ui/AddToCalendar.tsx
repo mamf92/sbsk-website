@@ -156,7 +156,9 @@ export function AddToCalendar({
     'aria-haspopup': 'menu' as const,
     'aria-expanded': open,
     'aria-controls': open ? menuId : undefined,
-    onClick: () => (open ? close() : openMenu(false)),
+    // `detail` is 0 for Enter and Space, so a keyboard user lands on the first choice: the
+    // panel is portalled, so Tab from the trigger would not reach it.
+    onClick: (e: React.MouseEvent) => (open ? close() : openMenu(e.detail === 0)),
     onKeyDown: onTriggerKeyDown,
   };
 

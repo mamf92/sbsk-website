@@ -63,6 +63,15 @@ describe('AddToCalendar', () => {
     expect(trigger).toHaveFocus();
   });
 
+  it('moves focus into the menu when opened with Enter', async () => {
+    render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
+    screen.getByRole('button').focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Apple Kalender' })).toHaveFocus(),
+    );
+  });
+
   it('keeps the accessible name of an icon-only trigger', () => {
     render(
       <AddToCalendar
