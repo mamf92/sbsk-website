@@ -1,6 +1,6 @@
 import { Link, useLoaderData } from 'react-router-dom';
 import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
-import { CalendarTitleBand } from '../components/sections/redesign/CalendarTitleBand';
+import { PageTitleBand } from '../components/ui/PageTitleBand';
 import { GameNightStrip } from '../components/sections/redesign/GameNightStrip';
 import { SeasonBoard } from '../components/sections/redesign/SeasonBoard';
 import { PosterGrid } from '../components/sections/redesign/UpcomingHighlights';
@@ -42,7 +42,7 @@ export default function CalendarRedesign() {
 
   return (
     <div className="dark:bg-darkestblue bg-white">
-      <CalendarTitleBand
+      <PageTitleBand
         title="Kalender"
         intro="Spillkveld annenhver torsdag. Turneringer, julespill og festivalen innimellom."
         actions={

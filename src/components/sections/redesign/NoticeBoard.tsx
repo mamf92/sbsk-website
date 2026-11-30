@@ -1,25 +1,15 @@
 import { Link } from 'react-router-dom';
-import { toPlainText } from '@portabletext/react';
-import type { PortableTextBlock } from '@portabletext/types';
 import type { PostTypes } from '../../../sanity/queryHelpers/posts';
 import { getThumbnail } from '../../../sanity/queryHelpers/posts';
 import { urlFor } from '../../../sanity/sanityImageUrl';
 import { formatDate } from '../../../utils/eventDateFormat';
+import { postExcerpt } from '../../../utils/postExcerpt';
 import { SectionHeading } from '../../ui/SectionHeading';
 import { TextLink } from '../../ui/TextLink';
 import { postCategory } from './eventStyles';
 import ArrowRight from '../../../assets/icons/arrows/arrowright.svg?react';
 
 const TILTS = ['tilt-left', 'tilt-right', 'tilt-left', 'tilt-right'];
-
-function excerpt(post: PostTypes, length: number) {
-  const blocks = (post.content ?? []).filter(
-    (block): block is PortableTextBlock =>
-      block._type === 'block' && (block as { style?: string }).style === 'normal',
-  );
-  const plain = toPlainText(blocks);
-  return plain.length > length ? `${plain.slice(0, length).replace(/\s+\S*$/, '')} …` : plain;
-}
 
 /**
  * «Oppslagstavla»: the latest posts as notes pinned to the club's notice board. The newest is a
@@ -100,7 +90,7 @@ function Note({
         .auto('format')
         .url()
     : null;
-  const text = lead && !image ? excerpt(post, 300) : '';
+  const text = lead && !image ? postExcerpt(post, 300) : '';
   return (
     <li className={`flex ${lead ? 'md:col-span-2' : ''} ${hiddenOnPhone ? 'max-md:hidden' : ''}`}>
       <Link
