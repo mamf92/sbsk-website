@@ -297,6 +297,33 @@ describe('CalendarSection', () => {
     expect(screen.queryByRole('heading', { name: 'Høstturnering' })).not.toBeInTheDocument();
   });
 
+  it('adds an event to a calendar from an icon button without toggling the row', async () => {
+    renderSection();
+    const row = card('Ukentlig spillkveld');
+    await userEvent.click(
+      within(row).getByRole('button', { name: 'Legg Ukentlig spillkveld i kalenderen' }),
+    );
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      'Apple Kalender',
+      'Google Kalender',
+      'Outlook',
+      'Last ned .ics-fil',
+    ]);
+    expect(row).toHaveAttribute('data-expanded', 'false');
+    // A choice in the portalled menu must not open the row either.
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Last ned .ics-fil' }));
+    expect(row).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it('offers no add-to-calendar on a past event', async () => {
+    renderSection();
+    await userEvent.click(screen.getByRole('button', { name: 'Tidligere' }));
+    expect(screen.getByRole('heading', { name: 'Sommerspillkveld' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Legg Sommerspillkveld i kalenderen' }),
+    ).not.toBeInTheDocument();
+  });
+
   it('expands and collapses an event through the chevron', async () => {
     renderSection();
 

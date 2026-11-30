@@ -136,6 +136,7 @@
     "google": "Google Calendar",
     "outlook": "Outlook",
     "file": "Download .ics file",
-    "menu": "Choose a calendar"
+    "menu": "Choose a calendar",
+    "wholeHint": "Whole event as one entry"
   }
 }

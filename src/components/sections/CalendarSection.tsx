@@ -14,6 +14,9 @@ import { Dropdown } from '../ui/Dropdown';
 import { Divider } from '../ui/Divider';
 import EmptyState from '../ui/EmptyState';
 import { AvatarStack } from '../ui/AvatarStack';
+import { AddToCalendar } from '../ui/AddToCalendar';
+import { calendarEventIcs } from '../../utils/eventIcs';
+import { siteUrl } from '../../utils/siteUrl';
 import { groupByMonth } from '../../utils/groupByMonth';
 import { urlFor } from '../../sanity/sanityImageUrl';
 import calendarDefaultImage from '../../assets/images/calendar-default.webp';
@@ -591,6 +594,9 @@ export function EventRow({
   const attending = rsvp.isAttending(event._id);
   const error = rsvp.errors[event._id];
   const panelId = `event-panel-${event._id}`;
+  // Past events are not worth putting in a calendar.
+  const canAdd = !past && end.getTime() >= Date.now();
+  const hasTrailing = expandable || linksOut || canAdd;
 
   return (
     <div
@@ -650,9 +656,9 @@ export function EventRow({
         )}
 
         <div
-          className={`relative flex flex-1 flex-wrap items-center pr-12 sm:flex-nowrap ${
-            agenda ? 'gap-3 p-3 sm:gap-4 sm:px-4' : 'gap-4 p-4 sm:gap-5'
-          }`}
+          className={`relative flex flex-1 flex-wrap items-center ${
+            canAdd ? 'pr-24 sm:pr-4' : 'pr-12'
+          } sm:flex-nowrap ${agenda ? 'gap-3 p-3 sm:gap-4 sm:px-4' : 'gap-4 p-4 sm:gap-5'}`}
         >
           {agenda ? (
             <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-0.5 sm:flex-1">
@@ -707,36 +713,54 @@ export function EventRow({
           )}
 
           {/* Absolute so it never claims a row of its own once the actions wrap. */}
-          {expandable && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={panelId}
-              aria-label={expanded ? `Skjul ${event.title}` : `Vis mer om ${event.title}`}
-              onClick={(clickEvent) => {
-                clickEvent.stopPropagation();
-                onToggle();
-              }}
-              className="focus-visible:outline-focus-ring absolute top-4 right-3 flex h-7 w-7 cursor-pointer items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:static sm:top-auto sm:right-auto"
-            >
-              <ExpandIcon
-                className={[
-                  'h-5 w-5 fill-current transition-transform duration-(--duration-base) ease-out',
-                  'motion-reduce:transition-none',
-                  expanded ? 'rotate-180' : 'rotate-0',
-                ].join(' ')}
-              />
-            </button>
-          )}
+          {hasTrailing && (
+            <div className="absolute top-3 right-2 flex items-center gap-1 sm:static">
+              {canAdd && (
+                // The whole row toggles on click, and React bubbles the portalled menu's clicks
+                // through here too, so stop them at this wrapper.
+                <span onClick={(clickEvent) => clickEvent.stopPropagation()}>
+                  <AddToCalendar
+                    iconOnly
+                    event={calendarEventIcs(event, siteUrl())}
+                    filename={`${event.title}.ics`}
+                    label="Legg i kalenderen"
+                    ariaLabel={`Legg ${event.title} i kalenderen`}
+                    size="sm"
+                  />
+                </span>
+              )}
+              {expandable && (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
+                  aria-label={expanded ? `Skjul ${event.title}` : `Vis mer om ${event.title}`}
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation();
+                    onToggle();
+                  }}
+                  className="focus-visible:outline-focus-ring flex h-7 w-7 cursor-pointer items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <ExpandIcon
+                    className={[
+                      'h-5 w-5 fill-current transition-transform duration-(--duration-base) ease-out',
+                      'motion-reduce:transition-none',
+                      expanded ? 'rotate-180' : 'rotate-0',
+                    ].join(' ')}
+                  />
+                </button>
+              )}
 
-          {linksOut && detailPath && (
-            <Link
-              to={detailPath}
-              aria-label={`Les mer om ${event.title}`}
-              className="focus-visible:outline-focus-ring absolute top-4 right-3 flex h-7 w-7 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:static sm:top-auto sm:right-auto"
-            >
-              <ArrowRight className="h-5 w-5 fill-current" />
-            </Link>
+              {linksOut && detailPath && (
+                <Link
+                  to={detailPath}
+                  aria-label={`Les mer om ${event.title}`}
+                  className="focus-visible:outline-focus-ring flex h-7 w-7 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <ArrowRight className="h-5 w-5 fill-current" />
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </div>

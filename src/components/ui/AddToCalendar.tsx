@@ -9,10 +9,15 @@ import { downloadIcs, openInAppleCalendar, type IcsEventInput } from '../../util
 
 type AddToCalendarProps = {
   /**
-   * One event, or several (a festival programme). Google and Outlook take a single event in a
-   * link, so several offer only the file choices.
+   * One event, or several (a festival programme). Apple Calendar and the file take all of
+   * them. Google and Outlook take one event in a link, so several need `span`.
    */
   event: IcsEventInput | IcsEventInput[];
+  /**
+   * For several events: the single entry Google and Outlook get (the whole date range). The
+   * menu says so under both. Without it, several events offer only the file choices.
+   */
+  span?: IcsEventInput;
   /** The `.ics` file name for Apple Calendar and the download. */
   filename: string;
   /** The visible text of the trigger. Ignored when `iconOnly`. */
@@ -35,7 +40,7 @@ type AddToCalendarProps = {
 // One 44px row per choice, as in `ProfileMenu`, but on the light/dark panel `Dropdown` uses,
 // since this opens on every kind of surface. `hover:` is already gated to real pointers.
 const row =
-  'flex h-control-md w-full cursor-pointer items-center px-4 text-left font-body text-base ' +
+  'flex min-h-control-md w-full cursor-pointer flex-col justify-center px-4 py-1 text-left font-body text-base ' +
   'font-bold text-darkestblue no-underline hover:bg-gray-100 focus-visible:bg-gray-100 ' +
   'focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-2 ' +
   'focus-visible:outline-focus-ring dark:text-white dark:hover:bg-white/10 ' +
@@ -57,6 +62,7 @@ type Placement = { top?: number; bottom?: number; left: number; minWidth: number
  */
 export function AddToCalendar({
   event,
+  span,
   filename,
   label,
   ariaLabel,
@@ -73,6 +79,9 @@ export function AddToCalendar({
   const panelRef = React.useRef<HTMLDivElement>(null);
   const menuId = React.useId();
   const single = Array.isArray(event) ? undefined : event;
+  const linked = single ?? span;
+
+  const hint = <span className="block text-xs font-normal opacity-80">{labels.wholeHint}</span>;
 
   const rows = () =>
     Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
@@ -95,10 +104,10 @@ export function AddToCalendar({
       Math.max(GUTTER, rect.left),
       Math.max(GUTTER, window.innerWidth - minWidth - GUTTER),
     );
-    // Rows are 44px; four plus padding is under 200px. Open upward when below is too tight.
+    // Rows are 44px; four plus padding, and two hint lines, is under 260px. Open upward when below is too tight.
     const below = window.innerHeight - rect.bottom;
     setPlacement(
-      below < 200 && rect.top > below
+      below < 260 && rect.top > below
         ? { bottom: window.innerHeight - rect.top + 4, left, minWidth }
         : { top: rect.bottom + 4, left, minWidth },
     );
@@ -216,27 +225,29 @@ export function AddToCalendar({
             >
               {labels.apple}
             </button>
-            {single && (
+            {linked && (
               <>
                 <a
                   role="menuitem"
                   className={row}
-                  href={googleCalendarUrl(single)}
+                  href={googleCalendarUrl(linked)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => close()}
                 >
                   {labels.google}
+                  {span && !single && hint}
                 </a>
                 <a
                   role="menuitem"
                   className={row}
-                  href={outlookCalendarUrl(single)}
+                  href={outlookCalendarUrl(linked)}
                   target="_blank"
                   rel="noopener noreferrer"
                   onClick={() => close()}
                 >
                   {labels.outlook}
+                  {span && !single && hint}
                 </a>
               </>
             )}
