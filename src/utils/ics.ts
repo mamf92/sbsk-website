@@ -9,6 +9,8 @@ export interface IcsEventInput {
   uid?: string;
   /** `YYYY-MM-DD` for an all-day entry, written as a date rather than as `start`/`end` times. */
   allDayDate?: string;
+  /** Last day, inclusive, for an all-day entry that spans several days. Defaults to `allDayDate`. */
+  allDayEndDate?: string;
 }
 
 /** The day after a `YYYY-MM-DD` date, as `YYYYMMDD`: an all-day DTEND is exclusive. */
@@ -76,7 +78,7 @@ function vevent(event: IcsEventInput, stamp: string): string[] {
     ...(event.allDayDate
       ? [
           `DTSTART;VALUE=DATE:${event.allDayDate.replace(/-/g, '')}`,
-          `DTEND;VALUE=DATE:${nextIcsDate(event.allDayDate)}`,
+          `DTEND;VALUE=DATE:${nextIcsDate(event.allDayEndDate ?? event.allDayDate)}`,
         ]
       : [`DTSTART:${toIcsUtc(event.start)}`, `DTEND:${toIcsUtc(event.end)}`]),
     `SUMMARY:${escapeIcsText(event.title)}`,

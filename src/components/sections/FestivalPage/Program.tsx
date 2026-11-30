@@ -13,6 +13,7 @@ import {
   defaultDayIndex,
   festivalDate,
   festivalIcs,
+  festivalSpan,
   formatsOf,
   groupByStart,
   nowAndNext,
@@ -152,6 +153,7 @@ export function Program({ festival }: { festival: FestivalTypes }) {
             variant="secondary"
             size="sm"
             event={festivalIcs(festival, locale, window.location.href)}
+            span={festivalSpan(festival, locale, window.location.href)}
             filename={`${festival.slug}.ics`}
             label={t('program.addToCalendar')}
             labels={calendarLabels}

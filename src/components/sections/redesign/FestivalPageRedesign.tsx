@@ -28,6 +28,7 @@ import {
   festivalDate,
   festivalDateLabel,
   festivalIcs,
+  festivalSpan,
   scheduledSessions,
 } from '../../../utils/festival';
 import { AddToCalendar } from '../../ui/AddToCalendar';
@@ -216,6 +217,7 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
               {!(signupOpen && hasProgramme) && (
                 <AddToCalendar
                   event={festivalIcs(festival, locale, window.location.href)}
+                  span={festivalSpan(festival, locale, window.location.href)}
                   filename={`${festival.slug}.ics`}
                   variant={signupOpen || hasProgramme ? 'tertiary' : 'primary'}
                   size="lg"

@@ -21,6 +21,13 @@ describe('googleCalendarUrl', () => {
     expect(url.searchParams.get('details')).toBe('https://example.org/kalender');
   });
 
+  it('ends a multi-day all-day entry the day after its last day', () => {
+    const url = new URL(
+      googleCalendarUrl({ ...timed, allDayDate: '2027-01-29', allDayEndDate: '2027-01-31' }),
+    );
+    expect(url.searchParams.get('dates')).toBe('20270129/20270201');
+  });
+
   it('writes an all-day entry as dates with an exclusive end', () => {
     const url = new URL(googleCalendarUrl({ ...timed, allDayDate: '2026-12-31' }));
     expect(url.searchParams.get('dates')).toBe('20261231/20270101');
