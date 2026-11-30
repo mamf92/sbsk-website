@@ -130,5 +130,12 @@
     "signupComing": "Sign-up coming soon",
     "place": "Venue",
     "dayElsewhere": "Other venue: {{place}}"
+  },
+  "calendarMenu": {
+    "apple": "Apple Calendar",
+    "google": "Google Calendar",
+    "outlook": "Outlook",
+    "file": "Download .ics file",
+    "menu": "Choose a calendar"
   }
 }

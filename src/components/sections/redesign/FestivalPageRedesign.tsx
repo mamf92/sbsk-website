@@ -15,7 +15,7 @@ import { Link } from '../../ui/Link';
 import { FestivalProgram } from './FestivalProgram';
 import { VenueDetails } from './VenueDetails';
 import { PrintProgram } from '../FestivalPage/PrintProgram';
-import { useEventsT } from '../../../i18n';
+import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { pickLocale } from '../../../i18n/pickLocale';
 import { useLocale, useTranslatedContent } from '../../../hooks/locale/useLocale';
 import { components } from '../../../sanity/editors/portableTextComponents';
@@ -30,7 +30,7 @@ import {
   festivalIcs,
   scheduledSessions,
 } from '../../../utils/festival';
-import { downloadIcs } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 import { googleMapsUrl } from '../../../utils/mapUrl';
 import { openExternal, safeExternalUrl, safeLinkUrl } from '../../../utils/safeUrl';
 import { signupState } from '../../../utils/signup';
@@ -63,6 +63,7 @@ function LocaleRichText({ value }: { value: LocaleBlock | undefined }) {
 export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) {
   useTranslatedContent();
   const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
   const { locale } = useLocale();
   const langOf = (lang?: string) => (lang && lang !== locale ? lang : undefined);
   const nbLang = langOf('nb');
@@ -122,8 +123,6 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
     };
   }, [titleText]);
 
-  const wholeFestival = () =>
-    downloadIcs(festivalIcs(festival, locale, window.location.href), `${festival.slug}.ics`);
   const outline = 'border-2 border-white max-sm:w-full';
 
   return (
@@ -215,16 +214,16 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
                 </a>
               )}
               {!(signupOpen && hasProgramme) && (
-                <Button
+                <AddToCalendar
+                  event={festivalIcs(festival, locale, window.location.href)}
+                  filename={`${festival.slug}.ics`}
                   variant={signupOpen || hasProgramme ? 'tertiary' : 'primary'}
                   size="lg"
-                  icon="calendar"
                   className={signupOpen || hasProgramme ? outline : 'max-sm:w-full'}
-                  onClick={wholeFestival}
-                  aria-label={t('redesign.festivalWhole')}
-                >
-                  {t('addToCalendar')}
-                </Button>
+                  label={t('addToCalendar')}
+                  ariaLabel={t('redesign.festivalWhole')}
+                  labels={calendarLabels}
+                />
               )}
             </div>
           )}

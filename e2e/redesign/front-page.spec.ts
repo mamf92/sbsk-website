@@ -18,13 +18,16 @@ test('the next game night is the hero', async ({ page }) => {
   await expect(hero.getByRole('link', { name: 'Vis i kart' })).toBeVisible();
 });
 
-test('«Legg i kalenderen» downloads an .ics file', async ({ page }) => {
+test('«Legg i kalenderen» offers a calendar choice, and the file downloads', async ({ page }) => {
   await page.goto('/');
-  const download = page.waitForEvent('download');
   await page
     .getByRole('region', { name: 'Neste spillkveld' })
     .getByRole('button', { name: /Legg i kalenderen/ })
     .click();
+  await expect(page.getByRole('menuitem', { name: 'Google Kalender' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Outlook' })).toBeVisible();
+  const download = page.waitForEvent('download');
+  await page.getByRole('menuitem', { name: 'Last ned .ics-fil' }).click();
   expect((await download).suggestedFilename()).toMatch(/\.ics$/);
 });
 

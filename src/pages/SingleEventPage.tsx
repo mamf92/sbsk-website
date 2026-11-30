@@ -9,7 +9,6 @@ import type { EventFact } from '../components/ui/EventFacts';
 import { EventHero } from '../components/ui/EventHero';
 import { EventKeyInfo } from '../components/ui/EventKeyInfo';
 import { EventPageLayout } from '../components/ui/EventPageLayout';
-import { Button } from '../components/ui/Buttons';
 import { Panel } from '../components/ui/Panel';
 import { SignupBlock } from '../components/ui/SignupBlock';
 import { SponsorGrid, SponsorStrip } from '../components/ui/Sponsors';
@@ -26,8 +25,9 @@ import {
   timeRange,
 } from '../utils/eventDateFormat';
 import { signupState } from '../utils/signup';
-import { downloadIcs, type IcsEventInput } from '../utils/ics';
-import { useEventsT } from '../i18n';
+import type { IcsEventInput } from '../utils/ics';
+import { AddToCalendar } from '../components/ui/AddToCalendar';
+import { useCalendarLabels, useEventsT } from '../i18n';
 import { pickLocale } from '../i18n/pickLocale';
 import { useLocale, useTranslatedContent } from '../hooks/locale/useLocale';
 import { redesignEnabled } from '../utils/featureFlags';
@@ -54,6 +54,7 @@ export default function SingleEventPage() {
 function EventPage({ event }: { event: CalendarEventTypes }) {
   useTranslatedContent();
   const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
   const { locale } = useLocale();
   const nbLang = locale === 'nb' ? undefined : 'nb';
 
@@ -125,15 +126,15 @@ function EventPage({ event }: { event: CalendarEventTypes }) {
       actions={
         <>
           <SignupBlock signup={event.signup} now={now} />
-          <Button
+          <AddToCalendar
+            event={ics}
+            filename={`${event.title}.ics`}
             variant="secondary"
             size="sm"
-            icon="add"
-            onClick={() => downloadIcs(ics, `${event.title}.ics`)}
-            aria-label={t('addEventToCalendar', { title: event.title })}
-          >
-            {t('addToCalendar')}
-          </Button>
+            label={t('addToCalendar')}
+            ariaLabel={t('addEventToCalendar', { title: event.title })}
+            labels={calendarLabels}
+          />
         </>
       }
     />

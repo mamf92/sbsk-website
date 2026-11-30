@@ -20,7 +20,7 @@ import {
 import { CURRENT_LEGAL_VERSION } from '../../utils/legal';
 import { CLUB_EMAIL, CLUB_EMAIL_HREF } from '../../utils/contact';
 import { clockTime, formatDayLong } from '../../utils/eventDateFormat';
-import { downloadIcs } from '../../utils/ics';
+import { AddToCalendar } from '../ui/AddToCalendar';
 import type { CalendarEventTypes } from '../../sanity/queryHelpers/events';
 
 type FieldName = keyof MembershipApplicationValues;
@@ -311,21 +311,12 @@ function WhileYouWait({ event }: { event: CalendarEventTypes }) {
         {event.location ? `${event.location} fra ${clockTime(start)}` : `Fra ${clockTime(start)}`}.
         Ingen påmelding.
       </p>
-      <Button
-        type="button"
-        variant="primary"
-        size="md"
-        icon="calendar"
+      <AddToCalendar
+        event={{ title: event.title, start, end, location: event.location }}
+        filename="spillkveld.ics"
+        label="Legg i kalenderen"
         className="w-fit"
-        onClick={() =>
-          downloadIcs(
-            { title: event.title, start, end, location: event.location },
-            'spillkveld.ics',
-          )
-        }
-      >
-        Legg i kalenderen
-      </Button>
+      />
     </div>
   );
 }
