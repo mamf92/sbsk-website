@@ -5,7 +5,7 @@ import { Chip } from '../../ui/Chip';
 import EmptyState from '../../ui/EmptyState';
 import { Segmented } from '../../ui/Segmented';
 import { SessionCard } from '../../ui/SessionCard';
-import { useEventsT } from '../../../i18n';
+import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { useLocale } from '../../../hooks/locale/useLocale';
 import type { FestivalTypes, SessionFormat } from '../../../sanity/queryHelpers/festivals';
 import { formatDayShort } from '../../../utils/eventDateFormat';
@@ -19,7 +19,7 @@ import {
   scheduledSessions,
   sessionDateTimes,
 } from '../../../utils/festival';
-import { downloadIcs } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 
 /** `?dag=2` is the second day, counted from 1 so the URL reads like the page. */
 export const DAY_PARAM = 'dag';
@@ -43,6 +43,7 @@ function useMinuteClock(): Date {
  */
 export function Program({ festival }: { festival: FestivalTypes }) {
   const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
   const { locale } = useLocale();
   const now = useMinuteClock();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -147,19 +148,14 @@ export function Program({ festival }: { festival: FestivalTypes }) {
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <Button
+          <AddToCalendar
             variant="secondary"
             size="sm"
-            icon="add"
-            onClick={() =>
-              downloadIcs(
-                festivalIcs(festival, locale, window.location.href),
-                `${festival.slug}.ics`,
-              )
-            }
-          >
-            {t('program.addToCalendar')}
-          </Button>
+            event={festivalIcs(festival, locale, window.location.href)}
+            filename={`${festival.slug}.ics`}
+            label={t('program.addToCalendar')}
+            labels={calendarLabels}
+          />
           {hasProgramme && (
             <Button variant="tertiary" size="sm" onClick={() => window.print()}>
               {t('program.print')}

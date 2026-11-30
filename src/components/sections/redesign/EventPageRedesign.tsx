@@ -14,7 +14,7 @@ import { SectionHeading } from '../../ui/SectionHeading';
 import { SponsorLine } from '../../ui/Sponsors';
 import { RelatedPosts } from '../../ui/RelatedPosts';
 import { EventSignUp } from './EventSignUp';
-import { useEventsT } from '../../../i18n';
+import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { pickLocale } from '../../../i18n/pickLocale';
 import { useLocale, useTranslatedContent } from '../../../hooks/locale/useLocale';
 import { useAuth } from '../../../hooks/authContext/authContext';
@@ -22,7 +22,8 @@ import { useRsvp } from '../../../hooks/useRsvp';
 import { memberPortalEnabled } from '../../../utils/featureFlags';
 import { countdownLabel } from '../../../utils/eventHighlights';
 import { googleMapsUrl } from '../../../utils/mapUrl';
-import { downloadIcs, type IcsEventInput } from '../../../utils/ics';
+import type { IcsEventInput } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 import { openExternal, safeExternalUrl } from '../../../utils/safeUrl';
 import { signupState } from '../../../utils/signup';
 import {
@@ -56,6 +57,7 @@ const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1
 export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
   useTranslatedContent();
   const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
   const { locale } = useLocale();
   const nbLang = locale === 'nb' ? undefined : 'nb';
   const now = new Date();
@@ -133,16 +135,16 @@ export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
   };
 
   const calendarButton = (
-    <Button
+    <AddToCalendar
+      event={ics}
+      filename={`${event.title}.ics`}
       variant={canSignUp || clubSignUp ? 'tertiary' : 'primary'}
       size="lg"
-      icon="calendar"
       className={canSignUp || clubSignUp ? 'border-2 border-white max-sm:w-full' : 'max-sm:w-full'}
-      onClick={() => downloadIcs(ics, `${event.title}.ics`)}
-      aria-label={t('addEventToCalendar', { title: event.title })}
-    >
-      {t('addToCalendar')}
-    </Button>
+      label={t('addToCalendar')}
+      ariaLabel={t('addEventToCalendar', { title: event.title })}
+      labels={calendarLabels}
+    />
   );
 
   return (

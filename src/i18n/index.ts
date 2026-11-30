@@ -44,3 +44,15 @@ export function useEventsT() {
 }
 
 export default i18n;
+
+/** The add-to-calendar menu's choices, in the current language. */
+export function useCalendarLabels() {
+  const t = useEventsT();
+  return {
+    apple: t('calendarMenu.apple'),
+    google: t('calendarMenu.google'),
+    outlook: t('calendarMenu.outlook'),
+    file: t('calendarMenu.file'),
+    menu: t('calendarMenu.menu'),
+  };
+}

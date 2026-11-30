@@ -1,9 +1,8 @@
 import type { ReactNode } from 'react';
 import { visitorAttendance, type Highlight } from '../../../utils/eventHighlights';
 import { calendarEventIcs } from '../../../utils/eventIcs';
-import { downloadIcs } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 import { EventPosterCard } from '../../ui/EventPosterCard';
-import { Button } from '../../ui/Buttons';
 import { siteUrl } from '../../../utils/siteUrl';
 
 /**
@@ -57,17 +56,12 @@ export function PosterGrid({
               actions={
                 own ??
                 (!h.href && event ? (
-                  <Button
-                    variant="primary"
-                    size="md"
-                    icon="calendar"
+                  <AddToCalendar
+                    event={calendarEventIcs(event, siteUrl())}
+                    filename="sbsk-arrangement.ics"
+                    label="Legg i kalenderen"
                     className="w-full"
-                    onClick={() =>
-                      downloadIcs(calendarEventIcs(event, siteUrl()), 'sbsk-arrangement.ics')
-                    }
-                  >
-                    Legg i kalenderen
-                  </Button>
+                  />
                 ) : undefined)
               }
             />

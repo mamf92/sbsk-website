@@ -1,0 +1,78 @@
+import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { AddToCalendar } from './AddToCalendar';
+import * as ics from '../../utils/ics';
+
+const event = {
+  title: 'Spillkveld',
+  start: new Date('2026-12-03T16:00:00Z'),
+  end: new Date('2026-12-03T21:00:00Z'),
+};
+
+afterEach(() => vi.restoreAllMocks());
+
+describe('AddToCalendar', () => {
+  it('opens a menu of Apple, Google, Outlook and the file', async () => {
+    render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
+    const trigger = screen.getByRole('button', { name: 'Legg i kalenderen' });
+    expect(trigger).toHaveAttribute('aria-expanded', 'false');
+
+    await userEvent.click(trigger);
+
+    expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    const names = screen.getAllByRole('menuitem').map((item) => item.textContent);
+    expect(names).toEqual(['Apple Kalender', 'Google Kalender', 'Outlook', 'Last ned .ics-fil']);
+    expect(screen.getByRole('menuitem', { name: 'Google Kalender' })).toHaveAttribute(
+      'href',
+      expect.stringContaining('https://calendar.google.com/calendar/render?'),
+    );
+    expect(screen.getByRole('menuitem', { name: 'Outlook' })).toHaveAttribute('target', '_blank');
+  });
+
+  it('hands the file to Apple Calendar', async () => {
+    const spy = vi.spyOn(ics, 'openInAppleCalendar').mockImplementation(() => {});
+    render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Apple Kalender' }));
+    expect(spy).toHaveBeenCalledWith(event, 'x.ics');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('offers only the file choices for a whole programme', async () => {
+    render(<AddToCalendar event={[event, event]} filename="x.ics" label="Program" />);
+    await userEvent.click(screen.getByRole('button'));
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      'Apple Kalender',
+      'Last ned .ics-fil',
+    ]);
+  });
+
+  it('moves with the arrow keys and closes on Escape, returning focus to the trigger', async () => {
+    render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
+    const trigger = screen.getByRole('button');
+    trigger.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await vi.waitFor(() =>
+      expect(screen.getByRole('menuitem', { name: 'Apple Kalender' })).toHaveFocus(),
+    );
+    await userEvent.keyboard('{ArrowDown}');
+    expect(screen.getByRole('menuitem', { name: 'Google Kalender' })).toHaveFocus();
+    await userEvent.keyboard('{Escape}');
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+  });
+
+  it('keeps the accessible name of an icon-only trigger', () => {
+    render(
+      <AddToCalendar
+        iconOnly
+        event={event}
+        filename="x.ics"
+        label="Legg til"
+        ariaLabel="Legg til Spillkveld"
+      />,
+    );
+    expect(screen.getByRole('button', { name: 'Legg til Spillkveld' })).toBeInTheDocument();
+  });
+});
