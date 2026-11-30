@@ -1,7 +1,6 @@
 import { useMemo, useState } from 'react';
-import { Link, useLoaderData, useSearchParams } from 'react-router-dom';
-import { toPlainText } from '@portabletext/react';
-import type { PortableTextBlock } from '@portabletext/types';
+import { Link, useLoaderData, useNavigationType, useSearchParams } from 'react-router-dom';
+import { toPlainText, type PortableTextBlock } from '@portabletext/react';
 import type { PostTypes } from '../sanity/queryHelpers/posts';
 import { PageTitleBand } from '../components/ui/PageTitleBand';
 import { PostCard } from '../components/ui/PostCard';
@@ -17,15 +16,18 @@ import { useUnreadPosts } from '../hooks/useUnreadPosts';
 import { memberPortalEnabled } from '../utils/featureFlags';
 import { TIME_ZONE } from '../utils/eventDateFormat';
 
-type Kategori = 'alle' | PostTypes['category'];
+type CategoryFilter = 'alle' | PostTypes['category'];
 
-const FILTERS: { value: Kategori; label: string; chip: ChipCategory }[] = [
+const FILTERS: { value: CategoryFilter; label: string; chip: ChipCategory }[] = [
   { value: 'alle', label: 'Alle', chip: 'neutral' },
   { value: 'nyheter', label: 'Nyheter', chip: 'nyheter' },
   { value: 'spillkveldrapporter', label: 'Spillkveldrapporter', chip: 'spillkveld' },
   { value: 'arrangementer', label: 'Arrangementer', chip: 'arrangementer' },
 ];
-const KATEGORIER = new Set<string>(FILTERS.map((filter) => filter.value));
+const CATEGORY_VALUES = new Set<string>(FILTERS.map((filter) => filter.value));
+
+/** Tells the post page the reader came from this list, so «Alle innlegg» can step back to it. */
+const FROM_LIST = { fromPostList: true };
 
 const count = (n: number) => `${n} innlegg`;
 
@@ -53,10 +55,18 @@ export default function Posts() {
   // The field keeps its own value: a URL update runs as a transition, so binding the input
   // straight to `q` would drop fast keystrokes.
   const [text, setText] = useState(q);
-  const rawKategori = params.get('kategori') ?? 'alle';
-  const kategori = (KATEGORIER.has(rawKategori) ? rawKategori : 'alle') as Kategori;
+  // Typing replaces the URL a step behind the field, so only another kind of navigation (Back,
+  // a chip, a link to /innlegg) may write the URL's search back into the field.
+  const navigationType = useNavigationType();
+  const [syncedQ, setSyncedQ] = useState(q);
+  if (q !== syncedQ) {
+    setSyncedQ(q);
+    if (navigationType !== 'REPLACE' && q !== text) setText(q);
+  }
+  const rawCategory = params.get('kategori') ?? 'alle';
+  const category = (CATEGORY_VALUES.has(rawCategory) ? rawCategory : 'alle') as CategoryFilter;
   const needle = q.trim().toLowerCase();
-  const filtered = !!needle || kategori !== 'alle';
+  const filtered = !!needle || category !== 'alle';
 
   function update(changes: Record<string, string | null>, replace = false) {
     const next = new URLSearchParams(params);
@@ -95,7 +105,7 @@ export default function Posts() {
 
   // The loader already sorts newest first.
   const shown = posts
-    .filter((post) => kategori === 'alle' || post.category === kategori)
+    .filter((post) => category === 'alle' || post.category === category)
     .filter((post) => !needle || haystacks.get(post._id)?.includes(needle));
   const lead = filtered ? undefined : shown[0];
   const rest = lead ? shown.slice(1) : shown;
@@ -146,8 +156,8 @@ export default function Posts() {
                     key={filter.value}
                     className="flex-none normal-case"
                     category={filter.chip}
-                    active={kategori === filter.value}
-                    aria-pressed={kategori === filter.value}
+                    active={category === filter.value}
+                    aria-pressed={category === filter.value}
                     onClick={() =>
                       update({ kategori: filter.value === 'alle' ? null : filter.value })
                     }
@@ -171,23 +181,28 @@ export default function Posts() {
               </form>
             </div>
 
-            {filtered && (
-              <div
-                role="status"
-                className="font-body flex flex-wrap items-center justify-between gap-3"
-              >
-                <span>
-                  <strong>{count(shown.length)}</strong>
-                  {needle && <> for «{q.trim()}»</>}
-                  {kategori !== 'alle' && (
-                    <> i {FILTERS.find((f) => f.value === kategori)?.label.toLowerCase()}</>
-                  )}
-                </span>
-                <Button variant="tertiary" size="sm" icon="backspace" onClick={reset}>
-                  Nullstill
-                </Button>
-              </div>
-            )}
+            {/* Always in the DOM, so a screen reader announces the count when a filter is set. */}
+            <div
+              role="status"
+              className={
+                filtered ? 'font-body flex flex-wrap items-center justify-between gap-3' : 'sr-only'
+              }
+            >
+              {filtered && (
+                <>
+                  <span>
+                    <strong>{count(shown.length)}</strong>
+                    {needle && <> for «{q.trim()}»</>}
+                    {category !== 'alle' && (
+                      <> i {FILTERS.find((f) => f.value === category)?.label.toLowerCase()}</>
+                    )}
+                  </span>
+                  <Button variant="tertiary" size="sm" icon="backspace" onClick={reset}>
+                    Nullstill
+                  </Button>
+                </>
+              )}
+            </div>
 
             {shown.length === 0 && (
               <EmptyState
@@ -203,6 +218,7 @@ export default function Posts() {
                   {...postCardProps(lead, 'lead')}
                   variant="lead"
                   headingLevel={2}
+                  state={FROM_LIST}
                   fresh={isNew(lead)}
                 />
               </section>
@@ -225,6 +241,7 @@ export default function Posts() {
                         {...postCardProps(post, 'row')}
                         className="w-full"
                         headingLevel={2}
+                        state={FROM_LIST}
                         fresh={isNew(post)}
                       />
                     </li>

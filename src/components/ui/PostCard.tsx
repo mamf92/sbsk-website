@@ -22,6 +22,8 @@ export type PostCardProps = {
   /** The title's heading level; a list under an `h2` wants `3`. */
   headingLevel?: 2 | 3 | 4;
   className?: string;
+  /** Router state for the link, e.g. to tell the post page it was opened from the list. */
+  state?: unknown;
 };
 
 const frame =
@@ -58,6 +60,7 @@ export function PostCard({
   variant = 'row',
   headingLevel = 3,
   className = '',
+  state,
 }: PostCardProps) {
   const Heading = `h${headingLevel}` as 'h2' | 'h3' | 'h4';
   const lead = variant === 'lead';
@@ -89,6 +92,7 @@ export function PostCard({
   return (
     <Link
       to={to}
+      state={state}
       className={`${frame} ${lead ? `flex-col ${image ? 'md:grid md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]' : ''}` : 'items-stretch'} ${className}`}
     >
       {fresh && (

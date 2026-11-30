@@ -1,5 +1,6 @@
 import type { LoaderFunctionArgs } from 'react-router-dom';
 import { client } from '../client';
+import { redesignEnabled } from '../../utils/featureFlags';
 import type { PortableTextBlock } from '@portabletext/types';
 import type { SanityImageValue } from '../../components/ui/SanityImage';
 
@@ -77,17 +78,20 @@ export const MORE_POSTS_QUERY = `*[
 
 /**
  * `/innlegg/:id`: one post by its slug, 404 when there is none. `more` is the newest other
- * posts; a failure there costs only that list, never the post.
+ * posts (new design only); a failure there costs only that list, never the post.
  */
 export async function postDetailLoader({ params }: LoaderFunctionArgs) {
   const slug = params.id;
   if (!slug) throw new Response('Missing post slug', { status: 400 });
   const [post, more] = await Promise.all([
     client.fetch<PostTypes | null>(POST_BY_SLUG_QUERY, { slug }),
-    client.fetch<PostTypes[] | null>(MORE_POSTS_QUERY, { slug }).catch((error) => {
-      console.error('More posts failed to load:', error);
-      return null;
-    }),
+    // Only the new post page shows «Flere innlegg»; the live one would throw it away.
+    redesignEnabled
+      ? client.fetch<PostTypes[] | null>(MORE_POSTS_QUERY, { slug }).catch((error) => {
+          console.error('More posts failed to load:', error);
+          return null;
+        })
+      : Promise.resolve(null),
   ]);
   if (!post || typeof post !== 'object' || !('_id' in post)) {
     throw new Response('Post not found', { status: 404 });

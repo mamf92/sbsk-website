@@ -1,5 +1,4 @@
-import { toPlainText } from '@portabletext/react';
-import type { PortableTextBlock } from '@portabletext/types';
+import { toPlainText, type PortableTextBlock } from '@portabletext/react';
 import type { PostTypes } from '../sanity/queryHelpers/posts';
 
 /**

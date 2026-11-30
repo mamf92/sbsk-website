@@ -1,5 +1,6 @@
 import * as React from 'react';
 import { PortableText } from '@portabletext/react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import type { PostTypes } from '../../../sanity/queryHelpers/posts';
 import { components } from '../../../sanity/editors/portableTextComponents';
 import { Carousel } from '../../ui/Carousel';
@@ -26,6 +27,10 @@ export function PostPageRedesign({ post, more }: { post: PostTypes; more: PostTy
   const relatedPath = post.relatedEvent?.path;
   const published = parseInstant(post.publishedAt);
   const category = postCategory(post.category);
+  const location = useLocation();
+  const navigate = useNavigate();
+  // Opened from /innlegg: going back restores the reader's filter, search and scroll.
+  const fromList = (location.state as { fromPostList?: boolean } | null)?.fromPostList === true;
 
   React.useEffect(() => {
     document.title = `${post.title} · ${SITE}`;
@@ -36,7 +41,18 @@ export function PostPageRedesign({ post, more }: { post: PostTypes; more: PostTy
 
   return (
     <div className="dark:bg-darkestblue bg-white">
-      <EventHeroBand back={{ to: '/innlegg', label: 'Alle innlegg' }}>
+      <EventHeroBand
+        back={{
+          to: '/innlegg',
+          label: 'Alle innlegg',
+          onClick: fromList
+            ? (event) => {
+                event.preventDefault();
+                navigate(-1);
+              }
+            : undefined,
+        }}
+      >
         <div className="flex flex-wrap items-center gap-3">
           <Eyebrow>{category.label}</Eyebrow>
           {published && (

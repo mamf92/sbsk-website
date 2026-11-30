@@ -142,7 +142,15 @@ const router = createBrowserRouter(
             { path: 'innlegg/:id', element: <Post />, loader: postDetailLoader },
             ...(redesignEnabled
               ? [
-                  { path: 'innlegg', element: <Posts />, loader: allPostsLoader },
+                  {
+                    path: 'innlegg',
+                    element: <Posts />,
+                    loader: allPostsLoader,
+                    // Category and search live in the query string and filter the loaded posts;
+                    // refetching every post per keystroke would only slow the field down.
+                    shouldRevalidate: ({ currentUrl, nextUrl }: ShouldRevalidateFunctionArgs) =>
+                      currentUrl.pathname !== nextUrl.pathname,
+                  },
                   {
                     path: 'kalender/alle',
                     element: <CalendarAll />,

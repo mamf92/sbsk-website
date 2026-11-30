@@ -68,3 +68,21 @@ test('no horizontal scroll on a phone', async ({ page }) => {
     expect(overflow, path).toBeLessThanOrEqual(1);
   }
 });
+
+test('«Alle innlegg» on a post opened from a filtered list goes back to that list', async ({
+  page,
+}) => {
+  await page.goto('/innlegg?kategori=spillkveldrapporter');
+  await page.getByRole('link', { name: new RegExp(report.title) }).click();
+  await expect(page).toHaveURL(new RegExp(`/innlegg/${report.slug.current}$`));
+  await page.getByRole('link', { name: 'Alle innlegg' }).first().click();
+  await expect(page).toHaveURL(/\/innlegg\?kategori=spillkveldrapporter$/);
+});
+
+test('Back puts the earlier search back in the field', async ({ page }) => {
+  await page.goto('/innlegg?q=fullt');
+  await page.getByRole('button', { name: 'Nullstill' }).click();
+  await expect(page.getByRole('searchbox', { name: 'Søk i innlegg' })).toHaveValue('');
+  await page.goBack();
+  await expect(page.getByRole('searchbox', { name: 'Søk i innlegg' })).toHaveValue('fullt');
+});

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 /**
@@ -15,7 +15,8 @@ export function EventHeroBand({
   wideMedia = false,
   children,
 }: {
-  back: { to: string; label: string };
+  /** `onClick` may step back in history instead of following `to` (see the post page). */
+  back: { to: string; label: string; onClick?: (event: MouseEvent<HTMLAnchorElement>) => void };
   media?: ReactNode;
   wideMedia?: boolean;
   children: ReactNode;
@@ -33,6 +34,7 @@ export function EventHeroBand({
         <div className="flex min-w-0 flex-col gap-4">
           <Link
             to={back.to}
+            onClick={back.onClick}
             className="font-body focus-visible:outline-focus-ring w-fit text-sm text-white/80 underline underline-offset-4 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2"
           >
             <span aria-hidden="true">← </span>

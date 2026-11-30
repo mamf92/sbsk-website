@@ -1,9 +1,10 @@
 import type { LoaderFunctionArgs } from 'react-router-dom';
 import { evaluate, parse } from 'groq-js';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const fetchMock = vi.fn();
 vi.mock('../client', () => ({ client: { fetch: (...args: unknown[]) => fetchMock(...args) } }));
+vi.mock('../../utils/featureFlags', () => ({ redesignEnabled: true }));
 
 const { MORE_POSTS_QUERY, POST_BY_SLUG_QUERY, postDetailLoader } = await import('./posts');
 
@@ -11,6 +12,7 @@ const args = (id?: string) => ({ params: { id } }) as unknown as LoaderFunctionA
 
 describe('postDetailLoader', () => {
   beforeEach(() => fetchMock.mockReset());
+  afterEach(() => vi.restoreAllMocks());
 
   it('passes the slug as a parameter and returns the post with the newest others', async () => {
     fetchMock.mockImplementation((query: string) =>
