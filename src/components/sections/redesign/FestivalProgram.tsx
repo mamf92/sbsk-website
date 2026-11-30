@@ -8,7 +8,7 @@ import { SessionCard } from '../../ui/SessionCard';
 import { SignupBlock } from '../../ui/SignupBlock';
 import { VenueDetails } from './VenueDetails';
 import { DAY_PARAM } from '../FestivalPage/Program';
-import { useEventsT } from '../../../i18n';
+import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { pickLocale } from '../../../i18n/pickLocale';
 import { useLocale } from '../../../hooks/locale/useLocale';
 import type { FestivalTypes, SessionFormat } from '../../../sanity/queryHelpers/festivals';
@@ -28,7 +28,7 @@ import {
   scheduledSessions,
   sessionDateTimes,
 } from '../../../utils/festival';
-import { downloadIcs } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 import { signupState } from '../../../utils/signup';
 import Clock from '../../../assets/icons/symbols/clock.svg?react';
 import Pin from '../../../assets/icons/symbols/locationpin.svg?react';
@@ -91,6 +91,7 @@ const tokenActive =
  */
 export function FestivalProgram({ festival }: { festival: FestivalTypes }) {
   const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
   const { locale } = useLocale();
   const now = useMinuteClock();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -121,8 +122,7 @@ export function FestivalProgram({ festival }: { festival: FestivalTypes }) {
     const venue = days[index].venue;
     return venue?.name && venue.name !== festival.venue?.name ? venue : undefined;
   };
-  const wholeFestival = () =>
-    downloadIcs(festivalIcs(festival, locale, window.location.href), `${festival.slug}.ics`);
+  const wholeFestival = () => festivalIcs(festival, locale, window.location.href);
 
   if (!hasProgramme) {
     // Days with their own sign-up or another venue keep those details reachable before the
@@ -224,13 +224,13 @@ export function FestivalProgram({ festival }: { festival: FestivalTypes }) {
           kicker={t('redesign.days', { count: days.length })}
           action={
             <span className="flex flex-wrap gap-x-4">
-              <button
-                type="button"
-                onClick={wholeFestival}
-                className="focus-visible:outline-focus-ring underline underline-offset-4 focus-visible:outline-2"
-              >
-                {t('program.addToCalendar')}
-              </button>
+              <AddToCalendar
+                event={wholeFestival()}
+                filename={`${festival.slug}.ics`}
+                label={t('program.addToCalendar')}
+                linkClassName="focus-visible:outline-focus-ring underline underline-offset-4 focus-visible:outline-2"
+                labels={calendarLabels}
+              />
               <button
                 type="button"
                 onClick={() => window.print()}
@@ -290,24 +290,19 @@ export function FestivalProgram({ festival }: { festival: FestivalTypes }) {
             </div>
             <div className="flex flex-wrap items-center gap-2">
               <SignupBlock signup={day.signup} now={now} compact />
-              <Button
+              <AddToCalendar
                 variant="secondary"
                 size="sm"
-                icon="calendar"
-                onClick={() =>
-                  downloadIcs(
-                    festivalDayIcs(
-                      festival,
-                      day,
-                      `${title} · ${dayLabel(dayIndex)}`,
-                      window.location.href,
-                    ),
-                    `${festival.slug}-${day.date}.ics`,
-                  )
-                }
-              >
-                {t('redesign.dayCalendar')}
-              </Button>
+                event={festivalDayIcs(
+                  festival,
+                  day,
+                  `${title} · ${dayLabel(dayIndex)}`,
+                  window.location.href,
+                )}
+                filename={`${festival.slug}-${day.date}.ics`}
+                label={t('redesign.dayCalendar')}
+                labels={calendarLabels}
+              />
             </div>
           </div>
           {summary && (

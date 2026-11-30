@@ -19,7 +19,8 @@ describe('buildIcs', () => {
     expect(ics).toContain('SUMMARY:Board Game Masters 2026');
     expect(ics).toContain('LOCATION:Tasta bydelshus\\, Stavanger');
     expect(ics).toContain('URL:https://sbsk.no/arrangementer/bgm');
-    expect(ics.endsWith('END:VEVENT\r\nEND:VCALENDAR')).toBe(true);
+    expect(ics.endsWith('END:VEVENT\r\nEND:VCALENDAR\r\n')).toBe(true);
+    expect(ics).toContain('METHOD:PUBLISH\r\n');
   });
 
   it('escapes commas, semicolons and newlines in text fields', () => {

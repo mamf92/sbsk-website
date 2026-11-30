@@ -130,5 +130,12 @@
     "signupComing": "Påmelding kommer",
     "place": "Sted",
     "dayElsewhere": "Annet sted: {{place}}"
+  },
+  "calendarMenu": {
+    "apple": "Apple Kalender",
+    "google": "Google Kalender",
+    "outlook": "Outlook",
+    "file": "Last ned .ics-fil",
+    "menu": "Velg kalender"
   }
 }

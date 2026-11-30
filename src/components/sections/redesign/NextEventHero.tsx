@@ -6,12 +6,11 @@ import { HeroImage } from '../../ui/HeroImage';
 import { Polaroid } from '../../ui/Polaroid';
 import { NoticeLine } from '../../ui/NoticeLine';
 import { Eyebrow } from '../../ui/Eyebrow';
-import { Button } from '../../ui/Buttons';
 import { buttonClasses } from '../../ui/buttonClasses';
 import { TextLink } from '../../ui/TextLink';
 import { countdownLabel } from '../../../utils/eventHighlights';
 import { calendarEventIcs } from '../../../utils/eventIcs';
-import { downloadIcs } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 import { googleMapsUrl } from '../../../utils/mapUrl';
 import { eventLink } from '../../../utils/eventLinks';
 import { siteUrl } from '../../../utils/siteUrl';
@@ -129,17 +128,13 @@ export function NextEventHero({
             <>
               <div className="flex flex-wrap gap-3 pt-2">
                 {next && (
-                  <Button
-                    variant="primary"
+                  <AddToCalendar
+                    event={calendarEventIcs(next, siteUrl())}
+                    filename="sbsk-arrangement.ics"
+                    label="Legg i kalenderen"
                     size="lg"
-                    icon="calendar"
                     className="max-sm:w-full"
-                    onClick={() =>
-                      downloadIcs(calendarEventIcs(next, siteUrl()), 'sbsk-arrangement.ics')
-                    }
-                  >
-                    Legg i kalenderen
-                  </Button>
+                  />
                 )}
                 <Link
                   to="/om-oss"

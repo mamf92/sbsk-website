@@ -73,9 +73,10 @@ test('FAQ answers open from their question', async ({ page }) => {
 
 test('the programme can be downloaded as one calendar file', async ({ page }) => {
   await page.goto('/board-game-masters');
+  await page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click(),
+    page.getByRole('menuitem', { name: 'Last ned .ics-fil' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe(`${FESTIVAL_BGM.slug.current}.ics`);
   const text = await (await download.createReadStream()).toArray();
@@ -182,9 +183,10 @@ test('an announced festival with only its dates says the programme is coming', a
   ).toBeVisible();
   // Nothing to print yet, but the dates already go in a calendar, as all-day entries.
   await expect(page.getByRole('button', { name: 'Skriv ut' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click(),
+    page.getByRole('menuitem', { name: 'Last ned .ics-fil' }).click(),
   ]);
   const ics = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
   expect(ics.match(/DTSTART;VALUE=DATE:/g)).toHaveLength(3);

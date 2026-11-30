@@ -108,9 +108,10 @@ export function buildIcsCalendar(events: IcsEventInput[], feed?: IcsFeedOptions)
     'VERSION:2.0',
     'PRODID:-//Stavanger Brettspillklubb//SBSK Website//NO',
     'CALSCALE:GREGORIAN',
+    // Apple Calendar and Outlook import a file without a METHOD less reliably.
+    'METHOD:PUBLISH',
     ...(feed
       ? [
-          'METHOD:PUBLISH',
           `NAME:${escapeIcsText(feed.name)}`,
           `X-WR-CALNAME:${escapeIcsText(feed.name)}`,
           ...(feed.description
@@ -127,8 +128,8 @@ export function buildIcsCalendar(events: IcsEventInput[], feed?: IcsFeedOptions)
     ...events.flatMap((event) => vevent(event, stamp)),
     'END:VCALENDAR',
   ];
-  // RFC 5545 requires CRLF line endings, and lines of at most 75 octets.
-  return lines.map(foldIcsLine).join('\r\n');
+  // RFC 5545 requires CRLF after every line, the last included, and lines of at most 75 octets.
+  return `${lines.map(foldIcsLine).join('\r\n')}\r\n`;
 }
 
 /** Builds a minimal RFC 5545 .ics document for a single event. */
@@ -136,13 +137,16 @@ export function buildIcs(event: IcsEventInput): string {
   return buildIcsCalendar([event]);
 }
 
+function icsText(event: IcsEventInput | IcsEventInput[]): string {
+  return Array.isArray(event) ? buildIcsCalendar(event) : buildIcs(event);
+}
+
 /** Triggers a browser download of the event as a .ics file. Browser-only. */
 export function downloadIcs(
   event: IcsEventInput | IcsEventInput[],
   filename = 'arrangement.ics',
 ): void {
-  const text = Array.isArray(event) ? buildIcsCalendar(event) : buildIcs(event);
-  const blob = new Blob([text], { type: 'text/calendar;charset=utf-8' });
+  const blob = new Blob([icsText(event)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;
@@ -153,4 +157,33 @@ export function downloadIcs(
   // Revoked on the next tick: some browsers (Firefox, older Safari) read the blob after
   // `click()` returns, and an object URL revoked at once gives them an empty download.
   setTimeout(() => URL.revokeObjectURL(url), 0);
+}
+
+/**
+ * Hands the event to the system calendar. On iPhone and iPad a download (`<a download>`) only
+ * saves the file to Files, but opening a `text/calendar` URL as a page makes Safari show its
+ * «Add to Calendar» sheet. Elsewhere this is the plain download: macOS Safari opens it in
+ * Calendar, other browsers save it. Browser-only.
+ */
+export function openInAppleCalendar(
+  event: IcsEventInput | IcsEventInput[],
+  filename = 'arrangement.ics',
+): void {
+  if (!isIosLike()) {
+    downloadIcs(event, filename);
+    return;
+  }
+  const blob = new Blob([icsText(event)], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  window.location.assign(url);
+  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/** iPhone, iPad, and iPadOS pretending to be a Mac (it reports touch points, a Mac does not). */
+export function isIosLike(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
+  );
 }
