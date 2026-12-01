@@ -119,6 +119,6 @@ export function replyToMessage(message: ContactMessage): { kind: 'mailto'; href:
   const params = new URLSearchParams({ subject, body }).toString().replace(/\+/g, '%20');
   return {
     kind: 'mailto',
-    href: `mailto:${encodeURIComponent(message.email).replace('%40', '@')}?${params}`,
+    href: `mailto:${encodeURIComponent(message.email).replaceAll('%40', '@')}?${params}`,
   };
 }
