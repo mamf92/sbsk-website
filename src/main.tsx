@@ -59,6 +59,7 @@ const BoardGameMasters = React.lazy(() => import('./pages/BoardGameMasters'));
 const OurGames = React.lazy(() => import('./pages/OurGames'));
 const GamesRedesign = React.lazy(() => import('./pages/GamesRedesign'));
 const AboutUs = React.lazy(() => import('./pages/AboutUs'));
+const AboutUsRedesign = React.lazy(() => import('./pages/AboutUsRedesign'));
 const ContactUs = React.lazy(() => import('./pages/ContactUs'));
 const BecomeAMember = React.lazy(() => import('./pages/BecomeAMember'));
 const Event = React.lazy(() => import('./pages/SingleEventPage'));
@@ -143,7 +144,11 @@ const router = createBrowserRouter(
                     currentUrl.pathname !== nextUrl.pathname,
                 }
               : { path: 'våre-spill', element: <OurGames />, loader: ourGamesLoader },
-            { path: 'om-oss', element: <AboutUs />, loader: aboutUsLoader },
+            {
+              path: 'om-oss',
+              element: redesignEnabled ? <AboutUsRedesign /> : <AboutUs />,
+              loader: aboutUsLoader,
+            },
             { path: 'kontakt-oss', element: <ContactUs /> },
             { path: 'bli-medlem', element: <BecomeAMember />, loader: becomeAMemberLoader },
             { path: 'arrangementer', element: <Events />, loader: eventsListLoader },
