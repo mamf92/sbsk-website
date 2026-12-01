@@ -9,6 +9,7 @@ import { SectionHeading } from '../components/ui/SectionHeading';
 import { PersonCard } from '../components/ui/PersonCard';
 import { TextLink } from '../components/ui/TextLink';
 import { Link } from '../components/ui/Link';
+import EmptyState from '../components/ui/EmptyState';
 import {
   FALLBACK_ABOUT,
   FALLBACK_CLUB_STORY,
@@ -28,9 +29,10 @@ import { safeExternalUrl } from '../utils/safeUrl';
  * no stock photo, no lorem ipsum and no made-up board.
  */
 export default function AboutUsRedesign() {
-  const { aboutPage, boardMembers } = useLoaderData() as {
+  const { aboutPage, boardMembers, boardFailed } = useLoaderData() as {
     aboutPage: AboutPageTypes | null;
     boardMembers: BoardMemberTypes[];
+    boardFailed?: boolean;
   };
 
   const photoUrl = aboutPage?.image
@@ -144,6 +146,13 @@ export default function AboutUsRedesign() {
               <p className="font-body text-darkestblue max-w-[60ch] text-lg dark:text-white/90">
                 {boardIntro}
               </p>
+            )}
+            {boardFailed && boardMembers.length === 0 && (
+              <EmptyState
+                variant="inline"
+                title="Fikk ikke hentet styret"
+                body="Prøv å laste siden på nytt om litt."
+              />
             )}
             {boardMembers.length > 0 && (
               <ul className="flex flex-col gap-5 pr-1.5">

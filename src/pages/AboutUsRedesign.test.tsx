@@ -16,13 +16,17 @@ vi.mock('../sanity/sanityImageUrl', () => {
   return { urlFor: () => builder };
 });
 
-function renderPage(aboutPage: AboutPageTypes | null, boardMembers: BoardMemberTypes[] = []) {
+function renderPage(
+  aboutPage: AboutPageTypes | null,
+  boardMembers: BoardMemberTypes[] = [],
+  boardFailed = false,
+) {
   const router = createMemoryRouter(
     [
       {
         path: '/om-oss',
         element: <AboutUsRedesign />,
-        loader: () => ({ aboutPage, boardMembers }),
+        loader: () => ({ aboutPage, boardMembers, boardFailed }),
       },
     ],
     { initialEntries: ['/om-oss'] },
@@ -96,5 +100,11 @@ describe('AboutUsRedesign', () => {
       'https://example.test/kari',
     );
     expect(document.querySelector('img')).toHaveAttribute('src', 'https://example.test/image.jpg');
+  });
+
+  it('says so when the board could not be loaded', async () => {
+    renderPage(null, [], true);
+
+    expect(await screen.findByText('Fikk ikke hentet styret')).toBeInTheDocument();
   });
 });
