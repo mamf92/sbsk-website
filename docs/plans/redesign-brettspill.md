@@ -33,8 +33,9 @@ It must look good with 17 and still work with 60.
    faded into the band on a wide screen and a short strip under the text on a phone.
 2. **New header art in the house style** (`docs/IMAGE_DESIGN_LANGUAGE.md`): a fan of cream cards,
    one orange meeple and two hexagonal tiles on plain navy, text-free, left half empty for the
-   title. Bundled as `src/assets/images/games-hero.webp` (55 KB). An image set in Studio
-   («Brettspill» hero) still wins, as today.
+   title. Bundled as `src/assets/images/games-hero.webp` (55 KB). The band always
+   uses it: a Studio photo, made for the old full-bleed hero, would sit under white text. An
+   internal link set on the Studio hero replaces «Bli medlem» in the note.
 3. **The discount is said once**, as a cream note in the band: «Medlemmer får 15 % rabatt hos
    Outland» with «Bli medlem» for a guest; a member reads that the code is copied when they press
    «Kjøp». Cards keep the buy button and the «−15 % MEDLEM» tag, and drop the repeated line.

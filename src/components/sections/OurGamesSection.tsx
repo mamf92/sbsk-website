@@ -18,7 +18,7 @@ import {
   filterGames,
   toDisplayGames,
 } from './gameCollection';
-import { BuyConfirmDialog } from './BuyConfirmDialog';
+import { BuyConfirmDialog } from '../ui/BuyConfirmDialog';
 
 interface OurGamesProps {
   gamesHero?: GamesHeroTypes | null;
@@ -45,8 +45,10 @@ export default function OurGamesSection({ gamesHero, games }: OurGamesProps) {
     setPlayerBucket('alle');
   }
 
-  function handleBuy(info: BuyInfo) {
-    copyDiscountCode(info);
+  const [copied, setCopied] = React.useState(true);
+
+  async function handleBuy(info: BuyInfo) {
+    setCopied(await copyDiscountCode(info));
     setBuyInfo(info);
   }
 
@@ -128,7 +130,7 @@ export default function OurGamesSection({ gamesHero, games }: OurGamesProps) {
         )}
       </div>
 
-      <BuyConfirmDialog info={buyInfo} onClose={() => setBuyInfo(null)} />
+      <BuyConfirmDialog info={buyInfo} copied={copied} onClose={() => setBuyInfo(null)} />
     </div>
   );
 }

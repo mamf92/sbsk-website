@@ -2,7 +2,6 @@ import { useId, useState, type ReactNode } from 'react';
 import { useLoaderData, useNavigationType, useSearchParams } from 'react-router-dom';
 import type { GameTypes } from '../sanity/queryHelpers/games';
 import type { GamesHeroTypes } from '../sanity/queryHelpers/games-hero';
-import { urlFor } from '../sanity/sanityImageUrl';
 import { PageTitleBand } from '../components/ui/PageTitleBand';
 import { PaperNote } from '../components/ui/PaperNote';
 import { GameCard, type BuyInfo } from '../components/ui/GameCard';
@@ -19,7 +18,7 @@ import {
   filterGames,
   toDisplayGames,
 } from '../components/sections/gameCollection';
-import { BuyConfirmDialog } from '../components/sections/BuyConfirmDialog';
+import { BuyConfirmDialog } from '../components/ui/BuyConfirmDialog';
 import { useAuth } from '../hooks/authContext/authContext';
 import { memberPortalEnabled } from '../utils/featureFlags';
 import { safeExternalUrl } from '../utils/safeUrl';
@@ -46,6 +45,7 @@ export default function GamesRedesign() {
   const member = memberPortalEnabled && isAuthenticated && !!user;
   const [params, setParams] = useSearchParams();
   const [buyInfo, setBuyInfo] = useState<BuyInfo | null>(null);
+  const [copied, setCopied] = useState(true);
 
   const q = params.get('q') ?? '';
   // The field keeps its own value: a URL update runs as a transition, so binding the input
@@ -82,9 +82,13 @@ export default function GamesRedesign() {
 
   const shown = filterGames(toDisplayGames(games), { query: q, difficulty, playerBucket });
 
-  const art = gamesHero?.image
-    ? urlFor(gamesHero.image).width(1600).fit('max').auto('format').url()
-    : gamesHeroArt;
+  // Always the bundled art: it is painted on the band's navy with the left half empty for the
+  // title. A Studio photo (made for the old full-bleed hero) would sit under white text.
+  // An editor's own hero links still show; an internal one replaces «Bli medlem».
+  const heroLink = gamesHero?.links?.find((link) => link.url?.startsWith('/')) ?? {
+    label: 'Bli medlem',
+    url: '/bli-medlem',
+  };
 
   return (
     <div className="dark:bg-darkestblue min-h-[60vh] bg-white">
@@ -95,7 +99,7 @@ export default function GamesRedesign() {
           gamesHero?.subtitle ||
           'Et utvalg av spillene vi har på bordet på spillkveldene. Du trenger ikke kunne dem fra før: noen ved bordet forklarer reglene.'
         }
-        art={art}
+        art={gamesHeroArt}
       >
         <PaperNote icon={<Tag aria-hidden="true" className="h-4 w-4 flex-none" />}>
           {member ? (
@@ -109,7 +113,7 @@ export default function GamesRedesign() {
                 Medlemmer får <strong>{SPONSOR.discountPercent} % rabatt</strong> hos {SPONSOR.name}
                 .
               </span>
-              <TextLink to="/bli-medlem">Bli medlem</TextLink>
+              <TextLink to={heroLink.url}>{heroLink.label}</TextLink>
             </>
           )}
         </PaperNote>
@@ -208,8 +212,10 @@ export default function GamesRedesign() {
                     discountCode={SPONSOR.discountCode}
                     member={member}
                     onBuy={(info) => {
-                      copyDiscountCode(info);
-                      setBuyInfo(info);
+                      void copyDiscountCode(info).then((ok) => {
+                        setCopied(ok);
+                        setBuyInfo(info);
+                      });
                     }}
                   />
                 </li>
@@ -219,7 +225,7 @@ export default function GamesRedesign() {
         )}
       </div>
 
-      <BuyConfirmDialog info={buyInfo} onClose={() => setBuyInfo(null)} />
+      <BuyConfirmDialog info={buyInfo} copied={copied} onClose={() => setBuyInfo(null)} />
     </div>
   );
 }

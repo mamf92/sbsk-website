@@ -6,7 +6,7 @@ import { FALLBACK_GAMES } from './fallbackGames';
 /**
  * What the Brettspill page needs from the game list, shared by today's page (`OurGamesSection`)
  * and the new one (`GamesRedesign`): one game shape, the sponsor and the filter scales. The
- * discount dialog is `BuyConfirmDialog`.
+ * discount dialog is `ui/BuyConfirmDialog`.
  */
 
 /** `GameTypes` and `FallbackGame` normalize to this before render — the only difference
@@ -87,11 +87,17 @@ export function filterGames(
   });
 }
 
-/** Copies the code before the dialog opens; the dialog still shows it if the clipboard refuses. */
-export function copyDiscountCode(info: BuyInfo) {
+/**
+ * Copies the code before the dialog opens, and says whether it worked. `writeText` rejects
+ * asynchronously (permission denied, an unfocused in-app webview) and throws on insecure
+ * origins; either way the dialog still shows the code, without claiming it was copied.
+ */
+export async function copyDiscountCode(info: BuyInfo): Promise<boolean> {
   try {
-    navigator.clipboard?.writeText(info.discountCode);
+    if (!navigator.clipboard) return false;
+    await navigator.clipboard.writeText(info.discountCode);
+    return true;
   } catch {
-    // Clipboard access throws on insecure origins — the code is still shown in the dialog.
+    return false;
   }
 }

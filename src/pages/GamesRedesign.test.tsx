@@ -60,6 +60,10 @@ function renderPage(url = '/våre-spill', list: GameTypes[] = games) {
 }
 
 beforeEach(() => {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
   auth.isAuthenticated = false;
   auth.user = null;
 });
@@ -108,6 +112,19 @@ describe('GamesRedesign', () => {
     renderPage();
     expect(await screen.findByText(/Koden kopieres/)).toBeInTheDocument();
     await userEvent.click(screen.getAllByRole('link', { name: /Kjøp med −15 % rabatt/ })[0]);
-    expect(screen.getByRole('dialog', { name: 'Rabattkode kopiert' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Rabattkode kopiert' })).toBeInTheDocument();
+  });
+
+  it('shows the code without claiming it was copied when the browser refuses the clipboard', async () => {
+    vi.mocked(navigator.clipboard.writeText).mockRejectedValueOnce(new Error('NotAllowedError'));
+    auth.isAuthenticated = true;
+    auth.user = { id: 'u1' };
+    renderPage();
+    await userEvent.click(
+      (await screen.findAllByRole('link', { name: /Kjøp med −15 % rabatt/ }))[0],
+    );
+    const dialog = await screen.findByRole('dialog', { name: 'Rabattkode' });
+    expect(dialog).toHaveTextContent('Bruk koden SBSK15');
+    expect(dialog).not.toHaveTextContent('er kopiert');
   });
 });

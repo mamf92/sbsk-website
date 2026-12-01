@@ -38,7 +38,7 @@ type GameCardProps = {
   member: boolean;
   /**
    * Fires instead of the plain navigation when `member` is true — the caller owns the
-   * copy-code / confirm / redirect flow (`OurGamesSection`'s discount dialog).
+   * copy-code / confirm / redirect flow (the Brettspill pages' `BuyConfirmDialog`).
    */
   onBuy?: (info: BuyInfo) => void;
   /**
@@ -52,7 +52,7 @@ type GameCardProps = {
 
 // `Avansert`, not `Vanskelig` (#223) — the pip meter says how demanding the game is to learn,
 // which "advanced" names without implying the game is a slog. Must stay in step with
-// `DIFFICULTIES` in `OurGamesSection`: the filter chip and the card's own label read the same
+// `DIFFICULTIES` in `sections/gameCollection.ts`: the filter chip and the card's own label read the same
 // number, so two spellings of it would look like two different scales.
 const DIFFICULTY_LABEL = { 1: 'Lett', 2: 'Middels', 3: 'Avansert' } as const;
 
