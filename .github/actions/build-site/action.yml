@@ -38,9 +38,9 @@ runs:
         # Implied by the flag above; kept so turning the portal off again leaves the board's
         # URL-only routes (/login, /styreportal) in place.
         VITE_ENABLE_PORTAL_ROUTES: 'true'
-        # Nothing reads the messages the Kontakt oss form writes yet (#254) — the page
-        # publishes the club's address instead until #133 or portal access lands.
-        VITE_ENABLE_CONTACT_FORM: 'false'
+        # On since 1 Dec 2026 (Martin's call): the board reads messages in the Styreportal
+        # («Meldinger», docs/plans/board-inbox.md). No email notification yet.
+        VITE_ENABLE_CONTACT_FORM: 'true'
         # The language toggle and English event pages (phase 1, #185): only /board-game-masters
         # and /arrangementer/:id are translated, and the toggle shows only there.
         VITE_ENABLE_I18N: 'true'
@@ -57,7 +57,7 @@ runs:
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
         VITE_ENABLE_MEMBER_PORTAL: 'true'
         VITE_ENABLE_PORTAL_ROUTES: 'true'
-        VITE_ENABLE_CONTACT_FORM: 'false'
+        VITE_ENABLE_CONTACT_FORM: 'true'
         VITE_ENABLE_I18N: 'true'
         VITE_ENABLE_REDESIGN: 'true'
       run: |
