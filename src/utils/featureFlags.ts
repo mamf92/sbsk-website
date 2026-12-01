@@ -19,11 +19,9 @@ export const portalRoutesEnabled =
   memberPortalEnabled || import.meta.env.VITE_ENABLE_PORTAL_ROUTES === 'true';
 
 /**
- * The Kontakt oss form writes to `public.contact_messages`, and nothing reads that table:
- * the board has no portal access yet (#213) and no forwarding exists yet (#133), so a message
- * sent through the form reaches nobody. A form that silently discards what someone writes is
- * worse than no form, so the page publishes the club's address instead until one of those two
- * lands — see #254.
+ * The Kontakt oss form. Off from #254 until the board could read what it sends; on in the live
+ * and preview builds since 1 Dec 2026, when «Meldinger» in the Styreportal shipped
+ * (docs/plans/board-inbox.md).
  *
  * Gated rather than deleted, on the same pattern and for the same reason as the portal above:
  * the form, its schema, its honeypot and its table all stay, and it comes back by flipping the
