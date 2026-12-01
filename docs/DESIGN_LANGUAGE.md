@@ -742,3 +742,8 @@ Shared pieces in `src/components/ui/`: `SectionHeading` (band title with the div
 `TextLink` («Hele kalenderen →»), `FactsStrip` (the hairline facts row, shared with `GameCard`),
 `DateStamp` and `EventPosterCard`. Which events get a poster is decided once, in
 `src/utils/eventHighlights.ts`.
+
+Later pages in the same look (`docs/plans/redesign-*.md`): `PageTitleBand` takes an optional
+`art` image in the house style (docs/IMAGE_DESIGN_LANGUAGE.md), faded into the band on the right
+on a wide screen and a short strip under the text on a phone; `PaperNote` is a short cream note on
+the band (the members' discount on Brettspill); `GameCard` has a `list` layout for the new grid.

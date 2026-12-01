@@ -2,69 +2,32 @@ import * as React from 'react';
 import { Button } from '../ui/Buttons';
 import { Chip } from '../ui/Chip';
 import { Input } from '../ui/Input';
-import { Dialog } from '../ui/Dialog';
 import EmptyState from '../ui/EmptyState';
 import { GameCard, type BuyInfo } from '../ui/GameCard';
 import { HeroImage } from '../ui/HeroImage';
 import { HeroLinks, type HeroLink } from '../ui/HeroLinks';
 import { useAuth } from '../../hooks/authContext/authContext';
-import { urlFor } from '../../sanity/sanityImageUrl';
 import type { GameTypes } from '../../sanity/queryHelpers/games';
 import type { GamesHeroTypes } from '../../sanity/queryHelpers/games-hero';
-import { FALLBACK_GAMES } from './fallbackGames';
-import { openExternal, safeExternalUrl } from '../../utils/safeUrl';
+import { safeExternalUrl } from '../../utils/safeUrl';
+import {
+  DIFFICULTIES,
+  PLAYER_BUCKETS,
+  SPONSOR,
+  copyDiscountCode,
+  filterGames,
+  toDisplayGames,
+} from './gameCollection';
+import { BuyConfirmDialog } from './BuyConfirmDialog';
 
 interface OurGamesProps {
   gamesHero?: GamesHeroTypes | null;
   games: GameTypes[];
 }
 
-/** `GameTypes` and `FallbackGame` normalize to this before render — the only difference
- * between them is where `image` comes from (a Sanity ref vs. a bundled asset URL), and this
- * is the one place that gets resolved. */
-interface DisplayGame {
-  _id: string;
-  title: string;
-  genre?: string;
-  description?: string;
-  image?: string;
-  difficulty: 1 | 2 | 3;
-  time: string;
-  players: string;
-  playersMin: number;
-  playersMax: number;
-  buyUrl?: string;
-  bggUrl?: string;
-  videoUrl?: string;
-}
-
-// One sponsor site-wide today, so this stays a constant rather than a schema. If a second
-// discount partner shows up, promote it to a Sanity singleton next to `gamesHero` — this
-// intentionally does not grow a schema for a case that does not exist yet.
-const SPONSOR = {
-  name: 'Outland',
-  url: 'https://www.outland.no/',
-  discountPercent: 15,
-  discountCode: 'SBSK15',
-};
-
 // What the hero points at when the Studio has none set. Same shape as the editable field, so
 // turning the default into a real edit is a copy of these two values (#255).
 const GAMES_HERO_LINKS: HeroLink[] = [{ label: 'Bli medlem', url: '/bli-medlem' }];
-
-const DIFFICULTIES: Array<{ value: 0 | 1 | 2 | 3; label: string }> = [
-  { value: 0, label: 'Alle' },
-  { value: 1, label: 'Lett' },
-  { value: 2, label: 'Middels' },
-  { value: 3, label: 'Avansert' },
-];
-
-const PLAYER_BUCKETS: Array<{ key: string; label: string; lo?: number; hi?: number }> = [
-  { key: 'alle', label: 'Alle' },
-  { key: '1-2', label: '1–2', lo: 1, hi: 2 },
-  { key: '3-4', label: '3–4', lo: 3, hi: 4 },
-  { key: '5+', label: '5+', lo: 5, hi: 99 },
-];
 
 export default function OurGamesSection({ gamesHero, games }: OurGamesProps) {
   const { isAuthenticated } = useAuth();
@@ -73,33 +36,8 @@ export default function OurGamesSection({ gamesHero, games }: OurGamesProps) {
   const [playerBucket, setPlayerBucket] = React.useState('alle');
   const [buyInfo, setBuyInfo] = React.useState<BuyInfo | null>(null);
 
-  // Real content wins the moment the Studio has any games in it — same rule
-  // HomeHeroSection applies to its own hardcoded fallback.
-  const gameList: DisplayGame[] =
-    games.length > 0
-      ? games.map((game) => ({
-          ...game,
-          image: game.image
-            ? urlFor(game.image).width(600).height(600).fit('crop').auto('format').url()
-            : undefined,
-        }))
-      : FALLBACK_GAMES;
-
-  const q = query.trim().toLowerCase();
-  const bucket = PLAYER_BUCKETS.find((b) => b.key === playerBucket);
-  const filteredGames = gameList.filter((game) => {
-    if (
-      q &&
-      !(game.title.toLowerCase().includes(q) || (game.genre ?? '').toLowerCase().includes(q))
-    ) {
-      return false;
-    }
-    if (difficulty && game.difficulty !== difficulty) return false;
-    if (bucket?.lo != null && bucket.hi != null) {
-      if (!(game.playersMax >= bucket.lo && game.playersMin <= bucket.hi)) return false;
-    }
-    return true;
-  });
+  const gameList = toDisplayGames(games);
+  const filteredGames = filterGames(gameList, { query, difficulty, playerBucket });
 
   function clearFilters() {
     setQuery('');
@@ -108,11 +46,7 @@ export default function OurGamesSection({ gamesHero, games }: OurGamesProps) {
   }
 
   function handleBuy(info: BuyInfo) {
-    try {
-      navigator.clipboard?.writeText(info.discountCode);
-    } catch {
-      // Clipboard access throws on insecure origins — the code is still shown in the dialog.
-    }
+    copyDiscountCode(info);
     setBuyInfo(info);
   }
 
@@ -252,34 +186,5 @@ function GamesHero({ gamesHero }: { gamesHero?: GamesHeroTypes | null }) {
         </div>
       </div>
     </div>
-  );
-}
-
-function BuyConfirmDialog({ info, onClose }: { info: BuyInfo | null; onClose: () => void }) {
-  if (!info) return null;
-
-  return (
-    <Dialog title="Rabattkode kopiert" onClose={onClose}>
-      <p className="text-white">
-        Koden <b className="font-heading">{info.discountCode}</b> er kopiert. Bruk den i kassen hos{' '}
-        {info.sponsor} for å få rabatten på {info.title}.
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          variant="primary"
-          size="lg"
-          icon="right"
-          onClick={() => {
-            openExternal(info.buyUrl);
-            onClose();
-          }}
-        >
-          Fortsett til {info.sponsor}
-        </Button>
-        <Button variant="tertiary" size="lg" onClick={onClose}>
-          Lukk
-        </Button>
-      </div>
-    </Dialog>
   );
 }
