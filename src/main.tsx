@@ -57,6 +57,7 @@ const CalendarRedesign = React.lazy(() => import('./pages/CalendarRedesign'));
 const CalendarAll = React.lazy(() => import('./pages/CalendarAll'));
 const BoardGameMasters = React.lazy(() => import('./pages/BoardGameMasters'));
 const OurGames = React.lazy(() => import('./pages/OurGames'));
+const GamesRedesign = React.lazy(() => import('./pages/GamesRedesign'));
 const AboutUs = React.lazy(() => import('./pages/AboutUs'));
 const ContactUs = React.lazy(() => import('./pages/ContactUs'));
 const BecomeAMember = React.lazy(() => import('./pages/BecomeAMember'));
@@ -132,7 +133,16 @@ const router = createBrowserRouter(
               element: <BoardGameMasters />,
               loader: boardGameMastersLoader,
             },
-            { path: 'våre-spill', element: <OurGames />, loader: ourGamesLoader },
+            redesignEnabled
+              ? {
+                  path: 'våre-spill',
+                  element: <GamesRedesign />,
+                  loader: ourGamesLoader,
+                  // Search and filters live in the query string and filter the loaded games.
+                  shouldRevalidate: ({ currentUrl, nextUrl }: ShouldRevalidateFunctionArgs) =>
+                    currentUrl.pathname !== nextUrl.pathname,
+                }
+              : { path: 'våre-spill', element: <OurGames />, loader: ourGamesLoader },
             { path: 'om-oss', element: <AboutUs />, loader: aboutUsLoader },
             { path: 'kontakt-oss', element: <ContactUs /> },
             { path: 'bli-medlem', element: <BecomeAMember />, loader: becomeAMemberLoader },

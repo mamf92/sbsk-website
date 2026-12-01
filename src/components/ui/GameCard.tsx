@@ -38,14 +38,21 @@ type GameCardProps = {
   member: boolean;
   /**
    * Fires instead of the plain navigation when `member` is true — the caller owns the
-   * copy-code / confirm / redirect flow (`OurGamesSection`'s discount dialog).
+   * copy-code / confirm / redirect flow (the Brettspill pages' `BuyConfirmDialog`).
    */
   onBuy?: (info: BuyInfo) => void;
+  /**
+   * `tile` (default): photo on top at every width, the discount line under the buy button.
+   * `list`: the new design's Brettspill grid — the card rests on `--shadow-2`, the page says the
+   * discount once instead of every card, and on a phone the photo sits beside the title as a
+   * row, so seventeen games are not seventeen screen-high photos.
+   */
+  layout?: 'tile' | 'list';
 };
 
 // `Avansert`, not `Vanskelig` (#223) — the pip meter says how demanding the game is to learn,
 // which "advanced" names without implying the game is a slog. Must stay in step with
-// `DIFFICULTIES` in `OurGamesSection`: the filter chip and the card's own label read the same
+// `DIFFICULTIES` in `sections/gameCollection.ts`: the filter chip and the card's own label read the same
 // number, so two spellings of it would look like two different scales.
 const DIFFICULTY_LABEL = { 1: 'Lett', 2: 'Middels', 3: 'Avansert' } as const;
 
@@ -67,7 +74,9 @@ export function GameCard({
   discountCode,
   member,
   onBuy,
+  layout = 'tile',
 }: GameCardProps) {
+  const list = layout === 'list';
   const difficultyLabel = DIFFICULTY_LABEL[difficulty];
   // CMS URLs, checked at render time: Studio validation does not cover API writes.
   const buyHref = safeExternalUrl(buyUrl);
@@ -91,31 +100,64 @@ export function GameCard({
     //
     // `surface-*` is legal here now that it does not lift: the buttons cast onto this fill, and
     // it is white in light mode and darkblue in dark, so the tone has to flip with the theme.
-    <article className="dark:bg-darkblue surface-light dark:surface-dark text-darkestblue flex w-full flex-col border border-black bg-white dark:border-white dark:text-white">
-      <div className="bg-darkblue relative aspect-square overflow-hidden border-b border-black dark:border-white">
+    <article
+      className={`dark:bg-darkblue surface-light dark:surface-dark text-darkestblue w-full border border-black bg-white dark:border-white dark:text-white ${
+        list
+          ? 'grid grid-cols-[6.5rem_1fr] shadow-[var(--shadow-2)] sm:flex sm:flex-col'
+          : 'flex flex-col'
+      }`}
+    >
+      <div
+        className={`bg-darkblue relative aspect-square overflow-hidden border-black dark:border-white ${
+          list ? 'border-r sm:border-r-0 sm:border-b' : 'border-b'
+        }`}
+      >
         {image ? (
-          <img src={image} alt="" className="h-full w-full object-cover" />
+          <img src={image} alt="" loading="lazy" className="h-full w-full object-cover" />
         ) : (
           <span className="absolute inset-0 flex items-center justify-center text-xs font-bold tracking-[0.08em] text-white uppercase opacity-70">
             Spillfoto
           </span>
         )}
         {member && (
-          <span className="bg-orange text-darkestblue absolute top-3 right-0 px-3 py-1.5 text-xs font-bold tracking-[0.03em]">
+          <span
+            className={`bg-orange text-darkestblue absolute top-3 right-0 px-3 py-1.5 text-xs font-bold tracking-[0.03em] ${
+              list ? 'max-sm:hidden' : ''
+            }`}
+          >
             −{discountPercent}% MEDLEM
           </span>
         )}
       </div>
 
-      <div className="flex flex-1 flex-col p-4">
+      <div className={list ? 'self-center p-3 sm:self-auto sm:px-4 sm:pt-4 sm:pb-0' : 'px-4 pt-4'}>
         {genre && (
-          <p className="text-darkorange m-0 text-xs font-bold tracking-[0.04em] uppercase">
+          <p
+            className={`m-0 text-xs font-bold tracking-[0.04em] uppercase ${
+              // darkorange on white is under 4.5:1; the list layout is axe-scanned, so it
+              // takes the darker orange (and the light one on navy).
+              list ? 'text-darkestorange dark:text-orange' : 'text-darkorange'
+            }`}
+          >
             {genre}
           </p>
         )}
         <h3 className="font-heading text-h3 mt-1 mb-0 font-bold">{title}</h3>
+      </div>
+
+      <div
+        className={`flex flex-1 flex-col px-4 pb-4 ${
+          list
+            ? 'col-span-2 border-t border-black pt-3 sm:border-t-0 sm:pt-0 dark:border-white'
+            : ''
+        }`}
+      >
         {description && (
-          <p className="mt-1.5 mb-0 text-base leading-normal text-gray-500 dark:text-gray-300">
+          <p
+            className={`mb-0 text-base leading-normal text-gray-500 dark:text-gray-300 ${
+              list ? 'sm:mt-1.5' : 'mt-1.5'
+            }`}
+          >
             {description}
           </p>
         )}
@@ -190,19 +232,21 @@ export function GameCard({
               <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
             </a>
           )}
-          <p className="m-0 text-center text-sm text-gray-500 dark:text-gray-300">
-            {member ? (
-              'Rabattkoden legges inn automatisk i kassen'
-            ) : (
-              <>
-                Medlemmer får{' '}
-                <b className="text-darkestorange dark:text-orange font-heading">
-                  {discountPercent}&thinsp;% rabatt
-                </b>{' '}
-                hos {sponsor}
-              </>
-            )}
-          </p>
+          {!list && (
+            <p className="m-0 text-center text-sm text-gray-500 dark:text-gray-300">
+              {member ? (
+                'Rabattkoden legges inn automatisk i kassen'
+              ) : (
+                <>
+                  Medlemmer får{' '}
+                  <b className="text-darkestorange dark:text-orange font-heading">
+                    {discountPercent}&thinsp;% rabatt
+                  </b>{' '}
+                  hos {sponsor}
+                </>
+              )}
+            </p>
+          )}
           {/* Two on one row under the full-width buy link, never three across (#223): at the
               290px the grid tracks bottom out at, a third would leave each button too narrow
               for its label. Both `flex-1`, so one on its own still spans the row rather than

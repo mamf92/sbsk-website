@@ -12,6 +12,7 @@ const ROUTES: [string, string][] = [
   ['/board-game-masters', 'Program'],
   ['/kalender/alle', 'Neste arrangement'],
   ['/innlegg', 'Nyeste innlegg'],
+  ['/våre-spill', 'Spillene'],
   [
     '/kalender/alle?visning=maned',
     `I ${new Date().toLocaleDateString('nb-NO', { month: 'long', timeZone: 'Europe/Oslo' })}`,
