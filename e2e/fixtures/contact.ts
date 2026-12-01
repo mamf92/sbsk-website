@@ -1,0 +1,80 @@
+import { SELF_MEMBER } from './supabase';
+
+// Sample Kontakt oss messages for the board's inbox: two new, two under arbeid (one mine), one done.
+
+const hoursAgo = (h: number) => new Date(Date.now() - h * 3600_000).toISOString();
+const BJORN = 'aaaaaaaa-0000-4000-8000-000000000003';
+
+export const SAMPLE_MESSAGES = [
+  {
+    id: 'c0000000-0000-4000-8000-000000000001',
+    created_at: hoursAgo(1),
+    name: 'Kari Nordmann',
+    email: 'kari@example.test',
+    message:
+      'Hei! Vi er en vennegjeng på fem som vil prøve en spillkveld.\nMå vi melde oss på, eller kan vi bare komme?',
+    topic: 'event',
+    locale: 'nb',
+    status: 'new',
+    assigned_to: null,
+    assigned_at: null,
+    done_at: null,
+    done_by: null,
+  },
+  {
+    id: 'c0000000-0000-4000-8000-000000000002',
+    created_at: hoursAgo(5),
+    name: 'Outland Stavanger',
+    email: 'butikk@example.test',
+    message: 'Vi vil gjerne sponse premier til neste turnering. Hvem kan vi snakke med?',
+    topic: 'partnership',
+    locale: 'nb',
+    status: 'new',
+    assigned_to: null,
+    assigned_at: null,
+    done_at: null,
+    done_by: null,
+  },
+  {
+    id: 'c0000000-0000-4000-8000-000000000003',
+    created_at: hoursAgo(30),
+    name: 'James Miller',
+    email: 'james@example.test',
+    message: 'Hi! I just moved to Stavanger. Do you play in English too?',
+    topic: 'membership',
+    locale: 'en',
+    status: 'in_progress',
+    assigned_to: SELF_MEMBER.id,
+    assigned_at: hoursAgo(26),
+    done_at: null,
+    done_by: null,
+  },
+  {
+    id: 'c0000000-0000-4000-8000-000000000004',
+    created_at: hoursAgo(72),
+    name: 'Per Hansen',
+    email: 'per@example.test',
+    message: 'Jeg har betalt kontingenten, men står fortsatt som ikke betalt.',
+    topic: 'membership',
+    locale: 'nb',
+    status: 'in_progress',
+    assigned_to: BJORN,
+    assigned_at: hoursAgo(70),
+    done_at: null,
+    done_by: null,
+  },
+  {
+    id: 'c0000000-0000-4000-8000-000000000005',
+    created_at: hoursAgo(200),
+    name: 'Lise Berg',
+    email: 'lise@example.test',
+    message: 'Takk for en fin kveld!',
+    topic: 'other',
+    locale: 'nb',
+    status: 'done',
+    assigned_to: SELF_MEMBER.id,
+    assigned_at: hoursAgo(190),
+    done_at: hoursAgo(180),
+    done_by: SELF_MEMBER.id,
+  },
+];

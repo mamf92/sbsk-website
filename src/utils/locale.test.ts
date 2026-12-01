@@ -59,10 +59,12 @@ describe('the locale store', () => {
 });
 
 describe('isTranslatedPath', () => {
-  it.each(['/board-game-masters', '/arrangementer/hostturnering', '/arrangementer/bgm-xix/'])(
-    '%s is translated',
-    (path) => expect(isTranslatedPath(path)).toBe(true),
-  );
+  it.each([
+    '/board-game-masters',
+    '/arrangementer/hostturnering',
+    '/arrangementer/bgm-xix/',
+    '/kontakt-oss',
+  ])('%s is translated', (path) => expect(isTranslatedPath(path)).toBe(true));
   it.each(['/', '/kalender', '/arrangementer', '/om-oss', '/arrangementer/a/b'])(
     '%s is not',
     (path) => expect(isTranslatedPath(path)).toBe(false),

@@ -12,7 +12,7 @@ import type { adminPortalLoader } from '../loaders/admin-portal-loaders';
  * own data, and the door check-in has a URL of its own.
  */
 export default function BoardPortal() {
-  const { profile, me, activity } = useLoaderData<typeof adminPortalLoader>();
+  const { profile, me, activity, newMessages } = useLoaderData<typeof adminPortalLoader>();
   return (
     <div className="dark:bg-darkestblue min-h-[60vh] bg-white">
       <MemberDashboardTop
@@ -25,7 +25,7 @@ export default function BoardPortal() {
           </Link>
         }
       />
-      <AdminNav />
+      <AdminNav newMessages={newMessages ?? 0} />
       <div className="max-w-content mx-auto w-full px-4 py-8">
         {/* The tabs are their own chunks; without this boundary a cold load of one would
             suspend up to the app shell and blank the band above. */}

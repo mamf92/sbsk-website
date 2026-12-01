@@ -1,6 +1,6 @@
 # Meldinger — the board's inbox for Kontakt oss
 
-Status: **planned** (1 Dec 2026). Run 2 of 2; run 1 is the public form,
+Status: **built** (1 Dec 2026), migration `20261201130000_contact_inbox.sql`. Run 2 of 2; run 1 is the public form,
 `docs/plans/redesign-contact-form.md`. Lives in the Styreportal (`/styreportal/meldinger`),
 which is already live for the board, in today's portal look built from shared components.
 

@@ -1,6 +1,6 @@
 # Kontakt oss in the new design — UI and UX plan
 
-Status: **planned** (1 Dec 2026). Covers `/kontakt-oss` and the backend it writes to. Run 1 of
+Status: **built** (1 Dec 2026), migration `20261201130000_contact_inbox.sql`. Covers `/kontakt-oss` and the backend it writes to. Run 1 of
 2; run 2 is the board's side, `docs/plans/board-inbox.md`. Built behind `redesignEnabled` like
 the rest of the `/redesign/` preview; the form itself stays behind `contactFormEnabled` until
 Martin turns it on (see section 7).
