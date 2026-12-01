@@ -6,6 +6,8 @@ export interface PortalTab {
   label: string;
   /** Match the path exactly (the portal's index tab). */
   end?: boolean;
+  /** Something waiting behind the tab («Meldinger 3»). Hidden at 0. */
+  count?: number;
 }
 
 /**
@@ -22,9 +24,18 @@ export function PortalTabs({ label, tabs }: { label: string; tabs: readonly Port
             <NavLink
               to={tab.to}
               end={tab.end}
-              className={`${navLinkClasses} text-darkblue dark:text-white`}
+              className={`${navLinkClasses} text-darkblue whitespace-nowrap dark:text-white`}
             >
               {tab.label}
+              {tab.count ? (
+                <>
+                  {' '}
+                  <span className="bg-orange text-darkestblue font-body ml-1 inline-flex min-w-5 items-center justify-center px-1.5 text-xs font-bold">
+                    {tab.count}
+                    <span className="sr-only"> nye</span>
+                  </span>
+                </>
+              ) : null}
             </NavLink>
           </li>
         ))}

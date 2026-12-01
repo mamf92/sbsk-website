@@ -150,6 +150,8 @@ export const SEASON_STATUS = [
 ];
 
 export interface SupabaseStubOptions {
+  /** Rows of `contact_messages` for the board's inbox («Meldinger»). */
+  contactMessages?: Row[];
   /** Seed a session into the browser. False leaves the visitor signed out. */
   signedIn?: boolean;
   /** Status for `GET /auth/v1/user`, which is what `supabase.auth.getUser()` calls. */
@@ -271,6 +273,7 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     aal = 'aal2',
     hasFactor = aal === 'aal2',
     badges = MY_BADGES,
+    contactMessages = [],
   } = options;
 
   const user = {
@@ -301,6 +304,8 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     attendance: [],
     event_headcounts: [],
     membership_applications: [],
+    contact_messages: contactMessages,
+    contact_message_notes: [],
   };
 
   // Registered first on purpose: Playwright hands a request to the most recently added matching
@@ -359,7 +364,11 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
       if (request.method() === 'HEAD') {
         return route.fulfill({
           status: 200,
-          headers: { 'content-range': `*/${filtered.length}` },
+          // Exposed, or the browser hides it from a cross-origin fetch and the count reads null.
+          headers: {
+            'content-range': `*/${filtered.length}`,
+            'access-control-expose-headers': 'content-range',
+          },
           body: '',
         });
       }

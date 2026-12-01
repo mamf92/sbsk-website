@@ -8,6 +8,11 @@ import { getPendingApplications } from '../supabase/queryHelpers/membershipAppli
 import { getSeasonStatus } from '../supabase/queryHelpers/getSeasonStatus';
 import { getEventSignupsForAdmin } from '../supabase/queryHelpers/getEventSignupsForAdmin';
 import { getMyActivity } from '../supabase/queryHelpers/getMyActivity';
+import {
+  getContactMessages,
+  getContactNotes,
+  getNewContactCount,
+} from '../supabase/queryHelpers/contactInbox';
 import { getCheckedIn, getGuestCount } from '../supabase/queryHelpers/checkIn';
 import {
   getAdminEvent,
@@ -26,8 +31,11 @@ export async function adminPortalLoader({ request }: LoaderFunctionArgs) {
   );
   const [profile, members] = await Promise.all([getProfile(user.id), getMembers()]);
   const me = members.find((m) => m.supabase_id === user.id) ?? null;
-  const activity = await getMyActivity(user.id, me?.id ?? null);
-  return { profile, me, activity };
+  const [activity, newMessages] = await Promise.all([
+    getMyActivity(user.id, me?.id ?? null),
+    optional(getNewContactCount()),
+  ]);
+  return { profile, me, activity, newMessages };
 }
 
 /**
@@ -49,10 +57,11 @@ async function optional<T>(read: Promise<T>): Promise<T | null> {
 /** `/styreportal`: upcoming events with sign-ups, and the register summary. */
 export async function adminOverviewLoader() {
   await requireAdminSession('/styreportal');
-  const [events, members, seasonStatus] = await Promise.all([
+  const [events, members, seasonStatus, messages] = await Promise.all([
     getUpcomingEventsForAdmin(5),
     getMembers(),
     optional(getSeasonStatus()),
+    optional(getContactMessages()),
   ]);
   const signups = await optional(getEventSignupsForAdmin(events.map((e) => e._id)));
   return {
@@ -61,6 +70,7 @@ export async function adminOverviewLoader() {
     signupsUnavailable: signups === null,
     members,
     seasonStatus,
+    messages,
   };
 }
 
@@ -76,6 +86,23 @@ export async function adminMembersLoader() {
     memberPortalEnabled ? optional(getPendingApplications()) : Promise.resolve([]),
   ]);
   return { members, seasonStatus, applications };
+}
+
+/**
+ * `/styreportal/meldinger` and `/styreportal/meldinger/:id` (docs/plans/board-inbox.md).
+ * Retention first, so old spam and year-old messages are never listed (no pg_cron).
+ */
+export async function adminMessagesLoader({ request }: LoaderFunctionArgs) {
+  const path = new URL(request.url).pathname.replace(/^.*?(\/styreportal)/, '$1');
+  const user = await requireAdminSession(decodeURIComponent(path));
+  await optional(runRetention());
+  const [messages, notes, members] = await Promise.all([
+    getContactMessages(),
+    optional(getContactNotes()),
+    getMembers(),
+  ]);
+  const me = members.find((m) => m.supabase_id === user.id) ?? null;
+  return { messages, notes: notes ?? [], members, meId: me?.id ?? null };
 }
 
 /** `/styreportal/innsjekk`: pick today's (or this week's) event. */

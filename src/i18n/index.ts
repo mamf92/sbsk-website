@@ -2,6 +2,8 @@ import i18n from 'i18next';
 import { initReactI18next, useTranslation } from 'react-i18next';
 import nbEvents from './locales/nb/events.json';
 import enEvents from './locales/en/events.json';
+import nbContact from './locales/nb/contact.json';
+import enContact from './locales/en/contact.json';
 import { DEFAULT_LOCALE, LOCALES, getLocale, subscribeLocale } from '../utils/locale';
 
 /**
@@ -14,8 +16,8 @@ import { DEFAULT_LOCALE, LOCALES, getLocale, subscribeLocale } from '../utils/lo
  * state. More namespaces (`common` for header and footer) come with the full-site phase.
  */
 export const resources = {
-  nb: { events: nbEvents },
-  en: { events: enEvents },
+  nb: { events: nbEvents, contact: nbContact },
+  en: { events: enEvents, contact: enContact },
 } as const;
 
 if (!i18n.isInitialized) {
@@ -24,7 +26,7 @@ if (!i18n.isInitialized) {
     lng: getLocale(),
     fallbackLng: DEFAULT_LOCALE,
     supportedLngs: [...LOCALES],
-    ns: ['events'],
+    ns: ['events', 'contact'],
     defaultNS: 'events',
     // React escapes what it renders; escaping here as well would double-encode `&` and `<`.
     interpolation: { escapeValue: false },
@@ -41,6 +43,11 @@ if (!i18n.isInitialized) {
  */
 export function useEventsT() {
   return useTranslation('events').t;
+}
+
+/** `t` for Kontakt oss (`docs/plans/redesign-contact-form.md`). Same rule as `useEventsT`. */
+export function useContactT() {
+  return useTranslation('contact').t;
 }
 
 export default i18n;

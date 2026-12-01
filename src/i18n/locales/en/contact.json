@@ -1,0 +1,74 @@
+{
+  "eyebrow": "Contact us",
+  "title": "Ask us anything",
+  "lead": "The board reads everything that comes in and replies by email, usually within a week.",
+  "quick": {
+    "title": "Maybe the answer is here",
+    "whenQ": "When and where do you play?",
+    "whenA": "Every other Thursday from 5 pm at {{venue}}.",
+    "whenLink": "See the calendar",
+    "joinQ": "How do I become a member?",
+    "joinA": "Fill in your name and email, and the board adds you.",
+    "joinLink": "Become a member",
+    "rulesQ": "Do I need to know the games?",
+    "rulesA": "No. Someone explains the rules at the table.",
+    "rulesLink": "About the club"
+  },
+  "other": {
+    "title": "Other ways to reach us",
+    "email": "Email",
+    "facebook": "Our Facebook group",
+    "visit": "Or drop by a game night and talk to us there."
+  },
+  "form": {
+    "title": "Send a message",
+    "subtitle": "Three fields and you are done.",
+    "topic": "What is it about?",
+    "optional": "(optional)",
+    "topics": {
+      "membership": "Membership",
+      "event": "Event",
+      "partnership": "Partnership",
+      "other": "Other"
+    },
+    "membershipHint": "Want to become a member? The sign-up form is the quickest way.",
+    "membershipLink": "Go to sign-up",
+    "name": "Name",
+    "namePlaceholder": "Kari Nordmann",
+    "email": "Email",
+    "emailHint": "We reply here.",
+    "emailPlaceholder": "kari@example.com",
+    "message": "Message",
+    "messagePlaceholder": "Write what you are wondering about",
+    "counter": "{{count}} of {{max}} characters",
+    "privacy": "The board reads your message and replies by email, usually within a week. We keep it for up to 12 months.",
+    "privacyLink": "Read the privacy policy",
+    "submit": "Send message",
+    "honeypot": "Website"
+  },
+  "errors": {
+    "nameMin": "Write your name",
+    "emailRequired": "Write your email address",
+    "emailInvalid": "Check the email address. It needs an @ and a domain, like kari@example.com",
+    "messageRequired": "Write a message before you send",
+    "messageMax": "The message is too long. Max {{max}} characters",
+    "rateLimited": "You have sent several messages in a short time. Try again in an hour, or email {{email}}.",
+    "generic": "The message was not sent. Something went wrong on our side. Try again shortly, or email {{email}}."
+  },
+  "sent": {
+    "title": "Thank you, {{name}}!",
+    "subtitle": "Your message has reached the board.",
+    "steps": {
+      "sent": "Sent",
+      "reading": "The board reads it",
+      "reply": "Reply by email"
+    },
+    "body": "We will reply to {{email}}, usually within a week. Check your spam folder if you hear nothing.",
+    "again": "Send another message"
+  },
+  "off": {
+    "title": "Send us an email",
+    "subtitle": "The form is coming soon. Until then, you reach the board here.",
+    "button": "Write an email"
+  }
+}

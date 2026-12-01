@@ -64,8 +64,8 @@ select is_empty('select * from public.attendance', 'a member does not see other 
 -- contact messages
 select tests.as_anon();
 select lives_ok(
-  $$insert into public.contact_messages (name, email, message) values ('Ola', 'ola@example.no', 'Hei!')$$,
-  'anyone can send a contact message'
+  $$select public.submit_contact_message('Ola', 'ola@example.no', 'Hei!', 'other', 'nb', '', 9000)$$,
+  'anyone can send a contact message (through submit_contact_message, see 13_contact_inbox)'
 );
 select tests.authenticate_as('admin@example.no', 'aal2');
 select is((select count(*)::int from public.contact_messages), 1, 'an admin at aal2 reads contact messages');

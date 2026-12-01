@@ -29,6 +29,7 @@ import {
   adminCheckInEventLoader,
   adminCheckInListLoader,
   adminMembersLoader,
+  adminMessagesLoader,
   adminOverviewLoader,
   adminPortalLoader,
 } from './loaders/admin-portal-loaders';
@@ -60,6 +61,7 @@ const OurGames = React.lazy(() => import('./pages/OurGames'));
 const GamesRedesign = React.lazy(() => import('./pages/GamesRedesign'));
 const AboutUs = React.lazy(() => import('./pages/AboutUs'));
 const AboutUsRedesign = React.lazy(() => import('./pages/AboutUsRedesign'));
+const ContactUsRedesign = React.lazy(() => import('./pages/ContactUsRedesign'));
 const ContactUs = React.lazy(() => import('./pages/ContactUs'));
 const BecomeAMember = React.lazy(() => import('./pages/BecomeAMember'));
 const Event = React.lazy(() => import('./pages/SingleEventPage'));
@@ -77,6 +79,7 @@ const MemberSettings = React.lazy(() => import('./pages/MemberSettings'));
 const BoardPortal = React.lazy(() => import('./pages/BoardPortal'));
 const AdminOverview = React.lazy(() => import('./pages/AdminOverview'));
 const AdminMembers = React.lazy(() => import('./pages/AdminMembers'));
+const AdminMessages = React.lazy(() => import('./pages/AdminMessages'));
 const AdminCheckInList = React.lazy(() => import('./pages/AdminCheckInList'));
 const AdminCheckIn = React.lazy(() => import('./pages/AdminCheckIn'));
 const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword'));
@@ -149,7 +152,10 @@ const router = createBrowserRouter(
               element: redesignEnabled ? <AboutUsRedesign /> : <AboutUs />,
               loader: aboutUsLoader,
             },
-            { path: 'kontakt-oss', element: <ContactUs /> },
+            {
+              path: 'kontakt-oss',
+              element: redesignEnabled ? <ContactUsRedesign /> : <ContactUs />,
+            },
             { path: 'bli-medlem', element: <BecomeAMember />, loader: becomeAMemberLoader },
             { path: 'arrangementer', element: <Events />, loader: eventsListLoader },
             { path: 'arrangementer/:id', element: <Event />, loader: arrangementLoader },
@@ -223,6 +229,19 @@ const router = createBrowserRouter(
                     children: [
                       { index: true, element: <AdminOverview />, loader: adminOverviewLoader },
                       { path: 'medlemmer', element: <AdminMembers />, loader: adminMembersLoader },
+                      {
+                        // One route for the list and an open message, so opening a message
+                        // keeps the list mounted. Only an action (revalidate) reloads it.
+                        path: 'meldinger/:id?',
+                        element: <AdminMessages />,
+                        loader: adminMessagesLoader,
+                        shouldRevalidate: ({
+                          currentUrl,
+                          nextUrl,
+                          defaultShouldRevalidate,
+                        }: ShouldRevalidateFunctionArgs) =>
+                          currentUrl.pathname === nextUrl.pathname && defaultShouldRevalidate,
+                      },
                       {
                         path: 'innsjekk',
                         element: <AdminCheckInList />,

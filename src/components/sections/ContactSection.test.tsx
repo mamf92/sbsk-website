@@ -155,11 +155,14 @@ describe('ContactSection', () => {
     await user.click(fields().submit);
 
     await waitFor(() => expect(createContactMessage).toHaveBeenCalledTimes(1));
-    expect(createContactMessage).toHaveBeenCalledWith({
-      name: 'Ola Nordmann',
-      email: 'ola@epost.no',
-      message: 'Hei, jeg har et spørsmål.',
-    });
+    expect(createContactMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        name: 'Ola Nordmann',
+        email: 'ola@epost.no',
+        message: 'Hei, jeg har et spørsmål.',
+        elapsedMs: expect.any(Number),
+      }),
+    );
 
     expect(await screen.findByRole('status')).toHaveTextContent(
       'Meldingen din er sendt. Vi svarer så snart vi kan.',

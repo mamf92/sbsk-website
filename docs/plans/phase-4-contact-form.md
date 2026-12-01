@@ -1,6 +1,9 @@
 # Phase 4 — Contact form that reaches the club's inbox
 
-Status: planned (2026-11-11). Owner: next agent that picks it up.
+Status: planned (2026-11-11). **Partly replaced (1 Dec 2026):** the form, the storage, the spam
+checks and the board's inbox now follow `redesign-contact-form.md` and `board-inbox.md`, with no
+email sent yet. Resend, Turnstile and the Edge Function below are the later email step
+(`board-inbox.md` section 6). Owner: next agent that picks it up.
 Depends on: Phase 2 (admin page) for the inbox view only. Everything else can ship first.
 Related plans: `phase-2-admin-page.md`, `gdpr.md`, `security-baseline.md` (security thread),
 `phase-5-pwa-notifications.md` (admin push on new message).
