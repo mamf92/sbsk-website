@@ -29,9 +29,28 @@ export function InfoCard({
   );
 }
 
-/** The rows of an `InfoCard`, as a description list. */
-export function InfoList({ children }: { children: ReactNode }) {
-  return <dl>{children}</dl>;
+/**
+ * The rows of an `InfoCard`, as a description list. `columns` lays the rows side by side on a
+ * wide screen, split by vertical hairlines, for a card that spans the page (Om oss).
+ */
+export function InfoList({
+  children,
+  columns = false,
+}: {
+  children: ReactNode;
+  columns?: boolean;
+}) {
+  return (
+    <dl
+      className={
+        columns
+          ? 'sm:grid sm:grid-cols-2 sm:gap-x-6 lg:grid-cols-4 lg:[&>div]:border-t-0 lg:[&>div]:py-0 lg:[&>div+div]:border-l lg:[&>div+div]:border-black/15 lg:[&>div+div]:pl-6 sm:max-lg:[&>div:nth-child(2)]:border-t-0 sm:max-lg:[&>div:nth-child(2)]:pt-0'
+          : undefined
+      }
+    >
+      {children}
+    </dl>
+  );
 }
 
 export function InfoRow({

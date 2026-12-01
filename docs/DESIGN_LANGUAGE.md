@@ -747,3 +747,6 @@ Later pages in the same look (`docs/plans/redesign-*.md`): `PageTitleBand` takes
 `art` image in the house style (docs/IMAGE_DESIGN_LANGUAGE.md), faded into the band on the right
 on a wide screen and a short strip under the text on a phone; `PaperNote` is a short cream note on
 the band (the members' discount on Brettspill); `GameCard` has a `list` layout for the new grid.
+On `/om-oss` (docs/plans/redesign-om-oss.md): `PersonCard` is one person as a row (square
+portrait or initials, name, role, bio) resting on `--shadow-3`; `InfoList columns` lays an
+`InfoCard`'s rows side by side for a card that spans the page.
