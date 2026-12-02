@@ -35,6 +35,10 @@ const TRANSLATED_PATHS = [
   /^\/arrangementer\/[^/]+\/?$/,
   // Only the new page (redesign) marks its content as translated; the old one stays Norwegian.
   /^\/kontakt-oss\/?$/,
+  // The member portal and its sign-in: again only the new pages mark their content.
+  /^\/medlemsportal(\/(merker|medlemskort|innstillinger))?\/?$/,
+  /^\/login\/?$/,
+  /^\/lag-medlemsprofil\/?$/,
 ];
 
 export function isTranslatedPath(pathname: string): boolean {

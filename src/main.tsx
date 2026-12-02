@@ -76,6 +76,13 @@ const MemberPortal = React.lazy(() => import('./pages/MemberPortal'));
 const MemberOverview = React.lazy(() => import('./pages/MemberOverview'));
 const MemberCard = React.lazy(() => import('./pages/MemberCard'));
 const MemberSettings = React.lazy(() => import('./pages/MemberSettings'));
+const MemberPortalRedesign = React.lazy(() => import('./pages/MemberPortalRedesign'));
+const MemberOverviewRedesign = React.lazy(() => import('./pages/MemberOverviewRedesign'));
+const MemberBadges = React.lazy(() => import('./pages/MemberBadges'));
+const MemberCardRedesign = React.lazy(() => import('./pages/MemberCardRedesign'));
+const MemberSettingsRedesign = React.lazy(() => import('./pages/MemberSettingsRedesign'));
+const LoginRedesign = React.lazy(() => import('./pages/LoginRedesign'));
+const RegisterRedesign = React.lazy(() => import('./pages/RegisterRedesign'));
 const BoardPortal = React.lazy(() => import('./pages/BoardPortal'));
 const AdminOverview = React.lazy(() => import('./pages/AdminOverview'));
 const AdminMembers = React.lazy(() => import('./pages/AdminMembers'));
@@ -198,7 +205,7 @@ const router = createBrowserRouter(
               ? [
                   {
                     path: 'lag-medlemsprofil',
-                    element: <Register />,
+                    element: redesignEnabled ? <RegisterRedesign /> : <Register />,
                     loader: onboardingLoader,
                   },
                   { path: 'personvern', element: <PrivacyPolicy /> },
@@ -208,20 +215,51 @@ const router = createBrowserRouter(
               : []),
             ...(portalRoutesEnabled
               ? [
-                  { path: 'login', element: <Login /> },
+                  { path: 'login', element: redesignEnabled ? <LoginRedesign /> : <Login /> },
                   { path: 'glemt-passord', element: <ForgotPassword /> },
                   { path: 'nytt-passord', element: <NewPassword />, loader: newPasswordLoader },
-                  {
-                    id: 'member-portal',
-                    path: 'medlemsportal',
-                    element: <MemberPortal />,
-                    loader: memberPortalLoader,
-                    children: [
-                      { index: true, element: <MemberOverview />, loader: memberOverviewLoader },
-                      { path: 'medlemskort', element: <MemberCard />, loader: memberCardLoader },
-                      { path: 'innstillinger', element: <MemberSettings /> },
-                    ],
-                  },
+                  // Min side in the new design (docs/plans/redesign-member-portal.md) gets its
+                  // own «Merker» tab; the live portal keeps the badges on its overview.
+                  redesignEnabled
+                    ? {
+                        id: 'member-portal',
+                        path: 'medlemsportal',
+                        element: <MemberPortalRedesign />,
+                        loader: memberPortalLoader,
+                        children: [
+                          {
+                            index: true,
+                            element: <MemberOverviewRedesign />,
+                            loader: memberOverviewLoader,
+                          },
+                          { path: 'merker', element: <MemberBadges /> },
+                          {
+                            path: 'medlemskort',
+                            element: <MemberCardRedesign />,
+                            loader: memberCardLoader,
+                          },
+                          { path: 'innstillinger', element: <MemberSettingsRedesign /> },
+                        ],
+                      }
+                    : {
+                        id: 'member-portal',
+                        path: 'medlemsportal',
+                        element: <MemberPortal />,
+                        loader: memberPortalLoader,
+                        children: [
+                          {
+                            index: true,
+                            element: <MemberOverview />,
+                            loader: memberOverviewLoader,
+                          },
+                          {
+                            path: 'medlemskort',
+                            element: <MemberCard />,
+                            loader: memberCardLoader,
+                          },
+                          { path: 'innstillinger', element: <MemberSettings /> },
+                        ],
+                      },
                   {
                     path: 'styreportal',
                     element: <BoardPortal />,

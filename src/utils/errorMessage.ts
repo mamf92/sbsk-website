@@ -7,7 +7,7 @@ export const NOT_ON_LIST =
   'Vi fant ikke e-posten i medlemslisten. Er du medlem? Kontakt styret, eller send en søknad under Bli medlem.';
 export const CODE_INVALID = 'Koden er feil eller for gammel. Be om en ny kode.';
 
-const KNOWN: ReadonlyArray<[RegExp, string]> = [
+export const KNOWN: ReadonlyArray<[RegExp, string]> = [
   [/invalid login credentials/i, 'Feil e-post eller passord.'],
   [/email not confirmed/i, 'E-postadressen er ikke bekreftet ennå. Sjekk innboksen din.'],
   [
@@ -43,4 +43,36 @@ export function norwegianErrorMessage(error: unknown, fallback: string): string 
         ? error
         : '';
   return KNOWN.find(([pattern]) => pattern.test(text))?.[1] ?? fallback;
+}
+
+/** English for the same known errors, in the same order as `KNOWN`. */
+export const KNOWN_EN: ReadonlyArray<string> = [
+  'Wrong email or password.',
+  'The email address is not confirmed yet. Check your inbox.',
+  'There is already an account with this email address.',
+  'The password is too weak. Choose a longer, more unique password.',
+  'We could not find the email on the member list. Are you a member? Contact the board, or apply under Bli medlem.',
+  'The code is wrong or too old. Ask for a new code.',
+  'The account is deactivated. Contact the board.',
+  'Too many attempts. Wait a little and try again.',
+  'Sign-up is not open right now.',
+  'Could not reach the server. Check your connection and try again.',
+];
+
+/**
+ * `norwegianErrorMessage` for a page shown in the visitor's language: the known mapping in
+ * `locale`, else `fallback` (which the caller already wrote in that language).
+ */
+export function errorMessage(error: unknown, fallback: string, locale: 'nb' | 'en'): string {
+  if (locale === 'nb') return norwegianErrorMessage(error, fallback);
+  const text =
+    typeof error === 'object' && error !== null && 'message' in error
+      ? String((error as { message: unknown }).message)
+      : typeof error === 'string'
+        ? error
+        : '';
+  const index = KNOWN.findIndex(([pattern]) => pattern.test(text));
+  // A `KNOWN` entry without its English twin falls back rather than showing nothing;
+  // errorMessage.test.ts checks the two lists stay the same length.
+  return (index >= 0 ? KNOWN_EN[index] : undefined) ?? fallback;
 }

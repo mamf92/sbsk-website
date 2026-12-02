@@ -1,0 +1,230 @@
+{
+  "tabs": {
+    "label": "Min side",
+    "overview": "Oversikt",
+    "badges": "Merker",
+    "card": "Medlemskort",
+    "settings": "Innstillinger"
+  },
+  "notAdmin": "Du har ikke administratortilgang til styreportalen.",
+  "band": {
+    "eyebrow": "Min side",
+    "greeting": "Hei, {{name}}!",
+    "since": "Medlem siden {{since}}",
+    "editProfile": "Rediger profil",
+    "cardLink": "Vis medlemskortet",
+    "paidStamp": "Betalt",
+    "stats": {
+      "checkIns": "Innsjekk",
+      "signups": "Påmeldt",
+      "badges": "Merker"
+    }
+  },
+  "overview": {
+    "loadFailed": "Vi fikk ikke hentet alle arrangementene akkurat nå. Last siden på nytt om litt.",
+    "joinFailed": "Vi fikk ikke meldt deg på «{{title}}». Prøv igjen.",
+    "leaveFailed": "Vi fikk ikke meldt deg av «{{title}}». Prøv igjen.",
+    "calendarLink": "Hele kalenderen",
+    "mine": {
+      "title": "Påmeldingene dine",
+      "kicker": "Det du skal på",
+      "empty": "Du er ikke påmeldt noe ennå. Se forslagene under, eller finn noe i kalenderen."
+    },
+    "suggestions": {
+      "title": "Forslag til deg",
+      "kicker": "Noe for deg?"
+    },
+    "coming_one": "{{count}} påmeldt",
+    "coming_other": "{{count}} påmeldt",
+    "join": "Meld meg på",
+    "attending": "Påmeldt!",
+    "leave": "Meld av",
+    "joinAria": "Meld meg på {{title}}",
+    "leaveAria": "Meld meg av {{title}}",
+    "nextBadge": {
+      "title": "Neste merke",
+      "allDone": "Du har alle merkene du kan samle selv. Godt spilt!",
+      "allLink": "Alle merker"
+    },
+    "benefits": {
+      "title": "Medlemsfordeler",
+      "discount": "{{percent}} % hos {{partner}}",
+      "how": "Bruk koden i kassen på nettbutikken.",
+      "copy": "Kopier koden",
+      "copied": "Kopiert!",
+      "copyFailed": "Vi fikk ikke kopiert. Skriv inn koden selv.",
+      "shopLink": "Til {{partner}}"
+    }
+  },
+  "badges": {
+    "title": "Merkesamlingen",
+    "count": "{{earned}} av {{total}} merker",
+    "intro": "Merkene kommer av seg selv når du sjekker inn på spillkvelder og arrangementer. Trykk på et merke for å se hva som skal til.",
+    "introNone": "Sjekk inn på et arrangement for å få ditt første merke. Trykk på et merke for å se hva som skal til.",
+    "manualTitle": "Gis av styret",
+    "manualKicker": "For innsats i klubben",
+    "manualIntro": "Disse kan du ikke samle selv. Styret gir dem til den som hjelper til, lærer bort spill eller sitter i styret.",
+    "manualHow": "Styret gir dette merket. Si fra til styret hvis du vil hjelpe til.",
+    "byBoard": "Gis av styret",
+    "earned": "oppnådd",
+    "locked": "ikke oppnådd ennå",
+    "earnedOn": "Oppnådd {{date}}.",
+    "loadFailed": "Vi fikk ikke hentet merkene dine akkurat nå.",
+    "close": "Lukk"
+  },
+  "card": {
+    "heading": "Medlemskort {{season}}",
+    "loadFailed": "Vi fikk ikke hentet medlemskortet ditt akkurat nå. Last siden på nytt om litt.",
+    "statusPaid": "Betalt for {{season}}",
+    "statusUnpaid": "Ikke betalt for {{season}}",
+    "statusUnknown": "Betaling ikke sjekket",
+    "qrLabel": "QR-kode for medlemskortet til {{name}}",
+    "doorTitle": "Vis koden i døra",
+    "doorText": "Styret skanner koden når du kommer. Skru opp lysstyrken på skjermen, så går det raskere. Legg siden til som bokmerke, så har du den klar.",
+    "payTitle": "Betal kontingenten for {{season}}",
+    "payText": "Betal på en spillkveld, eller send oss en e-post på",
+    "payLink": "Les mer om medlemskap",
+    "rotateTitle": "Har du delt koden?",
+    "rotateText": "Lag en ny kode, så slutter den gamle å virke.",
+    "rotate": "Lag ny kode",
+    "rotated": "Du har fått en ny kode. Den gamle virker ikke lenger.",
+    "rotateFailed": "Vi fikk ikke laget en ny kode. Prøv igjen."
+  },
+  "settings": {
+    "password": {
+      "title": "Passord",
+      "intro": "Du kan alltid logge inn med en kode på e-post. Et passord er valgfritt.",
+      "label": "Nytt passord",
+      "save": "Lagre passord",
+      "saved": "Passordet er lagret.",
+      "tooShort": "Passordet må ha minst {{min}} tegn.",
+      "failed": "Vi fikk ikke lagret passordet. Logg ut, logg inn med en kode og prøv igjen."
+    },
+    "sessions": {
+      "title": "Innlogging",
+      "intro": "Har du logget inn på en telefon eller PC du ikke bruker lenger? Logg ut overalt, så må alle enheter logge inn på nytt.",
+      "button": "Logg ut på alle enheter",
+      "failed": "Vi fikk ikke logget deg ut. Prøv igjen."
+    },
+    "visibility": {
+      "title": "Synlighet",
+      "label": "Vis meg med navn og bilde når jeg er påmeldt et arrangement",
+      "help": "Slår du dette av, ser andre medlemmer bare at én til kommer. Styret ser alltid hvem som er påmeldt.",
+      "failed": "Vi fikk ikke lagret valget. Prøv igjen."
+    },
+    "privacy": {
+      "title": "Personvern",
+      "accepted": "Du godtok personvernerklæringen og vilkårene (versjon {{version}}) {{date}}.",
+      "notAccepted": "Du har ikke godtatt personvernerklæringen og vilkårene ennå.",
+      "read": "Les",
+      "policy": "personvernerklæringen",
+      "and": "og",
+      "terms": "vilkårene"
+    }
+  },
+  "data": {
+    "title": "Dine data",
+    "intro": "Last ned en fil med alt klubben har lagret om deg: medlemskap, profil, påmeldinger, innsjekk, merker og betalinger.",
+    "download": "Last ned mine data",
+    "rateLimited": "Du lastet ned dataene dine for litt siden. Vent ti minutter og prøv igjen.",
+    "downloadFailed": "Vi fikk ikke laget filen. Prøv igjen.",
+    "delete": {
+      "rowTitle": "Slett kontoen",
+      "rowHelp": "For godt. Last ned dataene dine først hvis du vil ha en kopi.",
+      "button": "Slett kontoen min",
+      "title": "Slette kontoen din?",
+      "what": "Vi sletter profilen, bildet, påmeldingene, innsjekkene og merkene dine, og du står ikke lenger i medlemslisten. Medlemskapet ditt slutter, og innbetalt kontingent refunderes ikke.",
+      "payments": "Betalinger beholder vi i fem år fordi bokføringsloven krever det, men uten kobling til deg. Vil du ha en kopi først, last ned dataene dine før du sletter.",
+      "word": "SLETT",
+      "confirmLabel": "Skriv {{word}} for å bekrefte",
+      "codeSent": "For å være sikre på at det er du, har vi sendt en kode til {{email}}. Skriv den inn for å slette kontoen.",
+      "codeLabel": "Kode fra e-posten",
+      "resend": "Send ny kode",
+      "cancel": "Avbryt",
+      "lastAdmin": "Du er den siste aktive administratoren. Gjør en annen i styret til administrator først.",
+      "sendFailed": "Vi fikk ikke sendt koden. Prøv igjen.",
+      "failed": "Vi fikk ikke slettet kontoen. Prøv igjen.",
+      "codeInvalid": "Koden er feil eller for gammel. Be om en ny kode."
+    }
+  },
+  "profile": {
+    "title": "Rediger profil",
+    "name": "Fornavn",
+    "surname": "Etternavn",
+    "nameTitle": "Minimum 2 bokstaver og - eller ' tillatt",
+    "photo": "Bilde",
+    "photoPlaceholder": "Velg et bilde",
+    "photoTitle": "Filen må være et bilde (jpg, png, e.l.)",
+    "photoTooBig": "Bildet er for stort. Velg et bilde under 20 MB.",
+    "photoType": "Filen må være et bilde (JPG, PNG, WebP, GIF eller AVIF).",
+    "photoUnreadable": "Vi kunne ikke lese bildet. Prøv et JPG- eller PNG-bilde.",
+    "uploadFailed": "Vi fikk ikke lastet opp bildet. Prøv igjen.",
+    "bio": "Bio",
+    "bioPlaceholder": "Skriv litt om deg selv…",
+    "required": "Dette feltet er obligatorisk.",
+    "invalid": "Ugyldig verdi.",
+    "saveFailed": "Kunne ikke lagre endringene.",
+    "cancel": "Avbryt",
+    "save": "Lagre endringer"
+  },
+  "login": {
+    "liveTitle": "Velkommen tilbake!",
+    "intro": "Logg inn med passord, eller få en engangskode på e-post. Første gang? Velg kode, så lager vi kontoen din.",
+    "email": "E-post",
+    "emailPlaceholder": "din@epost.no",
+    "password": "Passord",
+    "submit": "Logg inn",
+    "useCode": "Send meg en engangskode i stedet",
+    "usePassword": "Logg inn med passord i stedet",
+    "forgot": "Glemt passord?",
+    "disabled": "Kontoen er deaktivert. Kontakt styret.",
+    "failed": "Noe gikk galt. Prøv igjen.",
+    "reason": {
+      "passwordChanged": "Passordet er oppdatert. Logg inn med det nye passordet.",
+      "notAuthenticated": "Det ser ut som at du ikke er logget inn. Logg inn igjen for å fortsette.",
+      "disabled": "Kontoen er deaktivert. Kontakt styret hvis dette er feil."
+    }
+  },
+  "code": {
+    "sent": "Vi har sendt en kode til e-posten din. Koden virker i 10 minutter. Sjekk søppelpost hvis du ikke finner den.",
+    "label": "Kode fra e-posten",
+    "send": "Send meg en kode",
+    "resend": "Send ny kode",
+    "otherEmail": "Bruk en annen e-post",
+    "sendFailed": "Vi fikk ikke sendt koden. Prøv igjen."
+  },
+  "register": {
+    "title": "Lag medlemsprofil",
+    "almost": "Nesten ferdig. Sjekk navnet ditt og godta vilkårene, så er profilen klar.",
+    "intro": "Står du i medlemslisten til klubben? Skriv inn e-posten du ga styret. Vi sender deg en kode, og så lager vi kontoen din.",
+    "haveProfile": "Har du allerede en profil? Logg inn her.",
+    "termsUpdated": "Vi har oppdatert personvernerklæringen og vilkårene. Les dem og godta for å fortsette.",
+    "age": "Jeg er 13 år eller eldre.",
+    "termsRead": "Jeg har lest",
+    "termsAccept": "og godtar",
+    "passwordLabel": "Passord (valgfritt)",
+    "passwordHelp": "Du kan alltid logge inn med en kode på e-post. Med passord går det litt raskere.",
+    "saveFailed": "Vi fikk ikke lagret profilen. Prøv igjen.",
+    "passwordFailed": "Profilen er lagret, men passordet ble ikke satt. Du kan sette det senere i innstillingene.",
+    "acceptContinue": "Godta og fortsett",
+    "saveGo": "Lagre og gå til Min side"
+  },
+  "signin": {
+    "eyebrow": "Min side",
+    "loginTitle": "Velkommen tilbake",
+    "registerTitle": "Lag medlemsprofil",
+    "boardIntro": "Logg inn med e-post og passord.",
+    "perks": {
+      "events": "Meld deg på spillkvelder og turneringer",
+      "card": "Medlemskortet med QR-kode til innsjekk",
+      "badges": "Merkene du har samlet",
+      "discount": "Rabattkoden hos Outland"
+    },
+    "cardPlaceholder": "Ditt navn",
+    "sheetLogin": "Logg inn",
+    "sheetRegister": "Få en kode på e-post",
+    "sheetOnboarding": "Sjekk navnet ditt",
+    "firstTime": "Første gang? Lag medlemsprofil",
+    "notMember": "Ikke medlem ennå? Bli medlem"
+  }
+}

@@ -1,13 +1,11 @@
-import { useMemo, useState } from 'react';
-import { Link, useRevalidator } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { Panel } from '../../ui/Panel';
 import { Button } from '../../ui/Buttons';
 import { Alert } from '../../ui/Alert';
 import { linkClassesInherit } from '../../ui/Link';
-import { joinEvent, leaveEvent } from '../../../supabase/queryHelpers/eventParticipants';
 import { formatAdminEventDate } from '../AdminPortalSection/eventDate';
 import type { AdminEvent } from '../../../sanity/queryHelpers/admin-events';
-import { scoreSuggestions } from '../../../utils/suggestions';
+import { useEventSignups } from '../../../hooks/useEventSignups';
 
 interface MemberEventsSectionProps {
   supabaseId: string;
@@ -38,59 +36,20 @@ export default function MemberEventsSection({
   failed,
   now = new Date(),
 }: MemberEventsSectionProps) {
-  const [joined, setJoined] = useState(() => new Set(initiallyJoined));
-  const [counts, setCounts] = useState(initialCounts);
-  const [pending, setPending] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const revalidator = useRevalidator();
-  // Events joined at load stay in this list after a "Meld av", with "Meld meg på" again, so a
-  // mistaken tap can be undone on the spot.
-  const initial = useMemo(() => new Set(initiallyJoined), [initiallyJoined]);
-  const mine = events.filter((event) => joined.has(event._id) || initial.has(event._id));
-  // Scored once against the joined set as loaded, so a suggestion does not jump away the moment
-  // the member taps it; it moves to "Mine påmeldinger" and its slot stays until the next visit.
-  const suggestions = useMemo(
-    () => scoreSuggestions(events, new Set(initiallyJoined), initialCounts, favourite, now),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [events, initiallyJoined, initialCounts, favourite],
-  );
-  const openSuggestions = suggestions.filter((event) => !joined.has(event._id));
-
-  async function toggle(event: AdminEvent) {
-    if (pending) return;
-    const leaving = joined.has(event._id);
-    const apply = (join: boolean) => {
-      setJoined((current) => {
-        const next = new Set(current);
-        if (join) next.add(event._id);
-        else next.delete(event._id);
-        return next;
-      });
-      setCounts((current) => ({
-        ...current,
-        [event._id]: Math.max(0, (current[event._id] ?? 0) + (join ? 1 : -1)),
-      }));
-    };
-    setError(null);
-    setPending(event._id);
-    apply(!leaving);
-    try {
-      if (leaving) await leaveEvent(event._id, supabaseId);
-      else await joinEvent(event._id, supabaseId);
-      // The band's sign-up count comes from the parent route's loader.
-      revalidator.revalidate();
-    } catch {
-      apply(leaving);
-      setError(
-        leaving
-          ? `Vi fikk ikke meldt deg av «${event.title}». Prøv igjen.`
-          : `Vi fikk ikke meldt deg på «${event.title}». Prøv igjen.`,
-      );
-    } finally {
-      setPending(null);
-    }
-  }
+  const signups = useEventSignups({
+    supabaseId,
+    events,
+    joined: initiallyJoined,
+    counts: initialCounts,
+    favourite,
+    now,
+  });
+  const { joined, counts, pending, mine, openSuggestions, toggle } = signups;
+  const error = signups.failed
+    ? signups.failed.leaving
+      ? `Vi fikk ikke meldt deg av «${signups.failed.event.title}». Prøv igjen.`
+      : `Vi fikk ikke meldt deg på «${signups.failed.event.title}». Prøv igjen.`
+    : null;
 
   const row = (event: AdminEvent, action: 'join' | 'leave') => {
     const coming = counts[event._id] ?? 0;

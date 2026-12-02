@@ -12,10 +12,15 @@ export function MembershipCardFace({
   name,
   season = new Date().getFullYear(),
   stamp,
+  heading,
+  placeholder = 'Ditt navn',
 }: {
   name: string;
   season?: number;
   stamp?: string;
+  /** The card's top line; «Medlemskort {season}» unless a page in another language passes it. */
+  heading?: string;
+  placeholder?: string;
 }) {
   return (
     <div aria-hidden="true" className="max-w-aside relative w-full -rotate-2">
@@ -23,7 +28,7 @@ export function MembershipCardFace({
         <div className="flex min-h-44 flex-col gap-5">
           <div className="flex items-start justify-between">
             <span className="font-heading text-xs font-bold tracking-[0.18em] uppercase">
-              Medlemskort {season}
+              {heading ?? `Medlemskort ${season}`}
             </span>
             <Meeple className="text-orange h-8 w-8 fill-current" />
           </div>
@@ -31,7 +36,7 @@ export function MembershipCardFace({
             <p className="font-heading text-h2 font-bold break-words">{name}</p>
           ) : (
             <p className="font-heading text-h2 border-b-2 border-dashed border-white/50 pb-1 font-bold text-white/40">
-              Ditt navn
+              {placeholder}
             </p>
           )}
           <p className="font-body mt-auto text-sm text-white/70">Stavanger Brettspillklubb</p>

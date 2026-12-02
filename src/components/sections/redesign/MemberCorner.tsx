@@ -7,7 +7,8 @@ import { TextLink } from '../../ui/TextLink';
 import { badgeText } from '../../../content/badges';
 import { orderBadges } from '../../../utils/badges';
 import { currentSeason } from '../../../utils/membership';
-import BadgeArt from '../../../assets/icons/badges/badge.svg?react';
+import { BadgeMedal } from '../../ui/BadgeMedal';
+import { badgeArt } from '../../../content/badgeArt';
 
 /**
  * The signed-in member's band in place of «Tre trekk»: the membership card with this season's
@@ -77,7 +78,7 @@ export function MemberCorner({ name, home }: { name: string; home: MemberHome | 
               <div className="font-heading tracking-heading flex items-baseline justify-between gap-3 border-b border-current pb-1.5 text-xs font-bold uppercase opacity-80">
                 <span>Dine merker</span>
                 <span className="tracking-normal normal-case">
-                  <TextLink to="/medlemsportal">Alle merker</TextLink>
+                  <TextLink to="/medlemsportal/merker">Alle merker</TextLink>
                 </span>
               </div>
               <ul className="flex flex-wrap gap-4">
@@ -86,21 +87,16 @@ export function MemberCorner({ name, home }: { name: string; home: MemberHome | 
                   return (
                     <li
                       key={badge.slug}
-                      className={`flex w-20 flex-col items-center gap-1.5 text-center ${
-                        badge.awarded_at ? '' : 'opacity-40'
-                      }`}
+                      className="flex w-20 flex-col items-center gap-1.5 text-center"
                     >
-                      <span
-                        aria-hidden="true"
-                        className={`relative grid size-14 place-items-center ${
-                          badge.awarded_at ? 'text-orange' : 'text-gray-500 dark:text-white/60'
-                        }`}
-                      >
-                        <BadgeArt className="absolute inset-0 h-full w-full" />
-                        <span className="font-heading text-h3 text-darkestblue relative font-bold">
-                          {name.charAt(0)}
-                        </span>
-                      </span>
+                      <BadgeMedal
+                        art={badgeArt(badge.slug)}
+                        name={name}
+                        earned={Boolean(badge.awarded_at)}
+                        progress={badge.progress}
+                        target={badge.target}
+                        size="sm"
+                      />
                       <span className="font-body text-xs font-bold">
                         {name}
                         {!badge.awarded_at && <span className="sr-only"> (ikke oppnådd ennå)</span>}

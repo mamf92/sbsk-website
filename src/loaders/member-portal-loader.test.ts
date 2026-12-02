@@ -19,6 +19,10 @@ vi.mock('../supabase/queryHelpers/getMember', () => ({
 vi.mock('../supabase/queryHelpers/getMyActivity', () => ({
   getMyActivity: (id: string, memberId: string) => getMyActivity(id, memberId),
 }));
+const getMemberSeasonStatus = vi.fn();
+vi.mock('../supabase/queryHelpers/getSeasonStatus', () => ({
+  getMemberSeasonStatus: (id: string) => getMemberSeasonStatus(id),
+}));
 const getMyBadges = vi.fn();
 vi.mock('../supabase/queryHelpers/badges', () => ({
   getMyBadges: () => getMyBadges(),
@@ -63,6 +67,17 @@ beforeEach(() => {
 });
 
 describe('memberPortalLoader', () => {
+  it('reports an unknown payment as null, never as unpaid', async () => {
+    signedIn();
+    getProfile.mockResolvedValue(profile);
+    getMember.mockResolvedValue({ id: 'member-1' });
+    getMyActivity.mockResolvedValue({ checkIns: 0, signups: 0 });
+    getMyBadges.mockResolvedValue([]);
+    getMemberSeasonStatus.mockRejectedValue(new Error('down'));
+
+    await expect(memberPortalLoader()).resolves.toMatchObject({ paid: null });
+  });
+
   it('returns the profile for a signed-in member', async () => {
     signedIn();
     getProfile.mockResolvedValue(profile);
@@ -71,13 +86,16 @@ describe('memberPortalLoader', () => {
     getMyActivity.mockResolvedValue({ checkIns: 3, signups: 1 });
     const badges = [{ slug: 'first-roll', kind: 'auto', awarded_at: null, progress: 0, target: 1 }];
     getMyBadges.mockResolvedValue(badges);
+    getMemberSeasonStatus.mockResolvedValue({ paid: true });
 
     await expect(memberPortalLoader()).resolves.toEqual({
       profile,
       me: { id: 'member-1' },
       activity: { checkIns: 3, signups: 1 },
       badges,
+      paid: true,
     });
+    expect(getMemberSeasonStatus).toHaveBeenCalledWith('member-1');
     expect(getMyActivity).toHaveBeenCalledWith('auth-user-1', 'member-1');
     // Keyed on the auth user id, which is `supabase_id` on the row — not the profile's own id.
     expect(getProfile).toHaveBeenCalledWith('auth-user-1');

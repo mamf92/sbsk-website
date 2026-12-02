@@ -9,43 +9,42 @@ import { setPassword, signOutEverywhere } from '../../../supabase/queryHelpers/m
 import { setShowInAttendeeLists } from '../../../supabase/queryHelpers/eventParticipants';
 import { Checkbox } from '../../ui/Checkbox';
 import type { Profile } from '../../../supabase/queryHelpers/getProfile';
-import { norwegianErrorMessage } from '../../../utils/errorMessage';
+import { errorMessage } from '../../../utils/errorMessage';
+import { dateLocale } from '../../../utils/eventDateFormat';
 import { MIN_PASSWORD_LENGTH } from '../RegisterSection';
 import { useAuth } from '../../../hooks/authContext/authContext';
 import { memberPortalEnabled } from '../../../utils/featureFlags';
+import { useMemberT } from '../../../i18n';
 import MyDataPanel from './MyDataPanel';
-
-const dateFormat = new Intl.DateTimeFormat('nb-NO', { dateStyle: 'long' });
 
 /**
  * `/medlemsportal/innstillinger`: password, sign-in sessions, visibility and privacy, with
  * "Last ned mine data" and "Slett kontoen min" (docs/plans/gdpr.md) in "Dine data".
+ *
+ * The controls inside each panel are exported on their own, so the new design's settings list
+ * (`MemberSettingsRedesign`) uses the same ones in its rows.
  */
 export default function MemberSettingsSection({ profile }: { profile: Profile }) {
+  const { t } = useMemberT();
   return (
     <div className="grid gap-4 md:grid-cols-2">
-      <PasswordPanel />
-      <SessionsPanel />
-      <VisibilityPanel profile={profile} />
+      <Panel title={t('settings.password.title')}>
+        <PasswordForm />
+      </Panel>
+      <Panel title={t('settings.sessions.title')}>
+        <SignOutEverywhere />
+      </Panel>
+      {/* Spans the row when the privacy panel is not there, so no panel stands alone at half width. */}
+      <Panel
+        title={t('settings.visibility.title')}
+        className={memberPortalEnabled ? '' : 'md:col-span-2'}
+      >
+        <VisibilityToggle profile={profile} />
+      </Panel>
       {/* The legal pages only exist once member sign-up is on (phase 3 PR 1). */}
       {memberPortalEnabled && (
-        <Panel title="Personvern">
-          <p>
-            {profile.terms_accepted_version && profile.terms_accepted_at
-              ? `Du godtok personvernerklæringen og vilkårene (versjon ${profile.terms_accepted_version}) ${dateFormat.format(new Date(profile.terms_accepted_at))}.`
-              : 'Du har ikke godtatt personvernerklæringen og vilkårene ennå.'}
-          </p>
-          <p>
-            Les{' '}
-            <Link to="/personvern" className={`${linkClassesInherit} underline`}>
-              personvernerklæringen
-            </Link>{' '}
-            og{' '}
-            <Link to="/vilkår" className={`${linkClassesInherit} underline`}>
-              vilkårene
-            </Link>
-            .
-          </p>
+        <Panel title={t('settings.privacy.title')}>
+          <PrivacyText profile={profile} />
         </Panel>
       )}
       {memberPortalEnabled && <MyDataPanel profile={profile} />}
@@ -53,7 +52,37 @@ export default function MemberSettingsSection({ profile }: { profile: Profile })
   );
 }
 
-function VisibilityPanel({ profile }: { profile: Profile }) {
+/** Which terms the member accepted and when, with links to both texts. */
+export function PrivacyText({ profile }: { profile: Profile }) {
+  const { t, locale } = useMemberT();
+  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'long' });
+  return (
+    <>
+      <p>
+        {profile.terms_accepted_version && profile.terms_accepted_at
+          ? t('settings.privacy.accepted', {
+              version: profile.terms_accepted_version,
+              date: date.format(new Date(profile.terms_accepted_at)),
+            })
+          : t('settings.privacy.notAccepted')}
+      </p>
+      <p>
+        {t('settings.privacy.read')}{' '}
+        <Link to="/personvern" className={`${linkClassesInherit} underline`}>
+          {t('settings.privacy.policy')}
+        </Link>{' '}
+        {t('settings.privacy.and')}{' '}
+        <Link to="/vilkår" className={`${linkClassesInherit} underline`}>
+          {t('settings.privacy.terms')}
+        </Link>
+        .
+      </p>
+    </>
+  );
+}
+
+export function VisibilityToggle({ profile }: { profile: Profile }) {
+  const { t, locale } = useMemberT();
   const [show, setShow] = useState(profile.show_in_attendee_lists);
   const [saving, setSaving] = useState(false);
   const revalidator = useRevalidator();
@@ -69,15 +98,14 @@ function VisibilityPanel({ profile }: { profile: Profile }) {
       revalidator.revalidate();
     } catch (err: unknown) {
       setShow(!next);
-      setError(norwegianErrorMessage(err, 'Vi fikk ikke lagret valget. Prøv igjen.'));
+      setError(errorMessage(err, t('settings.visibility.failed'), locale));
     } finally {
       setSaving(false);
     }
   };
 
   return (
-    // Spans the row when the privacy panel is not there, so no panel stands alone at half width.
-    <Panel title="Synlighet" className={memberPortalEnabled ? '' : 'md:col-span-2'}>
+    <>
       <label className="flex items-start gap-3">
         <Checkbox
           checked={show}
@@ -85,18 +113,16 @@ function VisibilityPanel({ profile }: { profile: Profile }) {
           onChange={(e) => void change(e.target.checked)}
           className="mt-1"
         />
-        <span>Vis meg med navn og bilde når jeg er påmeldt et arrangement</span>
+        <span>{t('settings.visibility.label')}</span>
       </label>
-      <p className="text-sm">
-        Slår du dette av, ser andre medlemmer bare at én til kommer. Styret ser alltid hvem som er
-        påmeldt.
-      </p>
+      <p className="text-sm">{t('settings.visibility.help')}</p>
       {error && <Alert>{error}</Alert>}
-    </Panel>
+    </>
   );
 }
 
-function PasswordPanel() {
+export function PasswordForm() {
+  const { t, locale } = useMemberT();
   const [password, setPasswordValue] = useState('');
   const [saving, setSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
@@ -104,7 +130,10 @@ function PasswordPanel() {
   const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (password.length < MIN_PASSWORD_LENGTH) {
-      setMessage({ tone: 'error', text: `Passordet må ha minst ${MIN_PASSWORD_LENGTH} tegn.` });
+      setMessage({
+        tone: 'error',
+        text: t('settings.password.tooShort', { min: MIN_PASSWORD_LENGTH }),
+      });
       return;
     }
     setSaving(true);
@@ -112,14 +141,11 @@ function PasswordPanel() {
     try {
       await setPassword(password);
       setPasswordValue('');
-      setMessage({ tone: 'success', text: 'Passordet er lagret.' });
+      setMessage({ tone: 'success', text: t('settings.password.saved') });
     } catch (err: unknown) {
       setMessage({
         tone: 'error',
-        text: norwegianErrorMessage(
-          err,
-          'Vi fikk ikke lagret passordet. Logg ut, logg inn med en kode og prøv igjen.',
-        ),
+        text: errorMessage(err, t('settings.password.failed'), locale),
       });
     } finally {
       setSaving(false);
@@ -127,11 +153,11 @@ function PasswordPanel() {
   };
 
   return (
-    <Panel title="Passord">
-      <p>Du kan alltid logge inn med en kode på e-post. Et passord er valgfritt.</p>
-      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-3">
+    <>
+      <p>{t('settings.password.intro')}</p>
+      <form onSubmit={handleSubmit} noValidate className="flex w-full flex-col gap-3">
         <label className="flex flex-col gap-1">
-          <span>Nytt passord</span>
+          <span>{t('settings.password.label')}</span>
           <Input
             type="password"
             name="new-password"
@@ -144,14 +170,15 @@ function PasswordPanel() {
         </label>
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
         <Button type="submit" variant="primary" size="md" loading={saving} className="self-start">
-          Lagre passord
+          {t('settings.password.save')}
         </Button>
       </form>
-    </Panel>
+    </>
   );
 }
 
-function SessionsPanel() {
+export function SignOutEverywhere() {
+  const { t, locale } = useMemberT();
   const navigate = useNavigate();
   const { refreshSession } = useAuth();
   const [busy, setBusy] = useState(false);
@@ -163,7 +190,7 @@ function SessionsPanel() {
     try {
       await signOutEverywhere();
     } catch (err: unknown) {
-      setError(norwegianErrorMessage(err, 'Vi fikk ikke logget deg ut. Prøv igjen.'));
+      setError(errorMessage(err, t('settings.sessions.failed'), locale));
       setBusy(false);
       return;
     }
@@ -173,11 +200,8 @@ function SessionsPanel() {
   };
 
   return (
-    <Panel title="Innlogging">
-      <p>
-        Har du logget inn på en telefon eller PC du ikke bruker lenger? Logg ut overalt, så må alle
-        enheter logge inn på nytt.
-      </p>
+    <>
+      <p>{t('settings.sessions.intro')}</p>
       {error && <Alert>{error}</Alert>}
       <Button
         type="button"
@@ -187,8 +211,8 @@ function SessionsPanel() {
         onClick={() => void signOutAll()}
         className="self-start"
       >
-        Logg ut på alle enheter
+        {t('settings.sessions.button')}
       </Button>
-    </Panel>
+    </>
   );
 }
