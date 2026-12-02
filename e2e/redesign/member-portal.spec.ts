@@ -7,7 +7,8 @@ import { MY_BADGES, PROFILES, stubSupabase } from '../fixtures/supabase';
 // `my_badges()` returns every badge; one manual badge shows the «Gis av styret» group.
 const BADGES = [
   ...MY_BADGES,
-  { slug: 'teacher', kind: 'manual', awarded_at: null, progress: 0, target: 1 },
+  // Manual badges come with no progress or target, as `my_badges()` sends them.
+  { slug: 'teacher', kind: 'manual', awarded_at: null, progress: null, target: null },
 ];
 
 test.beforeEach(async ({ page }) => {
@@ -41,6 +42,9 @@ test('a badge opens a dialog that says what it takes', async ({ page }) => {
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
   await expect(page.getByRole('heading', { name: 'Gis av styret' })).toBeVisible();
+  await expect(
+    page.getByRole('button', { name: /^Spillforklarer, ikke oppnådd ennå, Gis av styret/ }),
+  ).toBeVisible();
 });
 
 test('the card tab and the settings rows render', async ({ page }) => {

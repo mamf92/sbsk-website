@@ -37,9 +37,11 @@ export function MemberBand({
   const revalidator = useRevalidator();
   const fullName = [profile.name, profile.surname].filter(Boolean).join(' ') || profile.email;
   const since = me?.member_since
-    ? new Intl.DateTimeFormat(dateLocale(locale), { month: 'long', year: 'numeric' }).format(
-        new Date(me.member_since),
-      )
+    ? new Intl.DateTimeFormat(dateLocale(locale), {
+        month: 'long',
+        year: 'numeric',
+        timeZone: 'Europe/Oslo',
+      }).format(new Date(me.member_since))
     : null;
   const season = currentSeason();
   const stats = [

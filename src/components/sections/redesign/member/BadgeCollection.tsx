@@ -20,7 +20,10 @@ import { dateLocale } from '../../../../utils/eventDateFormat';
 export function BadgeCollection({ badges }: { badges: MyBadge[] | null }) {
   const { t, locale } = useMemberT();
   const [open, setOpen] = useState<MyBadge | null>(null);
-  const date = new Intl.DateTimeFormat(dateLocale(locale), { dateStyle: 'long' });
+  const date = new Intl.DateTimeFormat(dateLocale(locale), {
+    dateStyle: 'long',
+    timeZone: 'Europe/Oslo',
+  });
 
   if (badges === null) return <Alert tone="warning">{t('badges.loadFailed')}</Alert>;
 

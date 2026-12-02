@@ -7,7 +7,7 @@ export const NOT_ON_LIST =
   'Vi fant ikke e-posten i medlemslisten. Er du medlem? Kontakt styret, eller send en søknad under Bli medlem.';
 export const CODE_INVALID = 'Koden er feil eller for gammel. Be om en ny kode.';
 
-const KNOWN: ReadonlyArray<[RegExp, string]> = [
+export const KNOWN: ReadonlyArray<[RegExp, string]> = [
   [/invalid login credentials/i, 'Feil e-post eller passord.'],
   [/email not confirmed/i, 'E-postadressen er ikke bekreftet ennå. Sjekk innboksen din.'],
   [
@@ -46,7 +46,7 @@ export function norwegianErrorMessage(error: unknown, fallback: string): string 
 }
 
 /** English for the same known errors, in the same order as `KNOWN`. */
-const KNOWN_EN: ReadonlyArray<string> = [
+export const KNOWN_EN: ReadonlyArray<string> = [
   'Wrong email or password.',
   'The email address is not confirmed yet. Check your inbox.',
   'There is already an account with this email address.',
@@ -72,5 +72,7 @@ export function errorMessage(error: unknown, fallback: string, locale: 'nb' | 'e
         ? error
         : '';
   const index = KNOWN.findIndex(([pattern]) => pattern.test(text));
-  return index >= 0 ? KNOWN_EN[index] : fallback;
+  // A `KNOWN` entry without its English twin falls back rather than showing nothing;
+  // errorMessage.test.ts checks the two lists stay the same length.
+  return (index >= 0 ? KNOWN_EN[index] : undefined) ?? fallback;
 }

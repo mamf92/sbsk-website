@@ -35,7 +35,11 @@ export function BoardTrack({
     >
       <Meeple
         aria-hidden="true"
-        className="text-orange row-start-1 mb-1 h-6 w-6 justify-self-center fill-current"
+        // Before the first step the meeple has no space to stand on; it keeps its row so the
+        // track does not jump when the first space fills.
+        className={`text-orange row-start-1 mb-1 h-6 w-6 justify-self-center fill-current ${
+          done === 0 ? 'invisible' : ''
+        }`}
         style={{ gridColumnStart: Math.max(1, done) }}
       />
       {Array.from({ length: spaces }, (_, i) => (

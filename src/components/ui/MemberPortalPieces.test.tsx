@@ -46,6 +46,11 @@ describe('BoardTrack', () => {
     expect(spaces).toHaveLength(10);
     expect([...spaces].filter((space) => space.className.includes('bg-orange'))).toHaveLength(2);
   });
+
+  it('keeps the meeple off the board before the first step', () => {
+    const { container } = render(<BoardTrack value={0} target={1} label="0 av 1" />);
+    expect(container.querySelector('svg')?.getAttribute('class')).toContain('invisible');
+  });
 });
 
 describe('CopyCode', () => {

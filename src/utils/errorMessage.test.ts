@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { CODE_INVALID, NOT_ON_LIST, norwegianErrorMessage } from './errorMessage';
+import {
+  CODE_INVALID,
+  KNOWN,
+  KNOWN_EN,
+  NOT_ON_LIST,
+  errorMessage,
+  norwegianErrorMessage,
+} from './errorMessage';
 
 describe('norwegianErrorMessage', () => {
   it('translates known Supabase messages', () => {
@@ -26,5 +33,17 @@ describe('norwegianErrorMessage', () => {
       CODE_INVALID,
     );
     expect(norwegianErrorMessage(new Error('User is banned'), 'x')).toMatch(/deaktivert/);
+  });
+});
+
+describe('errorMessage in English', () => {
+  it('has an English text for every known error', () => {
+    expect(KNOWN_EN).toHaveLength(KNOWN.length);
+  });
+  it('maps a known error and falls back otherwise', () => {
+    expect(errorMessage(new Error('Invalid login credentials'), 'x', 'en')).toBe(
+      'Wrong email or password.',
+    );
+    expect(errorMessage(new Error('something odd'), 'Fallback', 'en')).toBe('Fallback');
   });
 });
