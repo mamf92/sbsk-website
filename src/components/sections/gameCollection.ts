@@ -28,15 +28,8 @@ export interface DisplayGame {
   videoUrl?: string;
 }
 
-// One sponsor site-wide today, so this stays a constant rather than a schema. If a second
-// discount partner shows up, promote it to a Sanity singleton next to `gamesHero` — this
-// intentionally does not grow a schema for a case that does not exist yet.
-export const SPONSOR = {
-  name: 'Outland',
-  url: 'https://www.outland.no/',
-  discountPercent: 15,
-  discountCode: 'SBSK15',
-};
+// The sponsor lives in src/content/sponsor.ts, shared with Min side's benefits.
+export { SPONSOR } from '../../content/sponsor';
 
 /** Real content wins the moment the Studio has any games in it — same rule HomeHeroSection
  * applies to its own hardcoded fallback. */

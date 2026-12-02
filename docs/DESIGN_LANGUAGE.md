@@ -750,3 +750,12 @@ the band (the members' discount on Brettspill); `GameCard` has a `list` layout f
 On `/om-oss` (docs/plans/redesign-om-oss.md): `PersonCard` is one person as a row (square
 portrait or initials, name, role, bio) resting on `--shadow-3`; `InfoList columns` lays an
 `InfoCard`'s rows side by side for a card that spans the page.
+
+Min side (docs/plans/redesign-member-portal.md): `BadgeMedal` is a badge as a round medal (house
+style art, `src/content/badgeArt.ts`); earned sits on an orange ring with a hard shadow, locked is
+greyed art with an orange progress arc. `BoardTrack` is progress as spaces on a game board, a
+meeple on the current one, tenths above 12 steps. `MembershipPass` is the scannable card: navy,
+straight, the QR on white. `SettingsRow` is one settings section as a row (title and one line
+left, control right, hairline between rows). `CopyCode` is a code in a dashed box with a copy
+button. On a white page the active `PortalTabs` tab is navy text over the orange underline,
+because orange text on white fails contrast.

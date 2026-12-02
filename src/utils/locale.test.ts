@@ -64,11 +64,21 @@ describe('isTranslatedPath', () => {
     '/arrangementer/hostturnering',
     '/arrangementer/bgm-xix/',
     '/kontakt-oss',
+    '/medlemsportal',
+    '/medlemsportal/merker',
+    '/medlemsportal/innstillinger',
+    '/login',
+    '/lag-medlemsprofil',
   ])('%s is translated', (path) => expect(isTranslatedPath(path)).toBe(true));
-  it.each(['/', '/kalender', '/arrangementer', '/om-oss', '/arrangementer/a/b'])(
-    '%s is not',
-    (path) => expect(isTranslatedPath(path)).toBe(false),
-  );
+  it.each([
+    '/',
+    '/kalender',
+    '/arrangementer',
+    '/om-oss',
+    '/arrangementer/a/b',
+    '/medlemsportal/annet',
+    '/styreportal',
+  ])('%s is not', (path) => expect(isTranslatedPath(path)).toBe(false));
 });
 
 describe('getInitialLocale with the flag off', () => {

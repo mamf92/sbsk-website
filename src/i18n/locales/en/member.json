@@ -1,0 +1,230 @@
+{
+  "tabs": {
+    "label": "My page",
+    "overview": "Overview",
+    "badges": "Badges",
+    "card": "Membership card",
+    "settings": "Settings"
+  },
+  "notAdmin": "You do not have admin access to the board portal.",
+  "band": {
+    "eyebrow": "My page",
+    "greeting": "Hi, {{name}}!",
+    "since": "Member since {{since}}",
+    "editProfile": "Edit profile",
+    "cardLink": "Show the membership card",
+    "paidStamp": "Paid",
+    "stats": {
+      "checkIns": "Check-ins",
+      "signups": "Signed up",
+      "badges": "Badges"
+    }
+  },
+  "overview": {
+    "loadFailed": "We could not load all the events right now. Reload the page in a little while.",
+    "joinFailed": "We could not sign you up for «{{title}}». Try again.",
+    "leaveFailed": "We could not take you off «{{title}}». Try again.",
+    "calendarLink": "Full calendar",
+    "mine": {
+      "title": "Your sign-ups",
+      "kicker": "Where you are going",
+      "empty": "You have not signed up for anything yet. See the suggestions below, or find something in the calendar."
+    },
+    "suggestions": {
+      "title": "Suggestions for you",
+      "kicker": "Something for you?"
+    },
+    "coming_one": "{{count}} going",
+    "coming_other": "{{count}} going",
+    "join": "Sign me up",
+    "attending": "Going!",
+    "leave": "Cancel",
+    "joinAria": "Sign me up for {{title}}",
+    "leaveAria": "Take me off {{title}}",
+    "nextBadge": {
+      "title": "Next badge",
+      "allDone": "You have every badge you can collect yourself. Well played!",
+      "allLink": "All badges"
+    },
+    "benefits": {
+      "title": "Member benefits",
+      "discount": "{{percent}} % off at {{partner}}",
+      "how": "Use the code at checkout in the web shop.",
+      "copy": "Copy the code",
+      "copied": "Copied!",
+      "copyFailed": "We could not copy it. Type the code yourself.",
+      "shopLink": "Go to {{partner}}"
+    }
+  },
+  "badges": {
+    "title": "Your badge collection",
+    "count": "{{earned}} of {{total}} badges",
+    "intro": "Badges come by themselves as you check in at game nights and events. Tap a badge to see what it takes.",
+    "introNone": "Check in at an event to get your first badge. Tap a badge to see what it takes.",
+    "manualTitle": "Given by the board",
+    "manualKicker": "For helping the club",
+    "manualIntro": "You cannot collect these yourself. The board gives them to people who help out, teach games or serve on the board.",
+    "manualHow": "The board gives this badge. Tell the board if you would like to help.",
+    "byBoard": "Given by the board",
+    "earned": "earned",
+    "locked": "not earned yet",
+    "earnedOn": "Earned {{date}}.",
+    "loadFailed": "We could not load your badges right now.",
+    "close": "Close"
+  },
+  "card": {
+    "heading": "Membership card {{season}}",
+    "loadFailed": "We could not load your membership card right now. Reload the page in a little while.",
+    "statusPaid": "Paid for {{season}}",
+    "statusUnpaid": "Not paid for {{season}}",
+    "statusUnknown": "Payment not checked",
+    "qrLabel": "QR code for the membership card of {{name}}",
+    "doorTitle": "Show the code at the door",
+    "doorText": "The board scans the code when you arrive. Turn up the screen brightness and it goes faster. Bookmark this page to have it ready.",
+    "payTitle": "Pay the fee for {{season}}",
+    "payText": "Pay at a game night, or send us an email at",
+    "payLink": "Read more about membership",
+    "rotateTitle": "Have you shared the code?",
+    "rotateText": "Make a new code, and the old one stops working.",
+    "rotate": "Make a new code",
+    "rotated": "You have a new code. The old one no longer works.",
+    "rotateFailed": "We could not make a new code. Try again."
+  },
+  "settings": {
+    "password": {
+      "title": "Password",
+      "intro": "You can always sign in with a code sent by email. A password is optional.",
+      "label": "New password",
+      "save": "Save password",
+      "saved": "The password is saved.",
+      "tooShort": "The password needs at least {{min}} characters.",
+      "failed": "We could not save the password. Sign out, sign in with a code and try again."
+    },
+    "sessions": {
+      "title": "Signing in",
+      "intro": "Signed in on a phone or computer you no longer use? Sign out everywhere, and every device has to sign in again.",
+      "button": "Sign out on all devices",
+      "failed": "We could not sign you out. Try again."
+    },
+    "visibility": {
+      "title": "Visibility",
+      "label": "Show my name and photo when I sign up for an event",
+      "help": "If you turn this off, other members only see that one more is coming. The board always sees who has signed up.",
+      "failed": "We could not save the choice. Try again."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "accepted": "You accepted the privacy policy and the terms (version {{version}}) on {{date}}.",
+      "notAccepted": "You have not accepted the privacy policy and the terms yet.",
+      "read": "Read",
+      "policy": "the privacy policy",
+      "and": "and",
+      "terms": "the terms"
+    }
+  },
+  "data": {
+    "title": "Your data",
+    "intro": "Download a file with everything the club has stored about you: membership, profile, sign-ups, check-ins, badges and payments.",
+    "download": "Download my data",
+    "rateLimited": "You downloaded your data a moment ago. Wait ten minutes and try again.",
+    "downloadFailed": "We could not make the file. Try again.",
+    "delete": {
+      "rowTitle": "Delete the account",
+      "rowHelp": "For good. Download your data first if you want a copy.",
+      "button": "Delete my account",
+      "title": "Delete your account?",
+      "what": "We delete your profile, photo, sign-ups, check-ins and badges, and you are no longer on the member list. Your membership ends, and the fee you paid is not refunded.",
+      "payments": "We keep payments for five years because the Norwegian Bookkeeping Act requires it, but not linked to you. If you want a copy first, download your data before you delete.",
+      "word": "DELETE",
+      "confirmLabel": "Type {{word}} to confirm",
+      "codeSent": "To be sure it is you, we have sent a code to {{email}}. Enter it to delete the account.",
+      "codeLabel": "Code from the email",
+      "resend": "Send a new code",
+      "cancel": "Cancel",
+      "lastAdmin": "You are the last active administrator. Make someone else on the board an administrator first.",
+      "sendFailed": "We could not send the code. Try again.",
+      "failed": "We could not delete the account. Try again.",
+      "codeInvalid": "The code is wrong or too old. Ask for a new code."
+    }
+  },
+  "profile": {
+    "title": "Edit profile",
+    "name": "First name",
+    "surname": "Last name",
+    "nameTitle": "At least 2 letters; - and ' are allowed",
+    "photo": "Photo",
+    "photoPlaceholder": "Choose a photo",
+    "photoTitle": "The file must be an image (jpg, png, etc.)",
+    "photoTooBig": "The photo is too large. Choose one under 20 MB.",
+    "photoType": "The file must be an image (JPG, PNG, WebP, GIF or AVIF).",
+    "photoUnreadable": "We could not read the photo. Try a JPG or PNG image.",
+    "uploadFailed": "We could not upload the photo. Try again.",
+    "bio": "Bio",
+    "bioPlaceholder": "Write a little about yourself…",
+    "required": "This field is required.",
+    "invalid": "Invalid value.",
+    "saveFailed": "Could not save the changes.",
+    "cancel": "Cancel",
+    "save": "Save changes"
+  },
+  "login": {
+    "liveTitle": "Welcome back!",
+    "intro": "Sign in with a password, or get a one-time code by email. First time? Choose the code, and we create your account.",
+    "email": "Email",
+    "emailPlaceholder": "you@example.com",
+    "password": "Password",
+    "submit": "Sign in",
+    "useCode": "Send me a one-time code instead",
+    "usePassword": "Sign in with a password instead",
+    "forgot": "Forgot your password?",
+    "disabled": "The account is deactivated. Contact the board.",
+    "failed": "Something went wrong. Try again.",
+    "reason": {
+      "passwordChanged": "The password is updated. Sign in with the new password.",
+      "notAuthenticated": "It looks like you are not signed in. Sign in again to continue.",
+      "disabled": "The account is deactivated. Contact the board if this is wrong."
+    }
+  },
+  "code": {
+    "sent": "We have sent a code to your email. The code works for 10 minutes. Check your spam folder if you cannot find it.",
+    "label": "Code from the email",
+    "send": "Send me a code",
+    "resend": "Send a new code",
+    "otherEmail": "Use another email",
+    "sendFailed": "We could not send the code. Try again."
+  },
+  "register": {
+    "title": "Create a member profile",
+    "almost": "Nearly done. Check your name and accept the terms, and the profile is ready.",
+    "intro": "Are you on the club's member list? Enter the email you gave the board. We send you a code, and then we create your account.",
+    "haveProfile": "Already have a profile? Sign in here.",
+    "termsUpdated": "We have updated the privacy policy and the terms. Read them and accept to continue.",
+    "age": "I am 13 or older.",
+    "termsRead": "I have read",
+    "termsAccept": "and accept",
+    "passwordLabel": "Password (optional)",
+    "passwordHelp": "You can always sign in with a code sent by email. A password is a little faster.",
+    "saveFailed": "We could not save the profile. Try again.",
+    "passwordFailed": "The profile is saved, but the password was not set. You can set it later in the settings.",
+    "acceptContinue": "Accept and continue",
+    "saveGo": "Save and go to My page"
+  },
+  "signin": {
+    "eyebrow": "My page",
+    "loginTitle": "Welcome back",
+    "registerTitle": "Create a member profile",
+    "boardIntro": "Sign in with your email and password.",
+    "perks": {
+      "events": "Sign up for game nights and tournaments",
+      "card": "The membership card with a QR code for check-in",
+      "badges": "The badges you have collected",
+      "discount": "The discount code for Outland"
+    },
+    "cardPlaceholder": "Your name",
+    "sheetLogin": "Sign in",
+    "sheetRegister": "Get a code by email",
+    "sheetOnboarding": "Check your name",
+    "firstTime": "First time? Create a member profile",
+    "notMember": "Not a member yet? Join the club"
+  }
+}
