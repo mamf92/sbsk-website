@@ -28,7 +28,7 @@
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
     "react-i18next": "17.1.9",
-    "react-router-dom": "^7.18.3",
+    "react-router-dom": "^7.18.7",
     "react-router-hash-link": "^2.4.3",
     "react-social-icons": "^6.26.0",
     "sanity": "^5.31.2",
