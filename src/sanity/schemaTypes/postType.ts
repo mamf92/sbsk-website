@@ -32,6 +32,16 @@ export const postType = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      title: 'Forsidenyhet',
+      name: 'frontPageNews',
+      type: 'boolean',
+      description:
+        'Kryss av for å vise dette innlegget øverst på forsiden, ved siden av neste arrangement, ' +
+        'selv om det finnes nyere innlegg. Uten kryss vises det nyeste innlegget. ' +
+        'Har flere innlegg kryss, vises det nyeste av dem.',
+      initialValue: false,
+    }),
+    defineField({
       title: 'Kategori',
       name: 'category',
       type: 'string',

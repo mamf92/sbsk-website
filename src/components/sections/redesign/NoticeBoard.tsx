@@ -80,6 +80,33 @@ function Note({
   /** Phones show the lead and three notes; the rest wait behind «Alle innlegg». */
   hiddenOnPhone?: boolean;
 }) {
+  return (
+    <li className={`flex ${lead ? 'md:col-span-2' : ''} ${hiddenOnPhone ? 'max-md:hidden' : ''}`}>
+      <NoticeNote post={post} tilt={tilt} lead={lead} fresh={fresh} />
+    </li>
+  );
+}
+
+/**
+ * One post as a note pinned to Oppslagstavla: white paper, a pin in the category's colour, a
+ * slight tilt that straightens on hover. `lead` is the wide note with a larger photo and «Les
+ * hele». Also pinned beside the next event on the front page v1 (`NextEventHero`).
+ */
+export function NoticeNote({
+  post,
+  tilt,
+  lead = false,
+  fresh = false,
+  headingLevel = 3,
+}: {
+  post: PostTypes;
+  tilt: string;
+  lead?: boolean;
+  fresh?: boolean;
+  /** The title's heading level; a note directly under the page's `h1` wants `2`. */
+  headingLevel?: 2 | 3;
+}) {
+  const Heading = `h${headingLevel}` as 'h2' | 'h3';
   const category = postCategory(post.category);
   const thumbnail = getThumbnail(post);
   const image = thumbnail
@@ -92,47 +119,45 @@ function Note({
     : null;
   const text = lead && !image ? postExcerpt(post, 300) : '';
   return (
-    <li className={`flex ${lead ? 'md:col-span-2' : ''} ${hiddenOnPhone ? 'max-md:hidden' : ''}`}>
-      <Link
-        to={`/innlegg/${post.slug.current}`}
-        className={`text-darkestblue tilt-straighten focus-visible:outline-focus-ring relative flex w-full flex-col gap-2 border border-black bg-white p-4 pt-6 no-underline shadow-[6px_6px_0_rgb(0_0_0/0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 ${tilt}`}
-      >
-        <span
-          aria-hidden="true"
-          className={`absolute -top-2.5 left-1/2 size-5 -translate-x-1/2 rounded-full border-2 border-black ${category.pin}`}
-        />
-        {fresh && (
-          <span className="font-heading bg-orange absolute -top-3 -right-3 rotate-6 px-2 py-0.5 text-xs font-extrabold tracking-[0.12em] uppercase">
-            Ny
-          </span>
-        )}
-        {image && (
-          <img
-            src={image}
-            alt=""
-            loading="lazy"
-            className={`w-full border border-black object-cover ${lead ? 'aspect-video' : 'aspect-[3/2]'}`}
-          />
-        )}
-        <span className="font-body text-xs">
-          <span className="font-heading font-extrabold tracking-[0.14em] uppercase">
-            {category.label}
-          </span>{' '}
-          · {formatDate(new Date(post.publishedAt), 'nb')}
+    <Link
+      to={`/innlegg/${post.slug.current}`}
+      className={`text-darkestblue tilt-straighten focus-visible:outline-focus-ring relative flex w-full flex-col gap-2 border border-black bg-white p-4 pt-6 no-underline shadow-[6px_6px_0_rgb(0_0_0/0.35)] focus-visible:outline-2 focus-visible:outline-offset-4 ${tilt}`}
+    >
+      <span
+        aria-hidden="true"
+        className={`absolute -top-2.5 left-1/2 size-5 -translate-x-1/2 rounded-full border-2 border-black ${category.pin}`}
+      />
+      {fresh && (
+        <span className="font-heading bg-orange absolute -top-3 -right-3 rotate-6 px-2 py-0.5 text-xs font-extrabold tracking-[0.12em] uppercase">
+          Ny
         </span>
-        <h3 className={`font-heading font-extrabold ${lead ? 'text-h2' : 'text-h3'}`}>
-          {post.title}
-        </h3>
-        {post.subtitle && (
-          <p className={`font-body ${lead ? 'text-lg' : 'text-sm'}`}>{post.subtitle}</p>
-        )}
-        {text && <p className="font-body text-sm opacity-90">{text}</p>}
-        {lead && (
-          <span className="font-heading mt-auto inline-flex items-center gap-1.5 pt-1 text-sm font-bold">
-            Les hele <ArrowRight aria-hidden="true" className="h-4 w-4 fill-current" />
-          </span>
-        )}
-      </Link>
-    </li>
+      )}
+      {image && (
+        <img
+          src={image}
+          alt=""
+          loading="lazy"
+          className={`w-full border border-black object-cover ${lead ? 'aspect-video' : 'aspect-[3/2]'}`}
+        />
+      )}
+      <span className="font-body text-xs">
+        <span className="font-heading font-extrabold tracking-[0.14em] uppercase">
+          {category.label}
+        </span>{' '}
+        · {formatDate(new Date(post.publishedAt), 'nb')}
+      </span>
+      <Heading className={`font-heading font-extrabold ${lead ? 'text-h2' : 'text-h3'}`}>
+        {post.title}
+      </Heading>
+      {post.subtitle && (
+        <p className={`font-body ${lead ? 'text-lg' : 'text-sm'}`}>{post.subtitle}</p>
+      )}
+      {text && <p className="font-body text-sm opacity-90">{text}</p>}
+      {lead && (
+        <span className="font-heading mt-auto inline-flex items-center gap-1.5 pt-1 text-sm font-bold">
+          Les hele <ArrowRight aria-hidden="true" className="h-4 w-4 fill-current" />
+        </span>
+      )}
+    </Link>
   );
 }

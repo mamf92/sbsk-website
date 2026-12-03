@@ -44,6 +44,7 @@ export function NextEventHero({
   photo,
   now,
   member,
+  note,
 }: {
   next: CalendarEventTypes | null;
   /** The events could not be fetched: say so rather than «not entered yet». */
@@ -52,6 +53,8 @@ export function NextEventHero({
   photo?: SanityImageSource | null;
   now: Date;
   member?: { eyebrow: string; greeting: ReactNode; actions: ReactNode; sticker: string };
+  /** Front page v1: the club's news, pinned in the photo's place (a `NoticeNote`). */
+  note?: ReactNode;
 }) {
   const start = next ? new Date(next.eventStartTime) : null;
   const end = next ? new Date(next.eventEndTime) : null;
@@ -157,26 +160,34 @@ export function NextEventHero({
           )}
         </div>
 
-        {/* The one place a photo of people earns its space: a polaroid, not a full-bleed band. */}
-        <div className="max-w-aside relative mx-auto w-full lg:mx-0 lg:justify-self-end">
-          <Polaroid
-            caption={
-              next?.location ? `Spillkveld på ${next.location.split(',')[0]}` : 'Spillkveld i SBSK'
-            }
-          >
-            <HeroImage image={photo} priority />
-          </Polaroid>
-          <span
-            aria-hidden="true"
-            className="font-heading bg-orange text-darkestblue border-darkestblue absolute -top-6 -left-3 flex size-26 -rotate-12 items-center justify-center rounded-full border-2 p-3 text-center text-sm leading-tight font-extrabold sm:-left-8 sm:size-32 sm:text-base"
-          >
-            {member?.sticker ?? 'Første gang? Bare møt opp!'}
-          </span>
-          <Meeple
-            aria-hidden="true"
-            className="text-orange absolute -right-3 -bottom-6 h-20 w-20 rotate-6 drop-shadow-[4px_4px_0_var(--color-darkestblue)]"
-          />
-        </div>
+        {note ? (
+          <div className="max-w-aside relative mx-auto w-full lg:mx-0 lg:justify-self-end">
+            {note}
+          </div>
+        ) : (
+          // The one place a photo of people earns its space: a polaroid, not a full-bleed band.
+          <div className="max-w-aside relative mx-auto w-full lg:mx-0 lg:justify-self-end">
+            <Polaroid
+              caption={
+                next?.location
+                  ? `Spillkveld på ${next.location.split(',')[0]}`
+                  : 'Spillkveld i SBSK'
+              }
+            >
+              <HeroImage image={photo} priority />
+            </Polaroid>
+            <span
+              aria-hidden="true"
+              className="font-heading bg-orange text-darkestblue border-darkestblue absolute -top-6 -left-3 flex size-26 -rotate-12 items-center justify-center rounded-full border-2 p-3 text-center text-sm leading-tight font-extrabold sm:-left-8 sm:size-32 sm:text-base"
+            >
+              {member?.sticker ?? 'Første gang? Bare møt opp!'}
+            </span>
+            <Meeple
+              aria-hidden="true"
+              className="text-orange absolute -right-3 -bottom-6 h-20 w-20 rotate-6 drop-shadow-[4px_4px_0_var(--color-darkestblue)]"
+            />
+          </div>
+        )}
       </div>
 
       {/* What comes after, as a ticker rather than a second hero. */}

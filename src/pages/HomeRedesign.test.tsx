@@ -8,6 +8,9 @@ import HomeRedesign from './HomeRedesign';
 
 let loaderData: HomeRedesignData;
 let auth: { isAuthenticated: boolean; user: Record<string, unknown> | null };
+let v1 = false;
+
+vi.mock('../hooks/useFrontPageV1', () => ({ useFrontPageV1: () => v1 }));
 
 vi.mock('../hooks/authContext/authContext', () => ({
   useAuth: () => ({ ...auth, authResolved: true, isAdmin: false }),
@@ -66,12 +69,14 @@ const post = (id: string): PostTypes => ({
 
 beforeEach(() => {
   auth = { isAuthenticated: false, user: null };
+  v1 = false;
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-27T12:00:00Z'));
   loaderData = {
     homeHero: null,
     posts: [post('a'), post('b')],
     postsFailed: false,
+    pinnedPost: null,
     events: [
       event('Spillkveld', '2026-12-10T16:00:00Z'),
       event('Julespillkveld', '2026-12-17T16:00:00Z', {
@@ -124,6 +129,30 @@ describe('HomeRedesign', () => {
       .getAllByRole('heading', { level: 3 })
       .map((h) => h.textContent);
     expect(titles).toEqual(['Julespillkveld', 'Vårturnering']);
+  });
+
+  it('v1: pins the newest post beside the next event and drops the newcomer path', () => {
+    v1 = true;
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    expect(within(hero).getByRole('link', { name: /Innlegg a/ })).toHaveAttribute(
+      'href',
+      '/innlegg/a',
+    );
+    expect(screen.queryByText('Første gang? Bare møt opp!')).toBeNull();
+    expect(screen.queryByRole('heading', { name: 'Tre trekk, så er du i gang' })).toBeNull();
+    // Oppslagstavla shows the others, never the hero's post a second time.
+    expect(screen.getAllByRole('link', { name: /Innlegg a/ })).toHaveLength(1);
+    expect(screen.getByRole('link', { name: /Innlegg b/ })).toBeInTheDocument();
+  });
+
+  it('v1: a «Forsidenyhet» post wins over a newer one', () => {
+    v1 = true;
+    loaderData = { ...loaderData, pinnedPost: post('b') };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    expect(within(hero).getByRole('link', { name: /Innlegg b/ })).toBeInTheDocument();
+    expect(within(hero).queryByRole('link', { name: /Innlegg a/ })).toBeNull();
   });
 
   it('shows the night’s «Beskjed på forsiden» on the hero', () => {
