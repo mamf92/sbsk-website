@@ -1,5 +1,5 @@
 import { homeHeroLoader } from '../sanity/queryHelpers/home-hero';
-import { postsLoader } from '../sanity/queryHelpers/posts';
+import { frontPagePostLoader, postsLoader } from '../sanity/queryHelpers/posts';
 import { upcomingEventsLoader } from '../sanity/queryHelpers/events';
 import { calendarFestivalsLoader } from '../sanity/queryHelpers/festivals';
 import { festivalDayRows } from '../utils/festival';
@@ -11,9 +11,10 @@ import { settle } from './settle';
  * Festival days join the events as rows, so a festival can be the next highlight.
  */
 export async function homeRedesignLoader() {
-  const [hero, posts, events, festivals] = await Promise.all([
+  const [hero, posts, pinned, events, festivals] = await Promise.all([
     settle(homeHeroLoader().then((result) => result.homeHero)),
     settle(postsLoader().then((result) => result.posts)),
+    settle(frontPagePostLoader()),
     settle(upcomingEventsLoader()),
     settle(calendarFestivalsLoader()),
   ]);
@@ -22,6 +23,8 @@ export async function homeRedesignLoader() {
     homeHero: hero.data ?? null,
     posts: posts.data ?? [],
     postsFailed: posts.failed,
+    /** «Forsidenyhet»: the pinned post, or null to fall back on the newest (front page v1). */
+    pinnedPost: pinned.data ?? null,
     // Like `calendarLoader`: festival days alone would pass for the whole programme and put a
     // festival in the game night's place on the hero.
     events: events.failed

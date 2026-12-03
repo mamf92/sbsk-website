@@ -2,7 +2,7 @@ import { useLoaderData } from 'react-router-dom';
 import type { HomeRedesignData } from '../loaders/home-redesign-loader';
 import { NextEventHero } from '../components/sections/redesign/NextEventHero';
 import { NewcomerPath } from '../components/sections/redesign/NewcomerPath';
-import { NoticeBoard } from '../components/sections/redesign/NoticeBoard';
+import { NoticeBoard, NoticeNote } from '../components/sections/redesign/NoticeBoard';
 import { PosterGrid } from '../components/sections/redesign/UpcomingHighlights';
 import { MemberCorner } from '../components/sections/redesign/MemberCorner';
 import { SectionHeading } from '../components/ui/SectionHeading';
@@ -12,6 +12,7 @@ import { useAuth } from '../hooks/authContext/authContext';
 import { useRsvp } from '../hooks/useRsvp';
 import { useMemberHome } from '../hooks/useMemberHome';
 import { useUnreadPosts } from '../hooks/useUnreadPosts';
+import { useFrontPageV1 } from '../hooks/useFrontPageV1';
 import { memberPortalEnabled } from '../utils/featureFlags';
 import {
   eventHighlights,
@@ -32,8 +33,9 @@ import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
  * sign-up with who is coming on the posters.
  */
 export default function HomeRedesign() {
-  const { homeHero, posts, postsFailed, events, eventsFailed } =
+  const { homeHero, posts, postsFailed, pinnedPost, events, eventsFailed } =
     useLoaderData() as HomeRedesignData;
+  const v1 = useFrontPageV1();
   const { isAuthenticated, user } = useAuth();
   const member = memberPortalEnabled && isAuthenticated && !!user;
   const now = new Date();
@@ -60,6 +62,11 @@ export default function HomeRedesign() {
         ? 'Første kveld? Velkommen!'
         : `Kveld nr. ${checkIns + 1} for deg!`;
 
+  // v1: the «Forsidenyhet» post (or the newest) stands beside the next event, and Oppslagstavla
+  // below shows the others, so the same note never appears twice.
+  const frontPost = v1 ? (pinnedPost ?? posts[0] ?? null) : null;
+  const boardPosts = frontPost ? posts.filter((post) => post._id !== frontPost._id) : posts;
+
   return (
     <div className="dark:bg-darkestblue bg-white">
       <h1 className="sr-only">Stavanger Brettspillklubb</h1>
@@ -69,6 +76,17 @@ export default function HomeRedesign() {
         failed={eventsFailed}
         photo={homeHero?.image}
         now={now}
+        note={
+          frontPost ? (
+            <NoticeNote
+              post={frontPost}
+              tilt="tilt-right"
+              lead
+              fresh={isNew(frontPost)}
+              headingLevel={2}
+            />
+          ) : undefined
+        }
         member={
           member
             ? {
@@ -92,8 +110,8 @@ export default function HomeRedesign() {
             : undefined
         }
       />
-      {member ? <MemberCorner name={fullName} home={home} /> : <NewcomerPath />}
-      <NoticeBoard posts={posts} failed={postsFailed} isNew={isNew} />
+      {member ? <MemberCorner name={fullName} home={home} /> : !v1 && <NewcomerPath />}
+      <NoticeBoard posts={boardPosts} failed={postsFailed} isNew={isNew} />
       {highlights.length > 0 && (
         <section
           aria-labelledby="hoydepunkter"

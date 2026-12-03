@@ -25,6 +25,8 @@ export interface PostTypes {
   carousel?: PostImage[];
   /** Post page only: the event or festival the post belongs to, when it has a page. */
   relatedEvent?: { title?: string; path?: string | null } | null;
+  /** «Forsidenyhet»: pinned beside the next event on the front page, even when newer posts exist. */
+  frontPageNews?: boolean;
 }
 
 // The image blocks are sub-projected so `metadata.dimensions` comes along: without the real
@@ -33,7 +35,7 @@ export interface PostTypes {
 // @sanity/image-url looks for them — dereferencing the asset alone would drop the editor's
 // framing on the floor.
 const POST_FIELDS = `
-  _id, title, subtitle, slug, publishedAt, category, links,
+  _id, title, subtitle, slug, publishedAt, category, links, frontPageNews,
   content[]{
     ...,
     _type == "image" => {
@@ -116,6 +118,19 @@ export async function allPostsLoader(): Promise<{ posts: PostTypes[]; failed: bo
     console.error('Posts failed to load:', error);
     return { posts: [], failed: true };
   }
+}
+
+// «Forsidenyhet»: the newest post an editor pinned to the front page. Fetched on its own, since a
+// pinned post can be older than the twelve newest.
+const FRONT_PAGE_POST_QUERY = `*[
+  _type == "post"
+  && defined(slug.current)
+  && frontPageNews == true
+]|order(publishedAt desc)[0]{${POST_FIELDS}
+}`;
+
+export async function frontPagePostLoader(): Promise<PostTypes | null> {
+  return (await client.fetch<PostTypes | null>(FRONT_PAGE_POST_QUERY)) ?? null;
 }
 
 export async function postsLoader() {
