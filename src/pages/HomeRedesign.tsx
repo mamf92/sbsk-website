@@ -54,7 +54,7 @@ export default function HomeRedesign() {
   const headline =
     v1 && next
       ? festival
-        ? { title: festival.title, end: festival.end }
+        ? { title: festival.title, end: festival.end, href: festival.href }
         : { title: isSpecialEvent(next) ? next.title : 'Spillkveld' }
       : undefined;
 

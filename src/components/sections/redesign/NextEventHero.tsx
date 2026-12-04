@@ -17,6 +17,7 @@ import { siteUrl } from '../../../utils/siteUrl';
 import {
   dayOfMonth,
   formatDayLong,
+  osloDateKey,
   osloDaysBetween,
   TIME_ZONE,
   monthAbbreviation,
@@ -29,6 +30,26 @@ import Meeple from '../../../assets/icons/symbols/meeple.svg?react';
 
 function capitalise(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** The calendar entry: the event, or a festival as one all-day entry over all its days. */
+function heroIcs(
+  event: CalendarEventTypes,
+  headline?: { title: string; end?: Date; href?: string | null },
+) {
+  const ics = calendarEventIcs(event, siteUrl());
+  const start = new Date(event.eventStartTime);
+  if (!headline?.end || osloDaysBetween(start, headline.end) <= 0) return ics;
+  return {
+    ...ics,
+    title: headline.title,
+    start,
+    end: headline.end,
+    allDayDate: osloDateKey(start),
+    allDayEndDate: osloDateKey(headline.end),
+    url: headline.href ? `${siteUrl().replace(/\/$/, '')}${headline.href}` : ics.url,
+    uid: headline.href ?? ics.uid,
+  };
 }
 
 /** «28.–30. januar»: a festival's days at poster size, without the year. */
@@ -70,9 +91,10 @@ export function NextEventHero({
   /**
    * Front page v1 draft: «Neste arrangement», then what it is, then when. `title` names it
    * («Spillkveld», «Board Game Masters»); `end` is a festival's last day, so the date
-   * reads as a range («28.–30. januar»).
+   * reads as a range («28.–30. januar»), and «Legg i kalenderen» saves the whole span;
+   * `href` is the festival's page.
    */
-  headline?: { title: string; end?: Date };
+  headline?: { title: string; end?: Date; href?: string | null };
 }) {
   const start = next ? new Date(next.eventStartTime) : null;
   const end = next ? new Date(next.eventEndTime) : null;
@@ -163,7 +185,7 @@ export function NextEventHero({
               <div className="flex flex-wrap gap-3 pt-2">
                 {next && (
                   <AddToCalendar
-                    event={calendarEventIcs(next, siteUrl())}
+                    event={heroIcs(next, headline)}
                     filename="sbsk-arrangement.ics"
                     label="Legg i kalenderen"
                     size="lg"

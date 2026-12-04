@@ -172,6 +172,23 @@ describe('HomeRedesign', () => {
     expect(within(hero).getByText('Catan-turnering')).toBeInTheDocument();
   });
 
+  it('v1: a festival day stands for the whole festival, name and dates', () => {
+    v1 = true;
+    const festival = { slug: 'bgm-xix', name: 'Board Game Masters XIX', series: 'bgm' as const };
+    loaderData = {
+      ...loaderData,
+      events: [
+        event('d1', '2026-11-28T09:00:00Z', { category: 'turnering', festivalDay: true, festival }),
+        event('d2', '2026-11-29T09:00:00Z', { category: 'turnering', festivalDay: true, festival }),
+        event('d3', '2026-11-30T09:00:00Z', { category: 'turnering', festivalDay: true, festival }),
+      ],
+    };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
+    expect(within(hero).getByText('Board Game Masters XIX')).toBeInTheDocument();
+    expect(within(hero).getByText('28.–30. november')).toBeInTheDocument();
+  });
+
   it('v1: an ordinary game night is called «Spillkveld»', () => {
     v1 = true;
     loaderData = { ...loaderData, events: [event('kveld', '2026-12-03T16:00:00Z')] };
