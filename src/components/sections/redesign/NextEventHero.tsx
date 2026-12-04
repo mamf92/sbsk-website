@@ -64,7 +64,14 @@ export function NextEventHero({
       aria-labelledby="neste-arrangement"
       className="bg-darkblue surface-dark dot-pattern relative overflow-hidden text-white"
     >
-      <div className="max-w-shell relative mx-auto grid items-center gap-10 px-4 pt-8 pb-10 sm:px-6 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:pt-12 lg:pb-14">
+      <div
+        className={`max-w-shell relative mx-auto grid items-center gap-10 px-4 pt-8 pb-10 sm:px-6 lg:pt-12 lg:pb-14 ${
+          // v1: event 55 / news 45, so the note is a section rather than an aside.
+          note
+            ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]'
+            : 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]'
+        }`}
+      >
         <div className="flex flex-col gap-5">
           <div className="flex flex-wrap items-center gap-3">
             <Eyebrow>
@@ -169,7 +176,7 @@ export function NextEventHero({
               aria-hidden="true"
               className="absolute -top-5 left-1/4 h-px w-1/2 bg-white/30 lg:top-[12%] lg:bottom-[12%] lg:-left-5 lg:h-auto lg:w-px"
             />
-            <div className="max-w-aside mx-auto flex w-full flex-col gap-5 lg:mx-0 lg:self-end">
+            <div className="flex w-full flex-col gap-5">
               <Eyebrow>Siste innlegg</Eyebrow>
               {note}
             </div>
