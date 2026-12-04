@@ -134,7 +134,7 @@ describe('HomeRedesign', () => {
   it('v1: pins the newest post beside the next event and drops the newcomer path', () => {
     v1 = true;
     renderPage();
-    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByRole('link', { name: /Innlegg a/ })).toHaveAttribute(
       'href',
       '/innlegg/a',
@@ -150,7 +150,7 @@ describe('HomeRedesign', () => {
     v1 = true;
     loaderData = { ...loaderData, pinnedPost: post('b') };
     renderPage();
-    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByRole('link', { name: /Innlegg b/ })).toBeInTheDocument();
     expect(within(hero).queryByRole('link', { name: /Innlegg a/ })).toBeNull();
   });

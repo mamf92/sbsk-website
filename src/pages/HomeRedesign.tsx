@@ -16,6 +16,7 @@ import { useFrontPageV1 } from '../hooks/useFrontPageV1';
 import { memberPortalEnabled } from '../utils/featureFlags';
 import {
   eventHighlights,
+  isSpecialEvent,
   nextGameNight,
   upcomingEvents,
   visitorAttendance,
@@ -44,6 +45,16 @@ export default function HomeRedesign() {
     .filter((event) => event !== next)
     .slice(0, 3);
   const highlights = eventHighlights(events, now).slice(0, 3);
+  // v1 draft: name what the next event is. A festival day stands for the whole festival.
+  const festival = next?.festivalDay
+    ? eventHighlights(events, now).find((h) => h.key === `festival:${next.festival?.slug}`)
+    : undefined;
+  const headline =
+    v1 && next
+      ? festival
+        ? { title: festival.title, end: festival.end }
+        : { title: isSpecialEvent(next) ? next.title : 'Ukentlig spillkveld' }
+      : undefined;
 
   const rsvpEvents = [next, ...highlights.map((h) => h.event)].filter(
     (event): event is CalendarEventTypes => !!event && !event.festivalDay,
@@ -76,6 +87,7 @@ export default function HomeRedesign() {
         failed={eventsFailed}
         photo={homeHero?.image}
         now={now}
+        headline={headline}
         note={
           frontPost ? (
             <NoticeNote

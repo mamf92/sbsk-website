@@ -17,6 +17,8 @@ import { siteUrl } from '../../../utils/siteUrl';
 import {
   dayOfMonth,
   formatDayLong,
+  osloDaysBetween,
+  TIME_ZONE,
   monthAbbreviation,
   timeRange,
 } from '../../../utils/eventDateFormat';
@@ -27,6 +29,15 @@ import Meeple from '../../../assets/icons/symbols/meeple.svg?react';
 
 function capitalise(text: string) {
   return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
+/** «28.–30. januar»: a festival's days at poster size, without the year. */
+function dateSpan(start: Date, end: Date) {
+  return new Intl.DateTimeFormat('nb-NO', {
+    day: 'numeric',
+    month: 'long',
+    timeZone: TIME_ZONE,
+  }).formatRange(start, end);
 }
 
 /**
@@ -45,6 +56,7 @@ export function NextEventHero({
   now,
   member,
   note,
+  headline,
 }: {
   next: CalendarEventTypes | null;
   /** The events could not be fetched: say so rather than «not entered yet». */
@@ -55,6 +67,12 @@ export function NextEventHero({
   member?: { eyebrow: string; greeting: ReactNode; actions: ReactNode; sticker: string };
   /** Front page v1: the club's news, pinned in the photo's place (a `NoticeNote`). */
   note?: ReactNode;
+  /**
+   * Front page v1 draft: «Neste arrangement», then what it is, then when. `title` names it
+   * («Ukentlig spillkveld», «Board Game Masters»); `end` is a festival's last day, so the date
+   * reads as a range («28.–30. januar»).
+   */
+  headline?: { title: string; end?: Date };
 }) {
   const start = next ? new Date(next.eventStartTime) : null;
   const end = next ? new Date(next.eventEndTime) : null;
@@ -76,7 +94,8 @@ export function NextEventHero({
           <div className="flex flex-wrap items-center gap-3">
             <Eyebrow>
               <span id="neste-arrangement">
-                {member?.eyebrow ?? (isNight || !next ? 'Neste spillkveld' : 'Neste arrangement')}
+                {member?.eyebrow ??
+                  (headline || (next && !isNight) ? 'Neste arrangement' : 'Neste spillkveld')}
               </span>
             </Eyebrow>
             {start && (
@@ -93,10 +112,15 @@ export function NextEventHero({
           )}
           {next && start && end ? (
             <>
+              {headline && <p className="font-heading text-h2 -mb-3 font-bold">{headline.title}</p>}
               <p className="font-heading text-poster font-extrabold">
-                {capitalise(formatDayLong(start, 'nb'))}
+                {headline?.end && osloDaysBetween(start, headline.end) > 0
+                  ? dateSpan(start, headline.end)
+                  : capitalise(formatDayLong(start, 'nb'))}
               </p>
-              {!isNight && <p className="font-heading text-h2 -mt-2 font-bold">{next.title}</p>}
+              {!isNight && !headline && (
+                <p className="font-heading text-h2 -mt-2 font-bold">{next.title}</p>
+              )}
               <div className="font-body flex flex-col gap-2 text-lg">
                 <span className="inline-flex items-center gap-2.5">
                   <Clock
