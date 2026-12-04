@@ -161,8 +161,18 @@ export function NextEventHero({
         </div>
 
         {note ? (
-          <div className="max-w-aside relative mx-auto w-full lg:mx-0 lg:justify-self-end">
-            {note}
+          // Front page v1: «Siste innlegg» beside the next event. One hero, two sections, split
+          // by the facts strip's thin, incomplete rule: inset at both ends so it separates
+          // without boxing either side. Across the gap on a phone, down it on a wide screen.
+          <div className="relative flex flex-col lg:justify-center lg:self-stretch">
+            <span
+              aria-hidden="true"
+              className="absolute -top-5 left-1/4 h-px w-1/2 bg-white/30 lg:top-[12%] lg:bottom-[12%] lg:-left-5 lg:h-auto lg:w-px"
+            />
+            <div className="max-w-aside mx-auto flex w-full flex-col gap-5 lg:mx-0 lg:self-end">
+              <Eyebrow>Siste innlegg</Eyebrow>
+              {note}
+            </div>
           </div>
         ) : (
           // The one place a photo of people earns its space: a polaroid, not a full-bleed band.
