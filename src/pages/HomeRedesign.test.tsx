@@ -134,7 +134,7 @@ describe('HomeRedesign', () => {
   it('v1: pins the newest post beside the next event and drops the newcomer path', () => {
     v1 = true;
     renderPage();
-    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByRole('link', { name: /Innlegg a/ })).toHaveAttribute(
       'href',
       '/innlegg/a',
@@ -150,9 +150,51 @@ describe('HomeRedesign', () => {
     v1 = true;
     loaderData = { ...loaderData, pinnedPost: post('b') };
     renderPage();
-    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByRole('link', { name: /Innlegg b/ })).toBeInTheDocument();
     expect(within(hero).queryByRole('link', { name: /Innlegg a/ })).toBeNull();
+  });
+
+  it('v1: «Neste arrangement» is the first event of any kind, named by what it is', () => {
+    v1 = true;
+    loaderData = {
+      ...loaderData,
+      events: [
+        event('turnering', '2026-11-28T10:00:00Z', {
+          category: 'turnering',
+          title: 'Catan-turnering',
+        }),
+        event('kveld', '2026-12-03T16:00:00Z'),
+      ],
+    };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
+    expect(within(hero).getByText('Catan-turnering')).toBeInTheDocument();
+  });
+
+  it('v1: a festival day stands for the whole festival, name and dates', () => {
+    v1 = true;
+    const festival = { slug: 'bgm-xix', name: 'Board Game Masters XIX', series: 'bgm' as const };
+    loaderData = {
+      ...loaderData,
+      events: [
+        event('d1', '2026-11-28T09:00:00Z', { category: 'turnering', festivalDay: true, festival }),
+        event('d2', '2026-11-29T09:00:00Z', { category: 'turnering', festivalDay: true, festival }),
+        event('d3', '2026-11-30T09:00:00Z', { category: 'turnering', festivalDay: true, festival }),
+      ],
+    };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
+    expect(within(hero).getByText('Board Game Masters XIX')).toBeInTheDocument();
+    expect(within(hero).getByText('28.–30. november')).toBeInTheDocument();
+  });
+
+  it('v1: an ordinary game night is called «Spillkveld»', () => {
+    v1 = true;
+    loaderData = { ...loaderData, events: [event('kveld', '2026-12-03T16:00:00Z')] };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
+    expect(within(hero).getByText('Spillkveld')).toBeInTheDocument();
   });
 
   it('shows the night’s «Beskjed på forsiden» on the hero', () => {
