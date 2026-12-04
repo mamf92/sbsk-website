@@ -69,7 +69,7 @@ export function NextEventHero({
   note?: ReactNode;
   /**
    * Front page v1 draft: «Neste arrangement», then what it is, then when. `title` names it
-   * («Ukentlig spillkveld», «Board Game Masters»); `end` is a festival's last day, so the date
+   * («Spillkveld», «Board Game Masters»); `end` is a festival's last day, so the date
    * reads as a range («28.–30. januar»).
    */
   headline?: { title: string; end?: Date };

@@ -155,6 +155,31 @@ describe('HomeRedesign', () => {
     expect(within(hero).queryByRole('link', { name: /Innlegg a/ })).toBeNull();
   });
 
+  it('v1: «Neste arrangement» is the first event of any kind, named by what it is', () => {
+    v1 = true;
+    loaderData = {
+      ...loaderData,
+      events: [
+        event('turnering', '2026-11-28T10:00:00Z', {
+          category: 'turnering',
+          title: 'Catan-turnering',
+        }),
+        event('kveld', '2026-12-03T16:00:00Z'),
+      ],
+    };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
+    expect(within(hero).getByText('Catan-turnering')).toBeInTheDocument();
+  });
+
+  it('v1: an ordinary game night is called «Spillkveld»', () => {
+    v1 = true;
+    loaderData = { ...loaderData, events: [event('kveld', '2026-12-03T16:00:00Z')] };
+    renderPage();
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
+    expect(within(hero).getByText('Spillkveld')).toBeInTheDocument();
+  });
+
   it('shows the night’s «Beskjed på forsiden» on the hero', () => {
     loaderData = {
       ...loaderData,

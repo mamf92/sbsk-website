@@ -40,7 +40,9 @@ export default function HomeRedesign() {
   const { isAuthenticated, user } = useAuth();
   const member = memberPortalEnabled && isAuthenticated && !!user;
   const now = new Date();
-  const next = nextGameNight(events, now);
+  // v1: «Neste arrangement» is the first event coming up, of any kind (Martin, 4 Dec 2026).
+  // The default page keeps the next game night as its hero.
+  const next = v1 ? (upcomingEvents(events, now)[0] ?? null) : nextGameNight(events, now);
   const later = upcomingEvents(events, now)
     .filter((event) => event !== next)
     .slice(0, 3);
@@ -53,7 +55,7 @@ export default function HomeRedesign() {
     v1 && next
       ? festival
         ? { title: festival.title, end: festival.end }
-        : { title: isSpecialEvent(next) ? next.title : 'Ukentlig spillkveld' }
+        : { title: isSpecialEvent(next) ? next.title : 'Spillkveld' }
       : undefined;
 
   const rsvpEvents = [next, ...highlights.map((h) => h.event)].filter(
