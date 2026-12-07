@@ -226,5 +226,52 @@
     "sheetOnboarding": "Check your name",
     "firstTime": "First time? Create a member profile",
     "notMember": "Not a member yet? Join the club"
+  },
+  "forgot": {
+    "title": "Forgot your password?",
+    "intro": "Enter the email address of your member profile, and we will send you a link to make a new password.",
+    "sheet": "Get a link by email",
+    "email": "Email",
+    "submit": "Send link",
+    "sent": "If there is an account with this email address, we have sent a link to make a new password. Check your spam folder too.",
+    "failed": "We could not send the email right now. Wait a little and try again.",
+    "back": "Back to sign-in"
+  },
+  "newPassword": {
+    "title": "New password",
+    "intro": "Choose a password of at least {{min}} characters. Then sign in with the new password.",
+    "sheet": "Make a new password",
+    "password": "New password",
+    "confirm": "Repeat the password",
+    "submit": "Save password",
+    "tooShort": "The password must be at least {{min}} characters",
+    "mismatch": "The passwords are not the same",
+    "failed": "We could not save the password. The link may have expired, or the password is too easy to guess. Try again or ask for a new link.",
+    "expired": "The link has expired or was already used. Ask for a new link.",
+    "resend": "Send a new link"
+  },
+  "twoFactor": {
+    "eyebrow": "Board portal",
+    "challengeTitle": "Confirm it is you",
+    "challengeIntro": "The board can see the member register, so we ask for a code as well as your password. Open your authenticator app and enter the code for Stavanger Brettspillklubb.",
+    "challengeSheet": "Enter the code",
+    "code": "Six-digit code",
+    "sixDigits": "The code is six digits",
+    "wrong": "The code is not right. Check that you use the code for Stavanger Brettspillklubb and try again.",
+    "confirm": "Confirm",
+    "setupTitle": "Turn on two-factor sign-in",
+    "backupTitle": "Add a backup",
+    "setupIntro": "As a board member you sign in with a password and a code from an app on your phone. It protects the member register if your password gets out.",
+    "backupIntro": "An extra app or password manager lets you in even if you lose your phone.",
+    "apps": "An authenticator app makes a new six-digit code every 30 seconds. Free apps that work: Google Authenticator, Microsoft Authenticator, or your password manager.",
+    "steps": {
+      "open": "Open the app and choose to add an account.",
+      "scan": "Scan the QR code, or type in the key below.",
+      "type": "Enter the code the app shows."
+    },
+    "setupSheet": "Connect the app",
+    "qrAlt": "QR code for the authenticator app",
+    "key": "Key",
+    "enable": "Turn on"
   }
 }

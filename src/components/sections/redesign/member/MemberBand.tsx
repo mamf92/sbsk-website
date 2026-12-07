@@ -3,6 +3,7 @@ import { Link, useRevalidator } from 'react-router-dom';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Buttons';
 import { Eyebrow } from '../../../ui/Eyebrow';
+import { HairlineStats } from '../../../ui/HairlineStats';
 import { MembershipCardFace } from '../../../ui/MembershipCardFace';
 import ProfileForm from '../../MemberPortalSection/ProfileForm';
 import { editProfile } from '../../../../supabase/queryHelpers/editProfile';
@@ -88,21 +89,7 @@ export function MemberBand({
           />
         </Link>
       </div>
-      <dl className="max-w-content mx-auto mt-8 grid grid-cols-3 border-t border-white/25 px-4">
-        {stats.map((stat, i) => (
-          <div
-            key={stat.key}
-            className={`flex flex-col-reverse gap-0.5 py-4 ${i ? 'border-l border-white/25 pl-4 sm:pl-6' : ''}`}
-          >
-            <dt className="font-body text-xs tracking-wide text-white/80 uppercase">
-              {stat.label}
-            </dt>
-            <dd className="font-heading text-h2 leading-none font-extrabold">
-              {stat.value ?? '–'}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <HairlineStats stats={stats} />
       {editing && (
         <ProfileForm
           profile={profile}

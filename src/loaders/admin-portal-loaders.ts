@@ -8,6 +8,7 @@ import { getPendingApplications } from '../supabase/queryHelpers/membershipAppli
 import { getSeasonStatus } from '../supabase/queryHelpers/getSeasonStatus';
 import { getEventSignupsForAdmin } from '../supabase/queryHelpers/getEventSignupsForAdmin';
 import { getMyActivity } from '../supabase/queryHelpers/getMyActivity';
+import { summariseMembers } from '../utils/membership';
 import {
   getContactMessages,
   getContactNotes,
@@ -36,6 +37,37 @@ export async function adminPortalLoader({ request }: LoaderFunctionArgs) {
     optional(getNewContactCount()),
   ]);
   return { profile, me, activity, newMessages };
+}
+
+/**
+ * The band of the board portal in the new design (docs/plans/redesign-board-portal.md,
+ * decision 1): what is waiting on the board, behind the same gate as `adminPortalLoader`. The
+ * admin's own numbers are on Min side, so they are not read here. Optional reads degrade to «–».
+ */
+export async function boardBandLoader({ request }: LoaderFunctionArgs) {
+  const user = await requireAdminSession(
+    new URL(request.url).pathname.replace(/^.*?(\/styreportal)/, '$1'),
+  );
+  // All in parallel. Retention runs before the applications are read, so the band never counts
+  // one that the Medlemmer tab has already purged (see `adminMembersLoader`).
+  const [profile, members, newMessages, seasonStatus, applications] = await Promise.all([
+    getProfile(user.id),
+    getMembers(),
+    optional(getNewContactCount()),
+    optional(getSeasonStatus()),
+    memberPortalEnabled
+      ? optional(runRetention()).then(() => optional(getPendingApplications()))
+      : Promise.resolve(undefined),
+  ]);
+  return {
+    profile,
+    newMessages,
+    counts: summariseMembers(members, seasonStatus ?? {}),
+    paymentsKnown: seasonStatus !== null,
+    /** Undefined in a build without member sign-up, where nobody can apply. */
+    applications:
+      applications === undefined ? undefined : applications === null ? null : applications.length,
+  };
 }
 
 /**

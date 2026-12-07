@@ -759,3 +759,9 @@ straight, the QR on white. `SettingsRow` is one settings section as a row (title
 left, control right, hairline between rows). `CopyCode` is a code in a dashed box with a copy
 button. On a white page the active `PortalTabs` tab is navy text over the orange underline,
 because orange text on white fails contrast.
+
+Styreportalen and the account pages (docs/plans/redesign-board-portal.md): `HairlineStats` is a
+row of numbers under a navy band, split by hairlines, each optionally a link and flagged with an
+orange bar when something waits (Min side's numbers use it too). `AuthSheet` is paper on a band
+for every account page: title and intro on the navy band, the form on a cream sheet, extras
+after the form on a phone. `IconButton` has `add` and `minus` for steppers (the door's guests).

@@ -226,5 +226,52 @@
     "sheetOnboarding": "Sjekk navnet ditt",
     "firstTime": "Første gang? Lag medlemsprofil",
     "notMember": "Ikke medlem ennå? Bli medlem"
+  },
+  "forgot": {
+    "title": "Glemt passord?",
+    "intro": "Skriv inn e-postadressen til medlemsprofilen din, så sender vi deg en lenke for å lage et nytt passord.",
+    "sheet": "Få en lenke på e-post",
+    "email": "E-post",
+    "submit": "Send lenke",
+    "sent": "Hvis det finnes en konto med denne e-postadressen, har vi sendt en lenke for å lage nytt passord. Sjekk også søppelpost.",
+    "failed": "Vi klarte ikke å sende e-posten akkurat nå. Vent litt og prøv igjen.",
+    "back": "Tilbake til innlogging"
+  },
+  "newPassword": {
+    "title": "Nytt passord",
+    "intro": "Velg et passord på minst {{min}} tegn. Etterpå logger du inn med det nye passordet.",
+    "sheet": "Lag nytt passord",
+    "password": "Nytt passord",
+    "confirm": "Gjenta passordet",
+    "submit": "Lagre passord",
+    "tooShort": "Passordet må være minst {{min}} tegn",
+    "mismatch": "Passordene er ikke like",
+    "failed": "Vi klarte ikke å lagre passordet. Lenken kan ha utløpt, eller passordet er for enkelt å gjette. Prøv igjen eller be om en ny lenke.",
+    "expired": "Lenken er utløpt eller allerede brukt. Be om en ny lenke.",
+    "resend": "Send ny lenke"
+  },
+  "twoFactor": {
+    "eyebrow": "Styreportal",
+    "challengeTitle": "Bekreft at det er deg",
+    "challengeIntro": "Styret har tilgang til medlemsregisteret, så vi ber om en kode i tillegg til passordet. Åpne autentiseringsappen din og skriv inn koden for Stavanger Brettspillklubb.",
+    "challengeSheet": "Skriv inn koden",
+    "code": "Sekssifret kode",
+    "sixDigits": "Koden er seks siffer",
+    "wrong": "Koden stemmer ikke. Sjekk at du bruker koden for Stavanger Brettspillklubb og prøv igjen.",
+    "confirm": "Bekreft",
+    "setupTitle": "Slå på tofaktor-innlogging",
+    "backupTitle": "Legg til en reserve",
+    "setupIntro": "Som styremedlem logger du inn med passord og en kode fra en app på telefonen. Det beskytter medlemsregisteret om passordet ditt skulle komme på avveie.",
+    "backupIntro": "En ekstra app eller passordbehandler gjør at du kommer inn selv om du mister telefonen.",
+    "apps": "En autentiseringsapp lager en ny sekssifret kode hvert 30. sekund. Gratis apper som fungerer: Google Authenticator, Microsoft Authenticator, eller passordbehandleren din.",
+    "steps": {
+      "open": "Åpne appen og velg å legge til en konto.",
+      "scan": "Skann QR-koden, eller skriv inn nøkkelen under.",
+      "type": "Skriv inn koden appen viser."
+    },
+    "setupSheet": "Koble til appen",
+    "qrAlt": "QR-kode for autentiseringsapp",
+    "key": "Nøkkel",
+    "enable": "Slå på"
   }
 }

@@ -37,6 +37,8 @@ const TRANSLATED_PATHS = [
   /^\/kontakt-oss\/?$/,
   // The member portal and its sign-in: again only the new pages mark their content.
   /^\/medlemsportal(\/(merker|medlemskort|innstillinger))?\/?$/,
+  // The account pages around sign-in (redesign-board-portal.md); again only the new pages.
+  /^\/(glemt-passord|nytt-passord|to-faktor(\/oppsett)?)\/?$/,
   /^\/login\/?$/,
   /^\/lag-medlemsprofil\/?$/,
 ];

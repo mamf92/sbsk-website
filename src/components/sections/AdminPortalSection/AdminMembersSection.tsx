@@ -38,6 +38,11 @@ type AdminMembersSectionProps = {
   members: Member[];
   /** `null` when the payment view could not be read: payments are then hidden, not guessed. */
   seasonStatus: Record<string, SeasonStatus> | null;
+  /**
+   * `paper`: the new design (docs/plans/redesign-board-portal.md, decision 6). One button size
+   * per row (`sm`, like the toolbar), and only the payment tick in orange.
+   */
+  look?: 'panel' | 'paper';
 };
 
 // The filter lives in the URL (`?status=deaktivert&betalt=nei&styret=ja`) so the overview's
@@ -79,7 +84,12 @@ function downloadCsv(csv: string, filename: string) {
 export default function AdminMembersSection({
   members,
   seasonStatus: seasonStatusOrNull,
+  look = 'panel',
 }: AdminMembersSectionProps) {
+  const paper = look === 'paper';
+  const rowSize = paper ? 'sm' : 'xs';
+  // Today's rows are navy fills; in the new design they are quiet outlines.
+  const quiet = paper ? 'outline' : 'tertiary';
   const season = currentSeason();
   const paymentsKnown = seasonStatusOrNull !== null;
   const seasonStatus = seasonStatusOrNull ?? NO_STATUS;
@@ -251,18 +261,21 @@ export default function AdminMembersSection({
                   )}
                 </div>
                 <div className="flex flex-none flex-wrap gap-2">
-                  <Button
-                    variant="tertiary"
-                    size="xs"
-                    aria-label={`Rediger ${fullName}`}
-                    onClick={() => setDialog({ kind: 'edit', member })}
-                  >
-                    Rediger
-                  </Button>
+                  {/* The new design leads with the payment tick, then Merker (decision 6). */}
+                  {!paper && (
+                    <Button
+                      variant={quiet}
+                      size={rowSize}
+                      aria-label={`Rediger ${fullName}`}
+                      onClick={() => setDialog({ kind: 'edit', member })}
+                    >
+                      Rediger
+                    </Button>
+                  )}
                   {active && paymentsKnown && !paid && (
                     <Button
                       variant="primary"
-                      size="xs"
+                      size={rowSize}
                       aria-label={`Marker ${fullName} som betalt`}
                       onClick={() => setDialog({ kind: 'paid', member })}
                     >
@@ -271,17 +284,27 @@ export default function AdminMembersSection({
                   )}
                   {active && (
                     <Button
-                      variant="tertiary"
-                      size="xs"
+                      variant={quiet}
+                      size={rowSize}
                       aria-label={`Merker for ${fullName}`}
                       onClick={() => setDialog({ kind: 'badges', member })}
                     >
                       Merker
                     </Button>
                   )}
+                  {paper && (
+                    <Button
+                      variant={quiet}
+                      size={rowSize}
+                      aria-label={`Rediger ${fullName}`}
+                      onClick={() => setDialog({ kind: 'edit', member })}
+                    >
+                      Rediger
+                    </Button>
+                  )}
                   <Button
                     variant="outline"
-                    size="xs"
+                    size={rowSize}
                     aria-label={`${active ? 'Deaktiver' : 'Aktiver'} ${fullName}`}
                     onClick={() => setDialog({ kind: 'status', member })}
                   >
