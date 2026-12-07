@@ -306,6 +306,7 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     membership_applications: [],
     contact_messages: contactMessages,
     contact_message_notes: [],
+    member_badges: [],
   };
 
   // Registered first on purpose: Playwright hands a request to the most recently added matching

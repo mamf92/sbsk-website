@@ -8,6 +8,7 @@ import { getPendingApplications } from '../supabase/queryHelpers/membershipAppli
 import { getSeasonStatus } from '../supabase/queryHelpers/getSeasonStatus';
 import { getEventSignupsForAdmin } from '../supabase/queryHelpers/getEventSignupsForAdmin';
 import { getMyActivity } from '../supabase/queryHelpers/getMyActivity';
+import { summariseMembers } from '../utils/membership';
 import {
   getContactMessages,
   getContactNotes,
@@ -26,6 +27,11 @@ import {
 
 /** The shared top: the admin's own profile, register row and activity. */
 export async function adminPortalLoader({ request }: LoaderFunctionArgs) {
+  const { profile, me, activity, newMessages } = await portalTop(request);
+  return { profile, me, activity, newMessages };
+}
+
+async function portalTop(request: Request) {
   const user = await requireAdminSession(
     new URL(request.url).pathname.replace(/^.*?(\/styreportal)/, '$1'),
   );
@@ -35,7 +41,26 @@ export async function adminPortalLoader({ request }: LoaderFunctionArgs) {
     getMyActivity(user.id, me?.id ?? null),
     optional(getNewContactCount()),
   ]);
-  return { profile, me, activity, newMessages };
+  return { profile, me, activity, newMessages, members };
+}
+
+/**
+ * The band of the board portal in the new design (docs/plans/redesign-board-portal.md,
+ * decision 1): what is waiting on the board. The same gate and reads as `adminPortalLoader`,
+ * plus payment status and open applications for the numbers row. Both degrade to «–».
+ */
+export async function boardBandLoader({ request }: LoaderFunctionArgs) {
+  const { members, ...top } = await portalTop(request);
+  const [seasonStatus, applications] = await Promise.all([
+    optional(getSeasonStatus()),
+    memberPortalEnabled ? optional(getPendingApplications()) : Promise.resolve([]),
+  ]);
+  return {
+    ...top,
+    counts: summariseMembers(members, seasonStatus ?? {}),
+    paymentsKnown: seasonStatus !== null,
+    applications: applications === null ? null : applications.length,
+  };
 }
 
 /**

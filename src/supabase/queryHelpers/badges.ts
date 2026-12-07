@@ -38,6 +38,16 @@ export async function getMemberBadges(memberId: string): Promise<MemberBadge[]> 
   return (data ?? []) as MemberBadge[];
 }
 
+/** The members who hold one badge, for the board's «Gi et merke» (RLS: `admin_session()`). */
+export async function getBadgeHolders(slug: string): Promise<string[]> {
+  const { data, error } = await supabase
+    .from('member_badges')
+    .select('member_id')
+    .eq('badge_slug', slug);
+  if (error) throw error;
+  return (data ?? []).map((row) => row.member_id as string);
+}
+
 /**
  * Give and take back manual badges in one transaction (`set_manual_badges`). RLS allows
  * manual badges only, at aal2; `awarded_by` defaults to the caller. Giving one the member

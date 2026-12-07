@@ -32,6 +32,7 @@ import {
   adminMessagesLoader,
   adminOverviewLoader,
   adminPortalLoader,
+  boardBandLoader,
 } from './loaders/admin-portal-loaders';
 import { memberPortalLoader } from './loaders/member-portal-loader';
 import { memberOverviewLoader } from './loaders/member-overview-loader';
@@ -84,6 +85,11 @@ const MemberSettingsRedesign = React.lazy(() => import('./pages/MemberSettingsRe
 const LoginRedesign = React.lazy(() => import('./pages/LoginRedesign'));
 const RegisterRedesign = React.lazy(() => import('./pages/RegisterRedesign'));
 const BoardPortal = React.lazy(() => import('./pages/BoardPortal'));
+const BoardPortalRedesign = React.lazy(() => import('./pages/BoardPortalRedesign'));
+const AdminOverviewRedesign = React.lazy(() => import('./pages/AdminOverviewRedesign'));
+const AdminMembersRedesign = React.lazy(() => import('./pages/AdminMembersRedesign'));
+const AdminCheckInListRedesign = React.lazy(() => import('./pages/AdminCheckInListRedesign'));
+const AdminCheckInRedesign = React.lazy(() => import('./pages/AdminCheckInRedesign'));
 const AdminOverview = React.lazy(() => import('./pages/AdminOverview'));
 const AdminMembers = React.lazy(() => import('./pages/AdminMembers'));
 const AdminMessages = React.lazy(() => import('./pages/AdminMessages'));
@@ -260,13 +266,23 @@ const router = createBrowserRouter(
                           { path: 'innstillinger', element: <MemberSettings /> },
                         ],
                       },
+                  // The board portal in the new design (docs/plans/redesign-board-portal.md):
+                  // same URLs, loaders and gate; the band reads what is waiting on the board.
                   {
                     path: 'styreportal',
-                    element: <BoardPortal />,
-                    loader: adminPortalLoader,
+                    element: redesignEnabled ? <BoardPortalRedesign /> : <BoardPortal />,
+                    loader: redesignEnabled ? boardBandLoader : adminPortalLoader,
                     children: [
-                      { index: true, element: <AdminOverview />, loader: adminOverviewLoader },
-                      { path: 'medlemmer', element: <AdminMembers />, loader: adminMembersLoader },
+                      {
+                        index: true,
+                        element: redesignEnabled ? <AdminOverviewRedesign /> : <AdminOverview />,
+                        loader: adminOverviewLoader,
+                      },
+                      {
+                        path: 'medlemmer',
+                        element: redesignEnabled ? <AdminMembersRedesign /> : <AdminMembers />,
+                        loader: adminMembersLoader,
+                      },
                       {
                         // One route for the list and an open message, so opening a message
                         // keeps the list mounted. Only an action (revalidate) reloads it.
@@ -282,12 +298,16 @@ const router = createBrowserRouter(
                       },
                       {
                         path: 'innsjekk',
-                        element: <AdminCheckInList />,
+                        element: redesignEnabled ? (
+                          <AdminCheckInListRedesign />
+                        ) : (
+                          <AdminCheckInList />
+                        ),
                         loader: adminCheckInListLoader,
                       },
                       {
                         path: 'innsjekk/:eventId',
-                        element: <AdminCheckIn />,
+                        element: redesignEnabled ? <AdminCheckInRedesign /> : <AdminCheckIn />,
                         loader: adminCheckInEventLoader,
                       },
                     ],

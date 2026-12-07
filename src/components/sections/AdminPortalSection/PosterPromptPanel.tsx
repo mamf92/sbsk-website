@@ -15,7 +15,7 @@ type Status = 'idle' | 'copied' | 'empty' | 'failed';
  * Event details in, the club's whole finished-poster prompt out, on the clipboard. The board
  * pastes it into their own AI tool, so this never calls a paid API and holds no key.
  */
-export default function PosterPromptPanel() {
+export default function PosterPromptPanel({ bare = false }: { bare?: boolean } = {}) {
   const id = React.useId();
   const [title, setTitle] = React.useState('');
   const [date, setDate] = React.useState('');
@@ -67,8 +67,8 @@ export default function PosterPromptPanel() {
     );
   }
 
-  return (
-    <Panel title="Plakat-prompt">
+  const body = (
+    <>
       <p>
         Fyll inn det som skal stå på plakaten. Vi legger på klubbens bildestil, så limer du inn i
         ditt eget AI-verktøy og får en ferdig plakat med tekst.
@@ -121,6 +121,12 @@ export default function PosterPromptPanel() {
         )}
         {status === 'failed' && <Alert id={`${id}-status`}>Kunne ikke kopiere. Prøv igjen.</Alert>}
       </form>
-    </Panel>
+    </>
+  );
+  // `bare`: inside the new design's «Lag plakat» dialog, which carries its own title.
+  return bare ? (
+    <div className="font-body flex flex-col gap-3 text-white">{body}</div>
+  ) : (
+    <Panel title="Plakat-prompt">{body}</Panel>
   );
 }

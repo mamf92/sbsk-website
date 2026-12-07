@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Buttons';
 import EmptyState from '../../ui/EmptyState';
+import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { StatTile } from '../../ui/StatTile';
 import { Tag } from '../../ui/Tag';
@@ -29,6 +30,8 @@ type AdminCheckInSectionProps = {
   signups: AdminSignup[];
   /** For tests; the real lookup otherwise. */
   lookup?: (token: string) => Promise<CardLookup | null>;
+  /** `paper`: the new design's door mode (docs/plans/redesign-board-portal.md, decision 7). */
+  look?: 'panel' | 'paper';
 };
 
 const MAX_GUESTS = 10000;
@@ -46,6 +49,7 @@ export default function AdminCheckInSection({
   guests: initialGuests,
   signups,
   lookup = lookupCard,
+  look = 'panel',
 }: AdminCheckInSectionProps) {
   const target: CheckInEvent = useMemo(
     () => ({ id: event._id, date: osloDate(event), category: event.category }),
@@ -205,31 +209,67 @@ export default function AdminCheckInSection({
         </p>
       </div>
 
-      <div className="sm:max-w-aside grid grid-cols-2 gap-2">
-        <StatTile tone="light" value={checkedIn.size} label="Sjekket inn" aria-live="polite" />
-        <div className="flex flex-col gap-2">
-          <StatTile tone="light" value={guests} label="Gjester" aria-live="polite" />
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="tertiary"
-              size="md"
-              aria-label="Én gjest færre"
-              disabled={guests === 0}
-              onClick={() => changeGuests(-1)}
-            >
-              −
-            </Button>
-            <Button
-              variant="tertiary"
-              size="md"
-              aria-label="Én gjest til"
-              onClick={() => changeGuests(1)}
-            >
-              +
-            </Button>
+      {look === 'paper' ? (
+        // One hairline row instead of two tall tiles, so the scanner and search stay above the
+        // fold on a phone.
+        <div className="grid grid-cols-2 border-y border-black/20 dark:border-white/25">
+          <div className="flex flex-col-reverse gap-0.5 py-3">
+            <span className="font-body text-xs tracking-wide uppercase">Sjekket inn</span>
+            <span className="font-heading text-h2 leading-none font-extrabold" aria-live="polite">
+              {checkedIn.size}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-l border-black/20 py-3 pl-4 dark:border-white/25">
+            <div className="flex flex-col-reverse gap-0.5">
+              <span className="font-body text-xs tracking-wide uppercase">Gjester</span>
+              <span className="font-heading text-h2 leading-none font-extrabold" aria-live="polite">
+                {guests}
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <IconButton
+                icon="minus"
+                label="Én gjest færre"
+                className="border-2 border-current"
+                disabled={guests === 0}
+                onClick={() => changeGuests(-1)}
+              />
+              <IconButton
+                icon="add"
+                label="Én gjest til"
+                className="border-2 border-current"
+                onClick={() => changeGuests(1)}
+              />
+            </div>
           </div>
         </div>
-      </div>
+      ) : (
+        <div className="sm:max-w-aside grid grid-cols-2 gap-2">
+          <StatTile tone="light" value={checkedIn.size} label="Sjekket inn" aria-live="polite" />
+          <div className="flex flex-col gap-2">
+            <StatTile tone="light" value={guests} label="Gjester" aria-live="polite" />
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="tertiary"
+                size="md"
+                aria-label="Én gjest færre"
+                disabled={guests === 0}
+                onClick={() => changeGuests(-1)}
+              >
+                −
+              </Button>
+              <Button
+                variant="tertiary"
+                size="md"
+                aria-label="Én gjest til"
+                onClick={() => changeGuests(1)}
+              >
+                +
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="flex flex-col gap-2">
         <CardScanner onCode={(token) => void checkInByCard(token)} />
