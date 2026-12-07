@@ -261,19 +261,21 @@ export default function AdminMembersSection({
                   )}
                 </div>
                 <div className="flex flex-none flex-wrap gap-2">
-                  <Button
-                    variant={quiet}
-                    size={rowSize}
-                    aria-label={`Rediger ${fullName}`}
-                    onClick={() => setDialog({ kind: 'edit', member })}
-                  >
-                    Rediger
-                  </Button>
+                  {/* The new design leads with the payment tick, then Merker (decision 6). */}
+                  {!paper && (
+                    <Button
+                      variant={quiet}
+                      size={rowSize}
+                      aria-label={`Rediger ${fullName}`}
+                      onClick={() => setDialog({ kind: 'edit', member })}
+                    >
+                      Rediger
+                    </Button>
+                  )}
                   {active && paymentsKnown && !paid && (
                     <Button
                       variant="primary"
                       size={rowSize}
-                      className={paper ? 'order-first' : undefined}
                       aria-label={`Marker ${fullName} som betalt`}
                       onClick={() => setDialog({ kind: 'paid', member })}
                     >
@@ -288,6 +290,16 @@ export default function AdminMembersSection({
                       onClick={() => setDialog({ kind: 'badges', member })}
                     >
                       Merker
+                    </Button>
+                  )}
+                  {paper && (
+                    <Button
+                      variant={quiet}
+                      size={rowSize}
+                      aria-label={`Rediger ${fullName}`}
+                      onClick={() => setDialog({ kind: 'edit', member })}
+                    >
+                      Rediger
                     </Button>
                   )}
                   <Button

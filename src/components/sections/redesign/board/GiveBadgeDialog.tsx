@@ -108,6 +108,7 @@ export function GiveBadgeDialog({
               aria-label="Søk etter medlem"
               placeholder="Søk etter navn"
               value={query}
+              disabled={saving}
               onChange={(e) => setQuery(e.target.value)}
             />
             <fieldset className="flex max-h-[40vh] flex-col overflow-y-auto border-y border-white/25">
@@ -122,7 +123,8 @@ export function GiveBadgeDialog({
                   >
                     <Checkbox
                       checked={has || chosen.has(member.id)}
-                      disabled={has}
+                      // Locked while saving: the save sends the ticks it started with.
+                      disabled={has || saving}
                       onChange={(e) => toggle(member.id, e.target.checked)}
                     />
                     <span className="capitalize">{fullName(member)}</span>

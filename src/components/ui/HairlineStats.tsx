@@ -58,6 +58,7 @@ export function HairlineStats({
               {stat.to ? (
                 <Link
                   to={stat.to}
+                  aria-label={`${stat.label}: ${stat.value ?? '–'}`}
                   className="focus-visible:outline-focus-ring w-fit underline-offset-4 hover:underline focus-visible:outline-2"
                 >
                   {number}

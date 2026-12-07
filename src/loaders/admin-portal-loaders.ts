@@ -27,11 +27,6 @@ import {
 
 /** The shared top: the admin's own profile, register row and activity. */
 export async function adminPortalLoader({ request }: LoaderFunctionArgs) {
-  const { profile, me, activity, newMessages } = await portalTop(request);
-  return { profile, me, activity, newMessages };
-}
-
-async function portalTop(request: Request) {
   const user = await requireAdminSession(
     new URL(request.url).pathname.replace(/^.*?(\/styreportal)/, '$1'),
   );
@@ -41,25 +36,37 @@ async function portalTop(request: Request) {
     getMyActivity(user.id, me?.id ?? null),
     optional(getNewContactCount()),
   ]);
-  return { profile, me, activity, newMessages, members };
+  return { profile, me, activity, newMessages };
 }
 
 /**
  * The band of the board portal in the new design (docs/plans/redesign-board-portal.md,
- * decision 1): what is waiting on the board. The same gate and reads as `adminPortalLoader`,
- * plus payment status and open applications for the numbers row. Both degrade to «–».
+ * decision 1): what is waiting on the board, behind the same gate as `adminPortalLoader`. The
+ * admin's own numbers are on Min side, so they are not read here. Optional reads degrade to «–».
  */
 export async function boardBandLoader({ request }: LoaderFunctionArgs) {
-  const { members, ...top } = await portalTop(request);
-  const [seasonStatus, applications] = await Promise.all([
+  const user = await requireAdminSession(
+    new URL(request.url).pathname.replace(/^.*?(\/styreportal)/, '$1'),
+  );
+  // All in parallel. Retention runs before the applications are read, so the band never counts
+  // one that the Medlemmer tab has already purged (see `adminMembersLoader`).
+  const [profile, members, newMessages, seasonStatus, applications] = await Promise.all([
+    getProfile(user.id),
+    getMembers(),
+    optional(getNewContactCount()),
     optional(getSeasonStatus()),
-    memberPortalEnabled ? optional(getPendingApplications()) : Promise.resolve([]),
+    memberPortalEnabled
+      ? optional(runRetention()).then(() => optional(getPendingApplications()))
+      : Promise.resolve(undefined),
   ]);
   return {
-    ...top,
+    profile,
+    newMessages,
     counts: summariseMembers(members, seasonStatus ?? {}),
     paymentsKnown: seasonStatus !== null,
-    applications: applications === null ? null : applications.length,
+    /** Undefined in a build without member sign-up, where nobody can apply. */
+    applications:
+      applications === undefined ? undefined : applications === null ? null : applications.length,
   };
 }
 

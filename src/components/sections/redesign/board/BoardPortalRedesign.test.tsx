@@ -31,11 +31,11 @@ describe('BoardBand', () => {
     );
     expect(screen.getByRole('heading', { level: 1, name: 'Hei, Ingrid!' })).toBeInTheDocument();
     const stats = screen.getByLabelText('Dette venter på styret');
-    expect(within(stats).getByRole('link', { name: '10' })).toHaveAttribute(
+    expect(within(stats).getByRole('link', { name: /^Ikke betalt \d{4}: 10$/ })).toHaveAttribute(
       'href',
       '/styreportal/medlemmer?betalt=nei',
     );
-    expect(within(stats).getByRole('link', { name: '2' })).toHaveAttribute(
+    expect(within(stats).getByRole('link', { name: 'Nye meldinger: 2' })).toHaveAttribute(
       'href',
       '/styreportal/meldinger',
     );
@@ -62,17 +62,11 @@ describe('BoardBand', () => {
 
     rerender(
       <MemoryRouter>
-        <BoardBand
-          profile={profile}
-          counts={counts}
-          paymentsKnown
-          newMessages={0}
-          applications={0}
-          compact
-        />
+        <BoardBand profile={profile} counts={counts} paymentsKnown newMessages={0} compact />
       </MemoryRouter>,
     );
     expect(screen.queryByLabelText('Dette venter på styret')).not.toBeInTheDocument();
+    expect(screen.queryByText('Søknader')).not.toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Innholdsredigering' })).not.toBeInTheDocument();
   });
 });

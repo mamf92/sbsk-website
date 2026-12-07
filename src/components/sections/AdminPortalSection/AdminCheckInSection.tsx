@@ -230,14 +230,14 @@ export default function AdminCheckInSection({
               <IconButton
                 icon="minus"
                 label="Én gjest færre"
-                className="border-2 border-current"
+                variant="outline"
                 disabled={guests === 0}
                 onClick={() => changeGuests(-1)}
               />
               <IconButton
                 icon="add"
                 label="Én gjest til"
-                className="border-2 border-current"
+                variant="outline"
                 onClick={() => changeGuests(1)}
               />
             </div>

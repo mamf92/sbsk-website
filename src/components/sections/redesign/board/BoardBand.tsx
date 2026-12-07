@@ -14,8 +14,8 @@ export interface BoardBandProps {
   paymentsKnown: boolean;
   /** Null when the read failed. */
   newMessages: number | null;
-  /** Null when the read failed. */
-  applications: number | null;
+  /** Null when the read failed; undefined in a build without member sign-up (no stat then). */
+  applications?: number | null;
   /** Door mode: one slim line, so the scanner and search sit above the fold on a phone. */
   compact?: boolean;
 }
@@ -43,13 +43,17 @@ export function BoardBand({
       to: '/styreportal/meldinger',
       attention: true,
     },
-    {
-      key: 'applications',
-      label: 'Søknader',
-      value: applications,
-      to: '/styreportal/medlemmer',
-      attention: true,
-    },
+    ...(applications !== undefined
+      ? [
+          {
+            key: 'applications',
+            label: 'Søknader',
+            value: applications,
+            to: '/styreportal/medlemmer',
+            attention: true,
+          },
+        ]
+      : []),
     ...(paymentsKnown
       ? [
           {

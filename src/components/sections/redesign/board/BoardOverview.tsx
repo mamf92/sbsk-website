@@ -2,12 +2,12 @@ import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '../../../ui/Alert';
 import { AvatarStack } from '../../../ui/AvatarStack';
-import { BadgeMedal } from '../../../ui/BadgeMedal';
 import { Button } from '../../../ui/Buttons';
 import { buttonClasses } from '../../../ui/buttonClasses';
 import { DateStamp } from '../../../ui/DateStamp';
 import { Dialog } from '../../../ui/Dialog';
 import { linkClassesInherit } from '../../../ui/Link';
+import { MedalButton } from '../../../ui/MedalButton';
 import { SectionHeading } from '../../../ui/SectionHeading';
 import { TextLink } from '../../../ui/TextLink';
 import PosterPromptPanel from '../../AdminPortalSection/PosterPromptPanel';
@@ -229,14 +229,11 @@ function GiveBadgeCard({ members }: { members: Member[] }) {
       <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
         {MANUAL_BADGE_SLUGS.map((badge) => (
           <li key={badge}>
-            <button
-              type="button"
+            <MedalButton
+              art={badgeArt(badge)}
+              name={BADGES[badge].name.nb}
               onClick={() => setSlug(badge)}
-              className="font-body focus-visible:outline-focus-ring flex w-full flex-col items-center gap-1.5 text-center text-xs font-bold hover:underline focus-visible:outline-2 focus-visible:outline-offset-2"
-            >
-              <BadgeMedal art={badgeArt(badge)} name={BADGES[badge].name.nb} earned size="sm" />
-              <span>{BADGES[badge].name.nb}</span>
-            </button>
+            />
           </li>
         ))}
       </ul>

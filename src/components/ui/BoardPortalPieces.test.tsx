@@ -17,7 +17,7 @@ describe('HairlineStats', () => {
         />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: '2' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Nye meldinger: 2' })).toHaveAttribute(
       'href',
       '/styreportal/meldinger',
     );

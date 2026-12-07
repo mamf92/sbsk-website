@@ -10,9 +10,10 @@
  */
 const base =
   'inline-flex flex-none cursor-pointer items-center justify-center ' +
-  'rounded-none border-0 lift ' +
+  'rounded-none lift ' +
   'focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 ' +
-  'focus-visible:outline-focus-ring';
+  'focus-visible:outline-focus-ring ' +
+  'disabled:cursor-not-allowed disabled:opacity-40';
 
 // Same numbers as `Button`'s heights (`--spacing-control-*`), so the two line up in a row.
 const sizes = {
@@ -24,10 +25,13 @@ export type IconButtonSize = keyof typeof sizes;
 
 const variants = {
   // No fill: draws in the surface's own text colour, and the shadow is what shows the box.
-  ghost: 'bg-transparent text-current',
+  ghost: 'border-0 bg-transparent text-current',
+  // A hairline box in the surface's ink, for controls that must read as buttons without a
+  // pointer to hover them (the door's guest stepper on a phone).
+  outline: 'bg-transparent text-current border-2 border-current',
   // The header's filled square, the same fills as `Button`'s `toggle` (see buttonClasses.ts).
   toggle:
-    'bg-darkestblue text-white not-disabled:hover:bg-darkblue ' +
+    'border-0 bg-darkestblue text-white not-disabled:hover:bg-darkblue ' +
     'dark:bg-orange dark:text-darkblue dark:not-disabled:hover:bg-darkorange',
 } as const;
 
