@@ -9,7 +9,7 @@ function setup() {
   render(
     <ActionMenu
       label="Mer"
-      name="Flere valg for Kari"
+      context="for Kari"
       items={[
         { key: 'edit', label: 'Rediger', onSelect: edit },
         { key: 'remove', label: 'Deaktiver', onSelect: remove, danger: true },
@@ -22,7 +22,7 @@ function setup() {
 describe('ActionMenu', () => {
   it('is closed until the trigger is pressed, then runs the chosen action and closes', async () => {
     const { edit, user } = setup();
-    const trigger = screen.getByRole('button', { name: 'Flere valg for Kari' });
+    const trigger = screen.getByRole('button', { name: 'Mer for Kari' });
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
 
@@ -31,17 +31,26 @@ describe('ActionMenu', () => {
     await user.click(screen.getByRole('menuitem', { name: 'Rediger' }));
     expect(edit).toHaveBeenCalledOnce();
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
   });
 
   it('puts a taking-away action after a separator', async () => {
     const { user } = setup();
-    await user.click(screen.getByRole('button', { name: 'Flere valg for Kari' }));
+    await user.click(screen.getByRole('button', { name: 'Mer for Kari' }));
     expect(screen.getByRole('separator')).toBeInTheDocument();
+  });
+
+  it('lands on the first row when opened from the keyboard', async () => {
+    const { user } = setup();
+    screen.getByRole('button', { name: 'Mer for Kari' }).focus();
+    await user.keyboard('{Enter}');
+    await new Promise((r) => requestAnimationFrame(r));
+    expect(screen.getByRole('menuitem', { name: 'Rediger' })).toHaveFocus();
   });
 
   it('walks the rows with the arrow keys and returns to the trigger on Escape', async () => {
     const { user } = setup();
-    const trigger = screen.getByRole('button', { name: 'Flere valg for Kari' });
+    const trigger = screen.getByRole('button', { name: 'Mer for Kari' });
     await user.click(trigger);
     const [first, second] = screen.getAllByRole('menuitem');
     first.focus();

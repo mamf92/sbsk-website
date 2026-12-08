@@ -144,13 +144,13 @@ describe('AdminMembersSection', () => {
         within(bjorn)
           .getAllByRole('button')
           .map((b) => b.getAttribute('aria-label')),
-      ).toEqual(['Marker Bjørn Aas som betalt', 'Flere valg for Bjørn Aas']);
+      ).toEqual(['Marker betalt for Bjørn Aas', 'Mer for Bjørn Aas']);
       const anna = screen.getByRole('listitem', { name: 'Anna Berg' });
       expect(within(anna).getByText(`Betalt ${currentSeason()}`)).toBeInTheDocument();
       expect(within(anna).getAllByRole('button')).toHaveLength(1);
 
-      await user.click(within(bjorn).getByRole('button', { name: 'Flere valg for Bjørn Aas' }));
-      const menu = screen.getByRole('menu', { name: 'Flere valg for Bjørn Aas' });
+      await user.click(within(bjorn).getByRole('button', { name: 'Mer for Bjørn Aas' }));
+      const menu = screen.getByRole('menu', { name: 'Mer for Bjørn Aas' });
       expect(
         within(menu)
           .getAllByRole('menuitem')
@@ -163,7 +163,7 @@ describe('AdminMembersSection', () => {
     it('offers «Aktiver» and no badges for a deactivated member', async () => {
       const user = userEvent.setup();
       renderAt('/styreportal/medlemmer?status=deaktivert', 'paper');
-      await user.click(screen.getByRole('button', { name: 'Flere valg for Dina Lie' }));
+      await user.click(screen.getByRole('button', { name: 'Mer for Dina Lie' }));
       const menu = screen.getByRole('menu');
       expect(
         within(menu)

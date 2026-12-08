@@ -36,7 +36,7 @@ export function HairlineStats({
     <dl
       aria-label={label}
       className={`max-w-content mx-auto mt-8 grid border-t border-white/25 px-4 ${
-        wide ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+        wide ? 'grid-cols-2 sm:grid-cols-4' : stats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
       }`}
     >
       {stats.map((stat, i) => {

@@ -15,7 +15,9 @@ const tones = {
   success: 'bg-success text-white',
   // A hairline in the surface's own ink: a fact on a dense list row that should not shout
   // (the board's member list: «Styret», «Ingen konto»).
-  quiet: 'border border-current/40 bg-transparent py-0 tracking-normal normal-case font-semibold',
+  // `!` because Tailwind orders same-property utilities itself; the base's would win otherwise.
+  quiet:
+    'border border-current/40 bg-transparent py-0! tracking-normal! normal-case! font-semibold!',
 } as const;
 
 /** A short label on an event or a programme item: its format, an edition, a state. */

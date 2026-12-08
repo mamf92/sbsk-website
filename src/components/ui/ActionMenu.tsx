@@ -13,8 +13,11 @@ export type ActionMenuItem = {
 type ActionMenuProps = {
   /** The trigger's visible text, e.g. «Mer». */
   label: string;
-  /** The trigger's and the menu's accessible name, e.g. «Flere valg for Kari Berg». */
-  name: string;
+  /**
+   * Which row the menu acts on, e.g. «for Kari Berg». The accessible name is the visible label
+   * plus this («Mer for Kari Berg»), so a voice command that says «Mer» still matches.
+   */
+  context: string;
   items: readonly ActionMenuItem[];
   /** The row's button size, so the trigger lines up with the buttons beside it. */
   size?: ButtonSize;
@@ -36,12 +39,19 @@ const item =
  * (the board's member list). A `role="menu"` like `ProfileMenu`: arrow keys, Home and End walk
  * the rows, Escape returns to the trigger, Tab or an outside press closes it.
  */
-export function ActionMenu({ label, name, items, size = 'sm', className = '' }: ActionMenuProps) {
+export function ActionMenu({
+  label,
+  context,
+  items,
+  size = 'sm',
+  className = '',
+}: ActionMenuProps) {
   const [open, setOpen] = React.useState(false);
   const containerRef = React.useRef<HTMLDivElement>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
   const panelRef = React.useRef<HTMLDivElement>(null);
   const menuId = React.useId();
+  const name = `${label} ${context}`;
 
   const rows = () =>
     Array.from(panelRef.current?.querySelectorAll<HTMLElement>('[role="menuitem"]') ?? []);
@@ -113,7 +123,12 @@ export function ActionMenu({ label, name, items, size = 'sm', className = '' }: 
         aria-haspopup="menu"
         aria-expanded={open}
         aria-controls={open ? menuId : undefined}
-        onClick={() => setOpen(!open)}
+        onClick={(event) => {
+          const next = !open;
+          setOpen(next);
+          // A keyboard press (Enter, Space) lands on the first row, like ProfileMenu.
+          if (next && event.detail === 0) requestAnimationFrame(() => focusRow(0));
+        }}
         onKeyDown={handleTriggerKeyDown}
       >
         {label}
@@ -140,7 +155,9 @@ export function ActionMenu({ label, name, items, size = 'sm', className = '' }: 
                 role="menuitem"
                 className={`${item} ${entry.danger ? 'text-error dark:text-orange' : ''}`}
                 onClick={() => {
-                  close();
+                  // Focus goes back to the trigger first, so a dialog the action opens records
+                  // the trigger as its opener and returns focus there when it closes.
+                  close(true);
                   entry.onSelect();
                 }}
               >

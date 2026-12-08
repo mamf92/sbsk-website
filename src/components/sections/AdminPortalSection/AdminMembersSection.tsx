@@ -431,13 +431,13 @@ function PaperRow({ member, season, paymentsKnown, paid, open }: RowProps) {
           <Button
             variant="outline"
             size="sm"
-            aria-label={`Marker ${fullName} som betalt`}
+            aria-label={`Marker betalt for ${fullName}`}
             onClick={() => open('paid')}
           >
             Marker betalt
           </Button>
         )}
-        <ActionMenu label="Mer" name={`Flere valg for ${fullName}`} items={menu} />
+        <ActionMenu label="Mer" context={`for ${fullName}`} items={menu} />
       </div>
     </li>
   );

@@ -45,7 +45,7 @@ test('the member list has one button size per row', async ({ page }) => {
   expect(heights.length).toBeLessThanOrEqual(2);
 
   // The quiet actions live behind «Mer», reachable by keyboard.
-  const more = list.getByRole('button', { name: /^Flere valg for/ }).first();
+  const more = list.getByRole('button', { name: /^Mer for/ }).first();
   await more.focus();
   await page.keyboard.press('ArrowDown');
   await expect(page.getByRole('menuitem', { name: 'Rediger' })).toBeFocused();
