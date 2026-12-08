@@ -30,12 +30,12 @@ const members = [
 ];
 const seasonStatus = { anna: { paid: true, paidAt: '2026-02-01T12:00:00Z' } };
 
-function renderAt(url = '/styreportal/medlemmer') {
+function renderAt(url = '/styreportal/medlemmer', look: 'panel' | 'paper' = 'panel') {
   const router = createMemoryRouter(
     [
       {
         path: '/styreportal/medlemmer',
-        element: <AdminMembersSection members={members} seasonStatus={seasonStatus} />,
+        element: <AdminMembersSection members={members} seasonStatus={seasonStatus} look={look} />,
       },
     ],
     { initialEntries: [url] },
@@ -131,5 +131,45 @@ describe('AdminMembersSection', () => {
     expect(await within(dialog).findByRole('alert')).toHaveTextContent(
       'Klubben må ha minst én aktiv administrator',
     );
+  });
+
+  describe('in the new design', () => {
+    it('shows one button beside «Mer», and payment as quiet text', async () => {
+      const user = userEvent.setup();
+      renderAt('/styreportal/medlemmer?status=alle', 'paper');
+
+      const bjorn = screen.getByRole('listitem', { name: 'Bjørn Aas' });
+      expect(within(bjorn).getByText('Ikke betalt')).toBeInTheDocument();
+      expect(
+        within(bjorn)
+          .getAllByRole('button')
+          .map((b) => b.getAttribute('aria-label')),
+      ).toEqual(['Marker Bjørn Aas som betalt', 'Flere valg for Bjørn Aas']);
+      const anna = screen.getByRole('listitem', { name: 'Anna Berg' });
+      expect(within(anna).getByText(`Betalt ${currentSeason()}`)).toBeInTheDocument();
+      expect(within(anna).getAllByRole('button')).toHaveLength(1);
+
+      await user.click(within(bjorn).getByRole('button', { name: 'Flere valg for Bjørn Aas' }));
+      const menu = screen.getByRole('menu', { name: 'Flere valg for Bjørn Aas' });
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((i) => i.textContent),
+      ).toEqual(['Rediger', 'Merker', 'Deaktiver']);
+      await user.click(within(menu).getByRole('menuitem', { name: 'Deaktiver' }));
+      expect(screen.getByRole('dialog', { name: 'Deaktiver Bjørn Aas?' })).toBeInTheDocument();
+    });
+
+    it('offers «Aktiver» and no badges for a deactivated member', async () => {
+      const user = userEvent.setup();
+      renderAt('/styreportal/medlemmer?status=deaktivert', 'paper');
+      await user.click(screen.getByRole('button', { name: 'Flere valg for Dina Lie' }));
+      const menu = screen.getByRole('menu');
+      expect(
+        within(menu)
+          .getAllByRole('menuitem')
+          .map((i) => i.textContent),
+      ).toEqual(['Rediger', 'Aktiver']);
+    });
   });
 });

@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom';
-import { Avatar } from '../../../ui/Avatar';
 import { buttonClasses } from '../../../ui/buttonClasses';
 import { Eyebrow } from '../../../ui/Eyebrow';
 import { HairlineStats, type HairlineStat } from '../../../ui/HairlineStats';
@@ -80,20 +79,17 @@ export function BoardBand({
     >
       <div
         className={`max-w-content mx-auto flex flex-col gap-6 px-4 sm:flex-row sm:items-end sm:justify-between ${
-          compact ? 'py-5' : 'pt-8 lg:pt-10'
+          compact ? 'py-5' : 'pt-6 lg:pt-8'
         }`}
       >
-        <div className="flex min-w-0 items-center gap-4 sm:gap-6">
-          {!compact && <Avatar name={fullName} src={profile.photo_url ?? undefined} size="xl" />}
-          <div className="flex min-w-0 flex-col items-start gap-2">
-            <Eyebrow>Styreportal</Eyebrow>
-            <h1
-              id="portal-band-heading"
-              className={`font-heading font-extrabold break-words ${compact ? 'text-h2' : 'text-display'}`}
-            >
-              Hei, {profile.name || fullName}!
-            </h1>
-          </div>
+        <div className="flex min-w-0 flex-col items-start gap-2">
+          <Eyebrow>Styreportal</Eyebrow>
+          <h1
+            id="portal-band-heading"
+            className={`font-heading font-extrabold break-words ${compact ? 'text-h2' : 'text-h1'}`}
+          >
+            Hei, {profile.name || fullName}!
+          </h1>
         </div>
         {!compact && (
           <div className="flex flex-wrap gap-2">
@@ -106,7 +102,7 @@ export function BoardBand({
           </div>
         )}
       </div>
-      {compact ? null : <HairlineStats label="Dette venter på styret" stats={stats} />}
+      {compact ? null : <HairlineStats label="Dette venter på styret" stats={stats} focus />}
     </section>
   );
 }

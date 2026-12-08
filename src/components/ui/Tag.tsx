@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 type TagProps = React.HTMLAttributes<HTMLSpanElement> & {
-  tone?: 'blue' | 'orange' | 'success';
+  tone?: 'blue' | 'orange' | 'success' | 'quiet';
 };
 
 // Same API as the redesign proof of concept's `Tag`, styled in the current look: a flat,
@@ -13,6 +13,9 @@ const tones = {
   blue: 'bg-darkblue text-white',
   orange: 'bg-orange text-darkestblue',
   success: 'bg-success text-white',
+  // A hairline in the surface's own ink: a fact on a dense list row that should not shout
+  // (the board's member list: «Styret», «Ingen konto»).
+  quiet: 'border border-current/40 bg-transparent py-0 tracking-normal normal-case font-semibold',
 } as const;
 
 /** A short label on an event or a programme item: its format, an edition, a state. */
