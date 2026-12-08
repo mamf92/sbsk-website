@@ -36,7 +36,10 @@ export default function Header() {
   const navigate = useNavigate();
   const { goHome, handleHomeLinkClick } = useGoHome();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { logout, isAuthenticated, isAdmin, user } = useAuth();
+  const { logout, isAuthenticated, isAdmin, user, pendingSignInPath } = useAuth();
+  // Password right, authenticator code still owed: a way to finish or leave, and nothing that
+  // says who the person is or what they can reach.
+  const pendingSignIn = portalRoutesEnabled && !isAuthenticated && !!pendingSignInPath;
   // Front page v1 has no «Logg inn»: the members' way in is not advertised there yet.
   const frontPageV1 = useFrontPageV1();
   const showLogin = portalRoutesEnabled && !frontPageV1;
@@ -154,6 +157,25 @@ export default function Header() {
                 navigate('/');
               }}
             />
+          ) : pendingSignIn ? (
+            <div className="hidden gap-2 lg:flex">
+              <NavLink
+                to={pendingSignInPath}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Fullfør innlogging
+              </NavLink>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  logout();
+                  navigate('/');
+                }}
+              >
+                Logg ut
+              </Button>
+            </div>
           ) : (
             showLogin && (
               <NavLink
@@ -233,7 +255,29 @@ export default function Header() {
               </Button>
             </div>
           )}
-          {showLogin && !isAuthenticated && (
+          {pendingSignIn && (
+            <div className="flex flex-wrap gap-2 border-t border-white/12 px-6 py-[15px]">
+              <NavLink
+                to={pendingSignInPath}
+                onClick={closeMobileMenu}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Fullfør innlogging
+              </NavLink>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  logout();
+                  closeMobileMenu();
+                  navigate('/');
+                }}
+              >
+                Logg ut
+              </Button>
+            </div>
+          )}
+          {showLogin && !isAuthenticated && !pendingSignIn && (
             <div className="flex border-t border-white/12 px-6 py-[15px]">
               <NavLink
                 to="/login"

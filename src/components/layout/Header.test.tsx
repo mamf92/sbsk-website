@@ -10,6 +10,7 @@ const auth = {
   isAuthenticated: false,
   isAdmin: false,
   user: null as Profile | null,
+  pendingSignInPath: null as string | null,
 };
 
 vi.mock('../../hooks/authContext/authContext', () => ({
@@ -17,8 +18,8 @@ vi.mock('../../hooks/authContext/authContext', () => ({
     isAuthenticated: auth.isAuthenticated,
     user: auth.user,
     isAdmin: auth.isAdmin,
+    pendingSignInPath: auth.pendingSignInPath,
     token: null,
-    login: vi.fn(),
     logout: vi.fn(),
     refreshSession: vi.fn(),
   }),
@@ -212,6 +213,23 @@ describe('Header — login entry point', () => {
     const links = screen.getAllByRole('link', { name: 'Logg inn', hidden: true });
     expect(links).toHaveLength(2);
     links.forEach((link) => expect(link).toHaveAttribute('href', '/login'));
+  });
+
+  // Password right, authenticator code owed: a way to finish or leave, nothing about the person.
+  it('shows Fullfør innlogging and Logg ut, and no name or portal, while the code is owed', () => {
+    auth.isAuthenticated = false;
+    auth.pendingSignInPath = '/to-faktor';
+    auth.user = { name: 'Martin' } as Profile;
+    renderHeader();
+    const finish = screen.getAllByRole('link', { name: 'Fullfør innlogging', hidden: true });
+    expect(finish).toHaveLength(2);
+    finish.forEach((link) => expect(link).toHaveAttribute('href', '/to-faktor'));
+    expect(screen.getAllByRole('button', { name: 'Logg ut', hidden: true })).toHaveLength(2);
+    expect(screen.queryByText(/Martin/)).toBeNull();
+    expect(screen.queryByRole('link', { name: 'Logg inn', hidden: true })).toBeNull();
+    expect(screen.queryByRole('button', { name: /Styreportal|Min side/, hidden: true })).toBeNull();
+    auth.pendingSignInPath = null;
+    auth.user = null;
   });
 
   it('shows no Logg inn link when signed in', () => {

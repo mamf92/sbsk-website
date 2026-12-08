@@ -189,6 +189,17 @@ function base64url(value: object): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
+/** The `aal` claim of a `Bearer <jwt>` header; null for the publishable key or no header. */
+function tokenAal(authorization: string | undefined): string | null {
+  const payload = authorization?.replace(/^Bearer /, '').split('.')[1];
+  if (!payload) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString()).aal ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * A structurally valid JWT with a real `exp`. Nothing verifies the signature — the server that
  * would is stubbed — but supabase-js decodes the payload, so the claims have to be there.
@@ -322,8 +333,17 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     const url = new URL(request.url());
     const path = url.pathname.replace('/rest/v1/', '');
 
+    // The second-factor gate (migration 20261208233000): an account with a verified factor gets
+    // nothing from the database until its token is aal2. Read from the request's own token, as
+    // the database does, because the code step swaps the token mid-test.
+    const owesCode = hasFactor && tokenAal(request.headers()['authorization']) !== 'aal2';
+
     if (path.startsWith('rpc/')) {
       const procedure = path.slice('rpc/'.length);
+      if (owesCode && (procedure === 'member_is_admin' || procedure === 'member_is_active')) {
+        return json(route, 200, false);
+      }
+      if (owesCode && procedure === 'my_badges') return json(route, 200, []);
       if (procedure === 'member_is_admin') return json(route, 200, isAdmin);
       if (procedure === 'member_is_active') return json(route, 200, isActive);
       if (procedure === 'my_badges') return json(route, 200, badges);
@@ -347,8 +367,9 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
       });
     }
 
-    const rows = tables[path];
-    if (!rows) return json(route, 404, { message: `e2e stub has no table "${path}"` });
+    const allRows = tables[path];
+    if (!allRows) return json(route, 404, { message: `e2e stub has no table "${path}"` });
+    const rows = owesCode ? [] : allRows;
 
     try {
       const select = url.searchParams.get('select') ?? '*';

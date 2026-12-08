@@ -5,6 +5,7 @@ import { getProfile, type Profile } from '../supabase/queryHelpers/getProfile';
 import { isActiveMember } from '../supabase/queryHelpers/memberAuth';
 import { hasAcceptedCurrentTerms } from '../utils/legal';
 import { memberPortalEnabled } from '../utils/featureFlags';
+import { requireSecondFactorIfEnrolled } from './requireAdminSession';
 
 /**
  * The gate every member loader starts with (docs/plans/phase-3-members.md, "requireMember").
@@ -12,6 +13,7 @@ import { memberPortalEnabled } from '../utils/featureFlags';
  * decides where to send someone:
  *
  * - signed out → `/login?reason=not_authenticated&neste=<next>`
+ * - has an authenticator but has not entered its code → `/to-faktor?neste=<next>`
  * - signed in, but not an active member (disabled by the board) → signed out, then
  *   `/login?reason=disabled`
  * - has not accepted the current privacy policy and terms → `/lag-medlemsprofil` (only once
@@ -28,6 +30,8 @@ export async function requireMember(
   if (!user) {
     throw redirect(`/login?reason=not_authenticated&neste=${encodeURIComponent(next)}`);
   }
+
+  await requireSecondFactorIfEnrolled(next);
 
   if (!(await isActiveMember())) {
     await supabase.auth.signOut();
