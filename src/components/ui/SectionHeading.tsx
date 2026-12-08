@@ -10,19 +10,22 @@ export function SectionHeading({
   kicker,
   action,
   invert = false,
+  compact = false,
   id,
 }: {
   title: ReactNode;
   kicker: string;
   action?: ReactNode;
   invert?: boolean;
+  /** A work page (the board portal): the title at `h2` size, so the content leads, not the type. */
+  compact?: boolean;
   id?: string;
 }) {
   return (
     <div className="flex flex-col gap-2">
       <h2
         id={id}
-        className={`font-heading text-section font-extrabold ${
+        className={`font-heading font-extrabold ${compact ? 'text-h2' : 'text-section'} ${
           invert ? 'text-white' : 'text-darkestblue dark:text-white'
         }`}
       >

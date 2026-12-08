@@ -20,23 +20,32 @@ export interface HairlineStat {
 export function HairlineStats({
   stats,
   label,
+  focus = false,
 }: {
   stats: readonly HairlineStat[];
   label?: string;
+  /**
+   * A work list rather than a scoreboard (the board portal): a cell that needs action is lit,
+   * a paler navy with an orange rule on top, and a zero waiting on nobody is dimmed. The eye
+   * lands on what is waiting, not on the biggest number.
+   */
+  focus?: boolean;
 }) {
   const wide = stats.length > 3;
   return (
     <dl
       aria-label={label}
       className={`max-w-content mx-auto mt-8 grid border-t border-white/25 px-4 ${
-        wide ? 'grid-cols-2 sm:grid-cols-4' : 'grid-cols-3'
+        wide ? 'grid-cols-2 sm:grid-cols-4' : stats.length === 2 ? 'grid-cols-2' : 'grid-cols-3'
       }`}
     >
       {stats.map((stat, i) => {
         const flagged = stat.attention && stat.value !== null && stat.value > 0;
+        const lit = focus && flagged;
+        const idle = focus && stat.attention && !flagged;
         const number = (
           <span className="flex items-center gap-2">
-            {flagged && <span aria-hidden="true" className="bg-orange h-[0.8em] w-1.5" />}
+            {flagged && !focus && <span aria-hidden="true" className="bg-orange h-[0.8em] w-1.5" />}
             {stat.value ?? '–'}
           </span>
         );
@@ -49,9 +58,15 @@ export function HairlineStats({
         return (
           <div
             key={stat.key}
-            className={`flex flex-col-reverse gap-0.5 border-white/25 py-4 ${divider}`}
+            className={`flex flex-col-reverse gap-0.5 border-white/25 py-4 ${divider} ${
+              lit
+                ? 'bg-white/10 shadow-[inset_0_3px_0_var(--color-orange)] max-sm:pr-4 sm:pr-4'
+                : ''
+            } ${lit ? (i ? 'max-sm:pl-4!' : 'pl-4') : ''} ${idle ? 'text-white/60' : ''}`}
           >
-            <dt className="font-body text-xs tracking-wide text-white/80 uppercase">
+            <dt
+              className={`font-body text-xs tracking-wide uppercase ${idle ? 'text-white/60' : 'text-white/80'}`}
+            >
               {stat.label}
             </dt>
             <dd className="font-heading text-h2 leading-none font-extrabold">

@@ -31,9 +31,10 @@ type BoardOverviewProps = {
 };
 
 /**
- * «Oversikt» in the new design (docs/plans/redesign-board-portal.md, decisions 3–5): who is
- * coming to the next events on the left; the open messages, «Gi et merke» and «Lag plakat» on
- * the right. The counts of what is waiting are on the band, so they are not repeated here.
+ * «Oversikt» in the new design (docs/plans/redesign-board-portal.md, decisions 3–5 and the
+ * polish pass): who is coming to the next events, with «Lag plakat» as a slim strip under them,
+ * on the left; the open messages and «Gi et merke» as two notes on the right, so the columns
+ * end close together. The counts of what is waiting are on the band, so they are not repeated here.
  */
 export function BoardOverview({
   events,
@@ -43,43 +44,46 @@ export function BoardOverview({
   messages,
 }: BoardOverviewProps) {
   return (
-    <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-12">
-      <section aria-labelledby="kommende" className="flex min-w-0 flex-col gap-2">
-        <SectionHeading
-          id="kommende"
-          title="Kommende arrangementer"
-          kicker="Hvem kommer"
-          action={<TextLink to="/kalender">Kalenderen</TextLink>}
-        />
-        {signupsUnavailable && (
-          <Alert>Påmeldinger kunne ikke hentes akkurat nå. Prøv å laste siden på nytt.</Alert>
-        )}
-        {events.length === 0 ? (
-          <p className="font-body py-4">
-            Ingen kommende arrangementer i kalenderen.{' '}
-            <Link to="/studio" className={`${linkClassesInherit} underline`}>
-              Legg til et i Innholdsredigering
-            </Link>
-            .
-          </p>
-        ) : (
-          <ul>
-            {events.map((event, index) => (
-              <EventRow
-                key={event._id}
-                event={event}
-                signups={signups[event._id] ?? []}
-                defaultOpen={index === 0}
-                signupsUnavailable={signupsUnavailable}
-              />
-            ))}
-          </ul>
-        )}
-      </section>
-      <div className="flex min-w-0 flex-col gap-10">
+    <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)] lg:gap-10">
+      <div className="flex min-w-0 flex-col gap-6">
+        <section aria-labelledby="kommende" className="flex min-w-0 flex-col gap-2">
+          <SectionHeading
+            id="kommende"
+            compact
+            title="Kommende arrangementer"
+            kicker="Hvem kommer"
+            action={<TextLink to="/kalender">Kalenderen</TextLink>}
+          />
+          {signupsUnavailable && (
+            <Alert>Påmeldinger kunne ikke hentes akkurat nå. Prøv å laste siden på nytt.</Alert>
+          )}
+          {events.length === 0 ? (
+            <p className="font-body py-4">
+              Ingen kommende arrangementer i kalenderen.{' '}
+              <Link to="/studio" className={`${linkClassesInherit} underline`}>
+                Legg til et i Innholdsredigering
+              </Link>
+              .
+            </p>
+          ) : (
+            <ul>
+              {events.map((event, index) => (
+                <EventRow
+                  key={event._id}
+                  event={event}
+                  signups={signups[event._id] ?? []}
+                  defaultOpen={index === 0}
+                  signupsUnavailable={signupsUnavailable}
+                />
+              ))}
+            </ul>
+          )}
+        </section>
+        <PosterCard />
+      </div>
+      <div className="flex min-w-0 flex-col gap-8">
         <MessagesNote messages={messages} />
         <GiveBadgeCard members={members} />
-        <PosterCard />
       </div>
     </div>
   );
@@ -174,14 +178,15 @@ function EventRow({
   );
 }
 
+/** The cream note both right-hand cards share, so they read as one stack. */
+const note =
+  'bg-cream text-darkestblue surface-light shadow-3 dark:shadow-accent-2 flex flex-col gap-3 border-2 border-black p-5';
+
 /** The newest open messages, as a note pinned beside the events. The count is on the band. */
 function MessagesNote({ messages }: { messages: ContactMessage[] | null }) {
   const open = (messages ?? []).filter((m) => m.status === 'new' || m.status === 'in_progress');
   return (
-    <section
-      aria-labelledby="meldinger-note"
-      className="bg-cream text-darkestblue surface-light shadow-3 dark:shadow-accent-2 flex flex-col gap-3 border-2 border-black p-5 sm:p-6"
-    >
+    <section aria-labelledby="meldinger-note" className={note}>
       <h2 id="meldinger-note" className="font-heading text-h3 font-bold">
         Meldinger
       </h2>
@@ -218,15 +223,15 @@ function MessagesNote({ messages }: { messages: ContactMessage[] | null }) {
 function GiveBadgeCard({ members }: { members: Member[] }) {
   const [slug, setSlug] = useState<string | null>(null);
   return (
-    <section aria-labelledby="gi-merke" className="flex flex-col gap-3">
+    <section aria-labelledby="gi-merke" className={note}>
       <h2 id="gi-merke" className="font-heading text-h3 font-bold">
         Gi et merke
       </h2>
-      <p className="font-body text-sm">
+      <p className="font-body text-darkestblue/80 text-sm">
         Merkene for innsjekk kommer av seg selv. Disse deler styret ut. Velg et merke, så krysser du
         av hvem som skal få det.
       </p>
-      <ul className="grid grid-cols-3 gap-x-2 gap-y-4">
+      <ul className="grid grid-cols-3 gap-x-2 gap-y-4 border-t border-black/20 pt-4">
         {MANUAL_BADGE_SLUGS.map((badge) => (
           <li key={badge}>
             <MedalButton
@@ -242,22 +247,26 @@ function GiveBadgeCard({ members }: { members: Member[] }) {
   );
 }
 
-/** The poster prompt, behind a button: a once-a-month tool should not set the column height. */
+/**
+ * The poster prompt, behind a button: a once-a-month tool, so a slim strip under the events
+ * rather than a card that sets the height of a column.
+ */
 function PosterCard() {
   const [open, setOpen] = useState(false);
   return (
     <section
       aria-labelledby="lag-plakat"
-      className="bg-darkblue surface-dark dot-pattern shadow-accent-2 flex flex-col items-start gap-3 border-2 border-black p-5 text-white"
+      className="bg-darkblue surface-dark dot-pattern flex flex-col items-start gap-3 border-2 border-black px-5 py-4 text-white sm:flex-row sm:items-center sm:justify-between sm:gap-6"
     >
-      <h2 id="lag-plakat" className="font-heading text-h3 font-extrabold">
-        Lag plakat
-      </h2>
-      <p className="font-body text-sm text-white/85">
-        Fyll inn tittel, dato og sted, så får du en ferdig prompt i klubbens bildestil til ditt eget
-        AI-verktøy.
-      </p>
-      <Button variant="primary" size="sm" onClick={() => setOpen(true)}>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <h2 id="lag-plakat" className="font-heading text-h4 font-bold">
+          Lag plakat
+        </h2>
+        <p className="font-body text-sm text-white/85">
+          Fyll inn tittel, dato og sted, så får du en ferdig prompt i klubbens bildestil.
+        </p>
+      </div>
+      <Button variant="primary" size="sm" className="flex-none" onClick={() => setOpen(true)}>
         Lag plakat-prompt
       </Button>
       {open && (

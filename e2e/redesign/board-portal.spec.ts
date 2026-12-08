@@ -42,6 +42,15 @@ test('the member list has one button size per row', async ({ page }) => {
     .getByRole('button')
     .evaluateAll((buttons) => buttons.map((b) => b.getBoundingClientRect().height));
   expect(new Set(heights).size).toBe(1);
+  expect(heights.length).toBeLessThanOrEqual(2);
+
+  // The quiet actions live behind «Mer», reachable by keyboard.
+  const more = list.getByRole('button', { name: /^Mer for/ }).first();
+  await more.focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(page.getByRole('menuitem', { name: 'Rediger' })).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(more).toBeFocused();
 });
 
 test('at the door the band shrinks and the search is above the fold on a phone', async ({

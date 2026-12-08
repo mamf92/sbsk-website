@@ -100,3 +100,26 @@ the member portal run left out: `/glemt-passord`, `/nytt-passord`, `/to-faktor` 
   real pointer, one `h1` (the band), 44 px targets on the door page.
 - Shared pieces in `src/components/ui/`: `HairlineStats` (the band's number row, now also used
   by Min side) and `AuthSheet` (paper on a band for the account pages).
+
+## 6. Polish pass (8 Dec 2026)
+
+Martin: «do a polish pass, but … this is an internal tool, so we might not need the same
+playfulness and pop as the member facing pages». Calmer and denser; no art, no new features,
+still Norwegian only. Shots: project files `board-portal-polish/` (before, after).
+
+1. **The band has a focal point.** `HairlineStats focus`: a number that waits on the board and
+   is not zero is lit (paler navy, orange rule on top); a waiting zero is dimmed. The big
+   initials avatar goes (the band is the club, decision 1) and the greeting drops from
+   `display` to `h1`. Rejected: the next event as a ticket on the band, which would repeat the
+   first event row on Oversikt.
+2. **Oversikt ends level.** «Lag plakat» becomes a slim strip under the events; the right
+   column is two cream notes, «Meldinger» and «Gi et merke». Section titles at `h2` size
+   (`SectionHeading compact`). Rejected: a sticky right column, which hides the imbalance
+   instead of fixing it.
+3. **«Gi et merke» is boxed** like the messages note, the medals under a hairline.
+4. **Medlemmer rows are calm.** A face, the name with quiet outline tags (Styret, Ingen konto,
+   Deaktivert), contact under it, payment as plain text in its own column («Ikke betalt» in
+   muted ink, «✓ Betalt 2026» in green), then at most one button («Marker betalt», outline)
+   beside «Mer». «Mer» (`ActionMenu`) holds Rediger, Merker and Deaktiver/Aktiver, the last
+   after a separator. Unpaid is the normal state early in a season, so it no longer gets an
+   orange tag on every row; the band's number and the filter carry it.

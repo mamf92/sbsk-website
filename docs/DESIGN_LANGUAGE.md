@@ -765,3 +765,9 @@ row of numbers under a navy band, split by hairlines, each optionally a link and
 orange bar when something waits (Min side's numbers use it too). `AuthSheet` is paper on a band
 for every account page: title and intro on the navy band, the form on a cream sheet, extras
 after the form on a phone. `IconButton` has `add` and `minus` for steppers (the door's guests).
+
+Board portal polish (Dec 2026): a work page is calmer than a member page. `HairlineStats focus`
+lights the numbers that wait on someone and dims an idle zero. `SectionHeading compact` puts the
+title at `h2`. `ActionMenu` is a row's quiet actions behind one outline «Mer» button, so a list
+shows at most one button plus «Mer» per row. `Tag tone="quiet"` is a hairline label in the
+surface's ink for facts on dense rows.

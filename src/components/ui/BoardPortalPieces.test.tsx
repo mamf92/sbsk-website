@@ -25,6 +25,25 @@ describe('HairlineStats', () => {
     expect(screen.getByText('Nye meldinger').tagName).toBe('DT');
   });
 
+  it('with focus, lights the cells that wait on someone and dims an idle zero', () => {
+    render(
+      <MemoryRouter>
+        <HairlineStats
+          focus
+          stats={[
+            { key: 'a', label: 'Nye meldinger', value: 2, attention: true },
+            { key: 'b', label: 'Søknader', value: 0, attention: true },
+            { key: 'c', label: 'Aktive', value: 40 },
+          ]}
+        />
+      </MemoryRouter>,
+    );
+    const cell = (label: string) => screen.getByText(label).parentElement!;
+    expect(cell('Nye meldinger').className).toContain('bg-white/10');
+    expect(cell('Søknader').className).toContain('text-white/60');
+    expect(cell('Aktive').className).not.toMatch(/bg-white\/10|text-white\/60/);
+  });
+
   it('flags a waiting number only when it is not zero', () => {
     const { container } = render(
       <HairlineStats
