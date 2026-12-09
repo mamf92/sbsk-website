@@ -8,6 +8,7 @@ import {
 } from '../supabase/queryHelpers/memberAuth';
 import { hasAcceptedCurrentTerms } from '../utils/legal';
 import { safeNextPath } from '../loaders/requireAdminSession';
+import { getAssurance } from '../supabase/queryHelpers/mfa';
 import { useAuth } from './authContext/authContext';
 import { memberPortalEnabled } from '../utils/featureFlags';
 
@@ -20,6 +21,11 @@ export interface SignInResult {
   isAdmin: boolean;
   /** First sign-in, or the privacy policy and terms changed since the member accepted them. */
   needsOnboarding: boolean;
+  /**
+   * The password or code was right, but the account has an authenticator: the sign-in is not
+   * finished until its code is entered on `/to-faktor`. Nothing about the person has been read.
+   */
+  needsSecondFactor?: boolean;
 }
 
 /** Thrown when the login works but the board has disabled the member. */
@@ -35,6 +41,11 @@ export class MemberDisabledError extends Error {
  * `neste` path; then the portal the person belongs in.
  */
 export function destinationAfterSignIn(result: SignInResult, next: string | null = null): string {
+  if (result.needsSecondFactor) {
+    // Who the person is (board or member) is not known until the code is in. The board portal
+    // sends a non-admin on to Min side, so it is the safe default.
+    return `/to-faktor?neste=${encodeURIComponent(safeNextPath(next, '/styreportal'))}`;
+  }
   const fallback = result.isAdmin ? '/styreportal' : '/medlemsportal';
   const target = safeNextPath(next, fallback);
   if (result.needsOnboarding) return `/lag-medlemsprofil?neste=${encodeURIComponent(target)}`;
@@ -42,17 +53,23 @@ export function destinationAfterSignIn(result: SignInResult, next: string | null
 }
 
 export const useAuthActions = () => {
-  const { login, logout, refreshSession } = useAuth();
+  const { logout, refreshSession } = useAuth();
 
-  // The shared second half of both sign-in methods. A disabled member still has a login (their
+  // The shared second half of both sign-in methods. With an authenticator, it stops at once:
+  // the database answers nothing to an aal1 session of such an account, so asking whether the
+  // member is active would wrongly read as "disabled". A disabled member still has a login (their
   // history is kept), so the session is ended here rather than leaving them on an empty page.
   const finishSignIn = async (userId: string): Promise<SignInResult> => {
+    const { currentLevel, nextLevel } = await getAssurance();
+    if (currentLevel !== 'aal2' && nextLevel === 'aal2') {
+      await refreshSession();
+      return { isAdmin: false, needsOnboarding: false, needsSecondFactor: true };
+    }
     if (!(await isActiveMember())) {
       await logout();
       throw new MemberDisabledError();
     }
     const profile = await getProfile(userId);
-    login(profile);
     await refreshSession();
     const isAdmin = await isBoardAdmin();
     // Terms are only asked for once member sign-up is open: until then only the board signs
