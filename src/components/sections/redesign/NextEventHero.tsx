@@ -62,9 +62,10 @@ function dateSpan(start: Date, end: Date) {
 }
 
 /**
- * The new front page's hero: the next game night IS the hero. Its date at poster size, time and
- * place, «Legg i kalenderen», and the «bare møt opp» promise; a polaroid of the club's hero photo
- * with a «Første gang?» sticker. A ticker under it lists what comes after.
+ * The new front page's hero: the next event IS the hero. Its date at poster size, time and
+ * place, «Legg i kalenderen», and the «bare møt opp» promise; beside it the club's latest news
+ * (`note`), or, when there is none, a polaroid of the club's hero photo with a «Første gang?»
+ * sticker. A ticker under it lists what comes after.
  *
  * `member` swaps the visitor's actions and promise for the member's own (greeting, sign-up, who
  * is coming) and the sticker text.
@@ -86,10 +87,10 @@ export function NextEventHero({
   photo?: SanityImageSource | null;
   now: Date;
   member?: { eyebrow: string; greeting: ReactNode; actions: ReactNode; sticker: string };
-  /** Front page v1: the club's news, pinned in the photo's place (a `NoticeNote`). */
+  /** The club's latest news, pinned in the photo's place (a `NoticeNote`). */
   note?: ReactNode;
   /**
-   * Front page v1 draft: «Neste arrangement», then what it is, then when. `title` names it
+   * «Neste arrangement», then what it is, then when. `title` names it
    * («Spillkveld», «Board Game Masters»); `end` is a festival's last day, so the date
    * reads as a range («28.–30. januar»), and «Legg i kalenderen» saves the whole span;
    * `href` is the festival's page.
@@ -106,7 +107,7 @@ export function NextEventHero({
     >
       <div
         className={`max-w-shell relative mx-auto grid items-center gap-10 px-4 pt-8 pb-10 sm:px-6 lg:pt-12 lg:pb-14 ${
-          // v1: event 55 / news 45, so the note is a section rather than an aside.
+          // Event 55 / news 45, so the note is a section rather than an aside.
           note
             ? 'lg:grid-cols-[minmax(0,1.1fr)_minmax(0,0.9fr)]'
             : 'lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)]'
@@ -214,7 +215,7 @@ export function NextEventHero({
         </div>
 
         {note ? (
-          // Front page v1: «Siste innlegg» beside the next event. One hero, two sections, split
+          // «Siste innlegg» beside the next event. One hero, two sections, split
           // by the facts strip's thin, incomplete rule: inset at both ends so it separates
           // without boxing either side. Across the gap on a phone, down it on a wide screen.
           <div className="relative flex flex-col lg:justify-center lg:self-stretch">
