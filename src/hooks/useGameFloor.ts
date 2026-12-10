@@ -58,7 +58,15 @@ export function useGameFloor({
   useEffect(() => {
     if (!enabled) return;
     void refresh();
-    const unsubscribe = subscribeToFloor(eventId, () => void refresh(), setLive);
+    // Re-read on every (re)connect: changes made while the socket was down never arrive.
+    const unsubscribe = subscribeToFloor(
+      eventId,
+      () => void refresh(),
+      (isLive) => {
+        setLive(isLive);
+        if (isLive) void refresh();
+      },
+    );
     return unsubscribe;
   }, [enabled, eventId, refresh]);
 

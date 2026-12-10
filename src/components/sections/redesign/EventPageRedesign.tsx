@@ -367,7 +367,7 @@ export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
 
       {member && !past && (
         <div className="max-w-shell text-darkestblue mx-auto px-4 pb-12 sm:px-6 dark:text-white">
-          <GameFloorSection event={event} />
+          <GameFloorSection event={event} onSignUpChanged={rsvp.reload} />
         </div>
       )}
     </div>

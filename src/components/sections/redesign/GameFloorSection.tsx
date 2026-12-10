@@ -21,7 +21,14 @@ import { Alert } from '../../ui/Alert';
  * answers active members only, so a signed-in non-member sees an empty floor and an error on
  * the first action.
  */
-export function GameFloorSection({ event }: { event: CalendarEventTypes }) {
+export function GameFloorSection({
+  event,
+  onSignUpChanged,
+}: {
+  event: CalendarEventTypes;
+  /** A seat signs the member up for the event: the hero's own sign-up state re-reads. */
+  onSignUpChanged?: () => void;
+}) {
   const t = useEventsT();
   const [games, setGames] = useState<GameOption[]>([]);
   const [coming, setComing] = useState<number | null>(null);
@@ -38,7 +45,10 @@ export function GameFloorSection({ event }: { event: CalendarEventTypes }) {
     eventId: event._id,
     enabled: true,
     signUp,
-    onChanged: refreshComing,
+    onChanged: () => {
+      refreshComing();
+      onSignUpChanged?.();
+    },
   });
 
   useEffect(() => {
