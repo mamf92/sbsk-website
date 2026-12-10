@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useRevalidator } from 'react-router-dom';
 import { Alert } from '../../ui/Alert';
 import { Avatar } from '../../ui/Avatar';
@@ -293,6 +293,70 @@ function errorText(error: unknown): string {
     : '';
 }
 
+/**
+ * «Svar på e-post» asks how before it acts: a `mailto:` opens whichever mail program the
+ * computer has set up, which is often not the one a board member writes from. So the first
+ * press offers «Åpne e-postklient» or «Kopier e-postadresse» to paste into webmail.
+ */
+function ReplyChoice({
+  email,
+  href,
+  primary,
+  onReply,
+}: {
+  email: string;
+  href: string;
+  primary: boolean;
+  onReply: () => void;
+}) {
+  const [choosing, setChoosing] = useState(false);
+  const [copy, setCopy] = useState<'idle' | 'copied' | 'failed'>('idle');
+  const openRef = useRef<HTMLAnchorElement>(null);
+
+  // The pressed button is gone, so focus moves to the first of the two choices.
+  useEffect(() => {
+    if (choosing) openRef.current?.focus();
+  }, [choosing]);
+
+  if (!choosing) {
+    return (
+      <Button size="sm" variant={primary ? 'primary' : 'outline'} onClick={() => setChoosing(true)}>
+        Svar på e-post
+      </Button>
+    );
+  }
+
+  const onCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(email);
+      setCopy('copied');
+      onReply();
+    } catch {
+      setCopy('failed');
+    }
+  };
+
+  return (
+    <div role="group" aria-label="Svar på e-post" className="flex flex-wrap items-center gap-2">
+      <a
+        ref={openRef}
+        href={href}
+        onClick={onReply}
+        className={buttonClasses({ variant: primary ? 'primary' : 'outline', size: 'sm' })}
+      >
+        Åpne e-postklient
+      </a>
+      <span className="font-body text-sm">eller</span>
+      <Button size="sm" variant="outline" onClick={() => void onCopy()}>
+        {copy === 'copied' ? 'Kopiert' : 'Kopier e-postadresse'}
+      </Button>
+      <span role="status" className="font-body text-sm">
+        {copy === 'failed' ? `Kunne ikke kopiere. Adressen er ${email}.` : ''}
+      </span>
+    </div>
+  );
+}
+
 function MessagePane({
   message,
   notes,
@@ -415,16 +479,12 @@ function MessagePane({
             </Button>
           )}
           {message.status !== 'spam' && (
-            <a
+            <ReplyChoice
+              email={message.email}
               href={reply.href}
-              onClick={() => setAskedDone(open)}
-              className={buttonClasses({
-                variant: message.status === 'new' ? 'outline' : 'primary',
-                size: 'sm',
-              })}
-            >
-              Svar på e-post
-            </a>
+              primary={message.status !== 'new'}
+              onReply={() => setAskedDone(open)}
+            />
           )}
           {open && (
             <Button

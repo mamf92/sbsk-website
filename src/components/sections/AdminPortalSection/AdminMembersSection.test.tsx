@@ -134,19 +134,20 @@ describe('AdminMembersSection', () => {
   });
 
   describe('in the new design', () => {
-    it('shows one button beside «Mer», and payment as quiet text', async () => {
+    it('shows one button beside «Mer», and payment as a coloured tag', async () => {
       const user = userEvent.setup();
       renderAt('/styreportal/medlemmer?status=alle', 'paper');
 
       const bjorn = screen.getByRole('listitem', { name: 'Bjørn Aas' });
-      expect(within(bjorn).getByText('Ikke betalt')).toBeInTheDocument();
+      expect(within(bjorn).getByText('Ikke betalt')).toHaveClass('bg-orange');
+      expect(within(bjorn).getByText('Styret')).toHaveClass('bg-darkblue');
       expect(
         within(bjorn)
           .getAllByRole('button')
           .map((b) => b.getAttribute('aria-label')),
       ).toEqual(['Marker betalt for Bjørn Aas', 'Mer for Bjørn Aas']);
       const anna = screen.getByRole('listitem', { name: 'Anna Berg' });
-      expect(within(anna).getByText(`Betalt ${currentSeason()}`)).toBeInTheDocument();
+      expect(within(anna).getByText(`Betalt ${currentSeason()}`)).toHaveClass('bg-success');
       expect(within(anna).getAllByRole('button')).toHaveLength(1);
 
       await user.click(within(bjorn).getByRole('button', { name: 'Mer for Bjørn Aas' }));
@@ -163,6 +164,8 @@ describe('AdminMembersSection', () => {
     it('offers «Aktiver» and no badges for a deactivated member', async () => {
       const user = userEvent.setup();
       renderAt('/styreportal/medlemmer?status=deaktivert', 'paper');
+      const dina = screen.getByRole('listitem', { name: 'Dina Lie' });
+      expect(within(dina).getByText('Deaktivert')).toHaveClass('bg-error');
       await user.click(screen.getByRole('button', { name: 'Mer for Dina Lie' }));
       const menu = screen.getByRole('menu');
       expect(
