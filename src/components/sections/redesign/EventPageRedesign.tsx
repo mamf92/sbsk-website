@@ -14,6 +14,7 @@ import { SectionHeading } from '../../ui/SectionHeading';
 import { SponsorLine } from '../../ui/Sponsors';
 import { RelatedPosts } from '../../ui/RelatedPosts';
 import { EventSignUp } from './EventSignUp';
+import { GameFloorSection } from './GameFloorSection';
 import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { pickLocale } from '../../../i18n/pickLocale';
 import { useLocale, useTranslatedContent } from '../../../hooks/locale/useLocale';
@@ -363,6 +364,12 @@ export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
           className={`print:hidden ${hasDetails ? 'lg:col-span-2' : ''}`}
         />
       </div>
+
+      {member && !past && (
+        <div className="max-w-shell text-darkestblue mx-auto px-4 pb-12 sm:px-6 dark:text-white">
+          <GameFloorSection event={event} />
+        </div>
+      )}
     </div>
   );
 }

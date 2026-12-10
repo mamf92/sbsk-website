@@ -145,6 +145,9 @@
      field-state note on `--shadow-success-2` below for why it is never asked to sit on
      `darkblue` alone. */
   --color-success: #007124;
+  /* A pale fill for a «ready» status chip on the navy floor (Spillbordet). `success` on it
+     measures 5.2:1. */
+  --color-success-soft: #c9f2d5;
   /* Semantic aliases for the board and member portals (phase 2 plan): pages pick a meaning,
      not a brand colour, so a reskin repoints the alias instead of editing pages. White text on
      danger is 6.4:1. */

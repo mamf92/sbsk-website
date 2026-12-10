@@ -138,5 +138,43 @@
     "file": "Download .ics file",
     "menu": "Choose a calendar",
     "wholeHint": "Whole event as one entry"
+  },
+  "gameTables": {
+    "title": "Game tables",
+    "kicker": "Members only",
+    "coming_one": "{{count}} coming",
+    "coming_other": "{{count}} coming",
+    "lede": "Suggest a game you want to play, or take a seat at a table. You can sit at several tables, and «Open to anything» is always there.",
+    "searchLabel": "Suggest a game",
+    "placeholder": "Suggest a game to play …",
+    "details": "{{players}} players · {{time}} min",
+    "onFloor_one": "On the floor · {{count}} seated",
+    "onFloor_other": "On the floor · {{count}} seated",
+    "newTable": "Set up table",
+    "sit": "Sit down",
+    "stand": "Stand up",
+    "noMatch": "No game in the list has that name.",
+    "hint": "Only games from the club's game list can be picked.",
+    "openTable": "Open to anything",
+    "openStatus": "Happy to play anything",
+    "missing": "{{count}} more needed · {{players}}",
+    "ready": "Enough for a table · {{players}}",
+    "over": "{{count}} want to play · max {{max}}",
+    "sitLabel": "Sit down at {{title}}. {{status}}.",
+    "standLabel": "Stand up from {{title}}.",
+    "hiddenMember": "A member",
+    "you": "You",
+    "mine": "You sit at:",
+    "mineNone": "You are not at any table yet.",
+    "cleared": "The tables are cleared after the evening.",
+    "picked": "New table: {{title}}. You are seated at it.",
+    "joined": "You sit at {{title}}.",
+    "loadFailed": "We could not load the tables. Try reloading the page.",
+    "errors": {
+      "too_many_tables": "You have suggested 5 games for this event. Take a seat at one of the tables already there.",
+      "too_many_seats": "You already sit at 15 tables. Stand up from one first.",
+      "not_member": "Game tables are for active members only.",
+      "unknown": "Something went wrong. Please try again."
+    }
   }
 }
