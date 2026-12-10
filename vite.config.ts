@@ -2,6 +2,7 @@ import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import svgr from 'vite-plugin-svgr';
+import { VitePWA } from 'vite-plugin-pwa';
 import { buildContentSecurityPolicy, type CspOptions } from './src/security/csp.ts';
 import { calendarLoader } from './src/loaders/calendar-loader.ts';
 import { CALENDAR_FEED_FILE, buildCalendarFeed } from './src/utils/calendarFeed.ts';
@@ -60,6 +61,47 @@ function calendarFeed(siteUrl: string): Plugin {
   };
 }
 
+// The Studio is several MB of editor code for the board's editors. The service worker must not
+// precache it (docs/plans/phase-5-pwa-notifications.md, decision 2), but its chunks have hashed
+// names that say nothing about who uses them. So the graph decides: every chunk the Studio page
+// reaches that nothing else in the app reaches is Studio-only. The names are pushed into the
+// array the PWA plugin reads as `globIgnores`, which it only reads after the bundle is written.
+function studioOnlyChunks(ignored: string[]): Plugin {
+  return {
+    name: 'sbsk-studio-only-chunks',
+    apply: 'build',
+    generateBundle(_options, bundle) {
+      const chunks = Object.values(bundle).filter((file) => file.type === 'chunk');
+      // Everything the rest of the app can load, not counting the lazy edge into the Studio page.
+      const reach = (roots: string[], skip: Set<string>) => {
+        const seen = new Set<string>();
+        const visit = (name: string) => {
+          const chunk = bundle[name];
+          if (skip.has(name) || seen.has(name) || !chunk || chunk.type !== 'chunk') return;
+          seen.add(name);
+          [...chunk.imports, ...chunk.dynamicImports].forEach(visit);
+        };
+        roots.forEach(visit);
+        return seen;
+      };
+      const studio = chunks.find((chunk) =>
+        chunk.facadeModuleId?.endsWith('/src/pages/Studio.tsx'),
+      );
+      if (!studio) return;
+      const app = reach(
+        chunks.filter((chunk) => chunk.isEntry).map((chunk) => chunk.fileName),
+        new Set([studio.fileName]),
+      );
+      // What the Studio loads that the app does not: stop at anything the app also uses.
+      const studioOnly = reach([studio.fileName], app);
+      ignored.length = 0;
+      ignored.push(...studioOnly);
+    },
+  };
+}
+
+const studioChunks: string[] = [];
+
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
 
@@ -69,6 +111,51 @@ export default defineConfig(({ mode, command }) => {
       tailwindcss(),
       react(),
       svgr(),
+      // Installable app and offline shell. Our own worker (src/sw.ts) because push handlers
+      // will live in it. `registerType: 'prompt'`: a new version waits for the visitor's OK.
+      studioOnlyChunks(studioChunks),
+      VitePWA({
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
+        registerType: 'prompt',
+        injectRegister: false,
+        manifest: {
+          name: 'Stavanger Brettspillklubb',
+          short_name: 'SBSK',
+          lang: 'nb',
+          description: 'Kalender, arrangementer og medlemsside for Stavanger Brettspillklubb.',
+          display: 'standalone',
+          // --color-darkestblue / --color-darkblue in src/index.css.
+          background_color: '#031f3b',
+          theme_color: '#002f5f',
+          start_url: `${env.VITE_BASE || '/'}?source=pwa`,
+          scope: env.VITE_BASE || '/',
+          icons: [
+            { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'pwa-512.png', sizes: '512x512', type: 'image/png' },
+            {
+              src: 'pwa-maskable-512.png',
+              sizes: '512x512',
+              type: 'image/png',
+              purpose: 'maskable',
+            },
+          ],
+          shortcuts: [
+            { name: 'Kalender', url: `${env.VITE_BASE || '/'}kalender` },
+            // The portal is hidden in production until members are invited (src/utils/featureFlags.ts).
+            ...(env.VITE_ENABLE_MEMBER_PORTAL === 'true'
+              ? [{ name: 'Medlemsportal', url: `${env.VITE_BASE || '/'}medlemsportal` }]
+              : []),
+          ],
+        },
+        injectManifest: {
+          globPatterns: ['**/*.{js,css,html,svg,png,woff2,avif}'],
+          // The Studio is several MB and only for editors: never precached.
+          globIgnores: studioChunks,
+          maximumFileSizeToCacheInBytes: 2_000_000,
+        },
+      }),
       contentSecurityPolicy({ supabaseUrl: env.VITE_SUPABASE_URL, dev: command === 'serve' }),
       // The Pages origin, as in `src/utils/internalLinks.ts`; `SITE_ORIGIN` overrides it.
       calendarFeed(

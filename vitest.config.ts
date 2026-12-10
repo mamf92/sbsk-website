@@ -4,6 +4,12 @@ import svgr from 'vite-plugin-svgr';
 
 export default defineConfig({
   plugins: [react(), svgr()],
+  // Supplied by vite-plugin-pwa at build time; tests never register a worker.
+  resolve: {
+    alias: {
+      'virtual:pwa-register': new URL('./src/test/pwaRegisterStub.ts', import.meta.url).pathname,
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,

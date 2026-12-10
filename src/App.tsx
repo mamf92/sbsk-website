@@ -3,10 +3,13 @@ import { Outlet, ScrollRestoration } from 'react-router-dom';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
 import RouteFallback from './components/sections/RouteFallback';
+import { UpdateToast } from './components/ui/UpdateToast';
+import { applyUpdate, useUpdateReady } from './utils/pwa';
 import { useDocumentLang } from './hooks/locale/useLocale';
 
 export default function App() {
   useDocumentLang();
+  const updateReady = useUpdateReady();
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Nothing reset the scroll position on navigation, so going home from the bottom of a
@@ -34,6 +37,7 @@ export default function App() {
         </Suspense>
       </main>
       <Footer />
+      {updateReady && <UpdateToast onUpdate={applyUpdate} />}
     </div>
   );
 }
