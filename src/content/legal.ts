@@ -44,6 +44,7 @@ export const PRIVACY_POLICY: Localised<LegalDocument> = {
           'Innlogging: e-post, passord (kryptert) og når du sist logget inn. Styret har i tillegg tofaktorinnlogging.',
           'Profilen din: visningsnavn, bilde, kort tekst om deg og språkvalg. Bilde og tekst er frivillig.',
           'Påmeldinger til arrangementer, slik at andre medlemmer ser hvem som kommer.',
+          'Hvilke spill du vil spille på et arrangement (Spillbordet), slik at medlemmene kan finne hverandre.',
           'Innsjekking ved døren og merker du har fått. Vi bruker dette til statistikk, til søknader om tilskudd og til merkene på Min side.',
           'Betalinger av medlemskontingent. Regnskapsloven krever at vi tar vare på dem.',
           'Søknader om medlemskap og meldinger du sender oss, slik at vi kan svare.',
@@ -59,7 +60,7 @@ export const PRIVACY_POLICY: Localised<LegalDocument> = {
       {
         heading: 'Hvem ser hva?',
         list: [
-          'Andre medlemmer ser navn, bilde og tekst om deg, og hvilke arrangementer du er påmeldt. Du kan skjule deg fra deltakerlistene i innstillingene.',
+          'Andre medlemmer ser navn, bilde og tekst om deg, hvilke arrangementer du er påmeldt og hvilke spillbord du sitter ved. Du kan skjule deg fra deltakerlistene i innstillingene. Da vises du som «Et medlem».',
           'Styret ser medlemsregisteret, betalinger og innsjekkinger.',
           'Ingen utenfor klubben ser opplysningene dine. Vi selger ingenting, viser ingen reklame og bruker ingen sporing eller analyseverktøy.',
         ],
@@ -72,6 +73,7 @@ export const PRIVACY_POLICY: Localised<LegalDocument> = {
           'Betalinger: 5 år etter utgangen av regnskapsåret.',
           'Søknader: 30 dager etter godkjenning, 90 dager etter avslag.',
           'Meldinger til klubben: 12 måneder.',
+          'Spillbordet: 90 dager.',
           'Sikkerhetskopier: slettede data forsvinner fra dem innen 12 uker.',
         ],
       },

@@ -1,6 +1,7 @@
 # Phase 7 update — Spillbordet: game tables as a floor
 
-Status: planned (2026-12-10). Not built. Changes the game-table part of
+Status: decided 2026-12-10, building. T0 done (17 games in Sanity, 10 Dec). T1 is migration
+`20261211000000_game_tables.sql`. Changes the game-table part of
 `phase-7-event-community.md` after Martin's idea of 2026-12-10. Where this file and the phase 7
 plan disagree, this file wins. Everything in the phase 7 plan that this file does not mention
 stays as it was (`event_windows`, the `community` field, the security rules, GDPR rule).
@@ -228,7 +229,28 @@ Export adds `game_table_seats` (event title, game title, when). The nightly rete
 deletes tables (and so seats) 90 days after the event's end. Privacy policy section «Chat og
 spillbord» becomes «Spillbordet» until a chat exists.
 
-## 9. Open questions for Martin
+## 9. Decisions (Martin, 10 Dec 2026)
+
+1. **Square tables.**
+2. **Move the games into Sanity.** Done 10 Dec: 17 `game` documents with ids `game-<slug>`.
+3. **No «Alt unntatt …» list.** Joining several tables already lets you pick the games you want
+   and skip the rest.
+
+Questions 4–7 keep the recommendation below until Martin says otherwise.
+
+### T1 as built (differs from §4)
+
+- **Not tied to `event_windows`** (phase 7 WP1 is not built). `event_id` is checked by length
+  only, like `event_participants`. The page shows the floor for events that have not ended.
+  Retention is 90 days after a table was made, in `run_retention()`.
+- **Sign-up is a parameter.** Each sit action takes `p_sign_up`. The page passes `true` unless the
+  event's sign-up is in Spond, since the database cannot read Sanity.
+- **Admin functions** are `game_table_admin_remove(p_table_id)` and
+  `game_table_admin_remove_seat(p_table_id, p_supabase_id)`, without a reason (a free-text
+  reason would be redacted in the audit log anyway).
+- **Export:** `member_data_export()` gains `gameTableSeats`.
+
+## Open questions (as asked on 10 Dec)
 
 1. **Round or square tables?** Recommendation: **square**. Box art is square, the Brettspill
    page already uses square pictures, and a circle cuts the game's name off the box (compare
