@@ -2,7 +2,7 @@
 -- «Åpen for alt», hidden members masked, caps, the empty-table rule, GDPR.
 begin;
 \ir helpers/auth.sql
-select plan(38);
+select plan(39);
 select tests.seed();
 
 -- ---------------------------------------------------------------------------------------------
@@ -170,6 +170,10 @@ select is(
   jsonb_array_length(public.member_data_export(tests.member_id('a@example.no')) -> 'gameTableSeats'),
   (select count(*)::int from public.game_table_seats where supabase_id = tests.user_id('a@example.no')),
   'the export lists every seat');
+select is(
+  jsonb_array_length(public.member_data_export(tests.member_id('a@example.no')) -> 'gameSuggestions'),
+  (select count(*)::int from public.game_table_suggestions where supabase_id = tests.user_id('a@example.no')),
+  'the export lists every suggestion');
 select public.erase_member(tests.member_id('a@example.no'), 'retention');
 select is(
   (select count(*)::int from public.game_table_seats s where not exists (select 1 from auth.users u where u.id = s.supabase_id))

@@ -124,7 +124,11 @@ as $$
 declare
   t public.game_tables;
 begin
-  select * into t from public.game_tables where id = coalesce(new.table_id, old.table_id);
+  -- Locked, so that the last two members leaving at once cannot both see the other still
+  -- seated and both leave an empty table behind: the second waits here, and its next
+  -- statement sees the first one's departure.
+  select * into t from public.game_tables where id = coalesce(new.table_id, old.table_id)
+  for update;
   if not found then
     -- The table itself is being deleted; its own trigger bumps the version.
     return null;
@@ -300,8 +304,10 @@ begin
 
   perform pg_advisory_xact_lock(hashtext('tables:' || uid::text));
 
+  -- `for share`: a table its last member is leaving right now is gone after the wait.
   select * into t from public.game_tables
-  where event_id = p_event_id and scope_id = p_scope_id and game_id = p_game_id;
+  where event_id = p_event_id and scope_id = p_scope_id and game_id = p_game_id
+  for share;
 
   if not found then
     if not exists (
@@ -348,7 +354,7 @@ begin
     raise exception 'not_member' using errcode = '42501';
   end if;
   perform pg_advisory_xact_lock(hashtext('tables:' || auth.uid()::text));
-  select * into t from public.game_tables where id = p_table_id;
+  select * into t from public.game_tables where id = p_table_id for share;
   if not found then
     raise exception 'not_found' using errcode = 'P0002';
   end if;
@@ -482,7 +488,7 @@ $$;
 -- from auth.users, which erase_member() deletes.
 -- ---------------------------------------------------------------------------------------------
 
--- The export gains where you sit. The old body is kept under a new name and wrapped, so the
+-- The export gains where you sit and the games you suggested. The old body is kept under a new name and wrapped, so the
 -- long function is not copied here.
 alter function public.member_data_export(uuid) rename to member_data_export_base;
 
@@ -505,6 +511,15 @@ begin
       from public.members m
       join public.game_table_seats s on s.supabase_id = m.supabase_id
       join public.game_tables t on t.id = s.table_id
+      where m.id = p_member
+    ), '[]'::jsonb),
+    -- Games you put on a floor, kept for the per-event cap even after you stood up.
+    'gameSuggestions', coalesce((
+      select jsonb_agg(jsonb_build_object(
+               'eventId', g.event_id, 'gameId', g.game_id, 'createdAt', g.created_at
+             ) order by g.created_at)
+      from public.members m
+      join public.game_table_suggestions g on g.supabase_id = m.supabase_id
       where m.id = p_member
     ), '[]'::jsonb)
   );
