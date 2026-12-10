@@ -25,8 +25,8 @@ import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
 
 /**
  * The new front page (round 3, behind `redesignEnabled`). Answers the first question most
- * visitors have, «when can I just come?», before anything else: the next event is the hero, split
- * with the club's latest news (the v1 hero, adopted 10 Dec 2026). Then the way in for newcomers,
+ * visitors have, «what is on next?», before anything else: the next event of any kind is the hero,
+ * split with the club's latest news (the v1 hero, adopted 10 Dec 2026). Then the way in for newcomers,
  * the club's notice board, and the special events to plan for.
  *
  * A signed-in member sees the same page with their own state swapped in: a greeting and sign-up
@@ -46,11 +46,14 @@ export default function HomeRedesign() {
   const later = upcomingEvents(events, now)
     .filter((event) => event !== next)
     .slice(0, 3);
-  const highlights = eventHighlights(events, now).slice(0, 3);
   // Name what the next event is. A festival day stands for the whole festival.
   const festival = next?.festivalDay
     ? eventHighlights(events, now).find((h) => h.key === `festival:${next.festival?.slug}`)
     : undefined;
+  // The hero's event is not a poster as well, as the hero's post is not on Oppslagstavla.
+  const highlights = eventHighlights(events, now)
+    .filter((h) => h !== festival && h.event !== next)
+    .slice(0, 3);
   const headline = next
     ? festival
       ? { title: festival.title, end: festival.end, href: festival.href }
@@ -124,7 +127,10 @@ export default function HomeRedesign() {
         }
       />
       {member ? <MemberCorner name={fullName} home={home} /> : !v1 && <NewcomerPath />}
-      <NoticeBoard posts={boardPosts} failed={postsFailed} isNew={isNew} />
+      {/* With one post, it stands in the hero and the board would be an empty band. */}
+      {(boardPosts.length > 0 || postsFailed) && (
+        <NoticeBoard posts={boardPosts} failed={postsFailed} isNew={isNew} />
+      )}
       {highlights.length > 0 && (
         <section
           aria-labelledby="hoydepunkter"

@@ -191,6 +191,28 @@ describe('HomeRedesign', () => {
     expect(within(hero).getByText('28.–30. november')).toBeInTheDocument();
   });
 
+  it('the hero event is not repeated as a poster', () => {
+    loaderData = {
+      ...loaderData,
+      events: [
+        event('Vårturnering', '2026-11-28T10:00:00Z', { category: 'turnering' }),
+        event('Julespillkveld', '2026-12-17T16:00:00Z', { hasDetailPage: true, eventSlug: 'jul' }),
+      ],
+    };
+    renderPage();
+    const highlights = screen.getByRole('region', { name: 'Kommende høydepunkter' });
+    const titles = within(highlights)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(titles).toEqual(['Julespillkveld']);
+  });
+
+  it('hides Oppslagstavla when its only post stands in the hero', () => {
+    loaderData = { ...loaderData, posts: [post('a')] };
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Oppslagstavla' })).toBeNull();
+  });
+
   it('an ordinary game night is called «Spillkveld»', () => {
     loaderData = { ...loaderData, events: [event('kveld', '2026-12-03T16:00:00Z')] };
     renderPage();
