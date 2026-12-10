@@ -48,3 +48,10 @@ export const i18nEnabled = import.meta.env.VITE_ENABLE_I18N === 'true';
  * project builds with it on.
  */
 export const redesignEnabled = import.meta.env.VITE_ENABLE_REDESIGN === 'true';
+
+/**
+ * Push notifications (phase 5, part B). Off until the backend is live: the «Lagre siden som app»
+ * card promises notifications only when this is on, so it never says more than the site can do.
+ * Admins first, then members (docs/plans/phase-5-pwa-notifications.md, rollout).
+ */
+export const pushEnabled = import.meta.env.VITE_ENABLE_PUSH === 'true';

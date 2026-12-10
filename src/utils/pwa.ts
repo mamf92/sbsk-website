@@ -128,9 +128,3 @@ export async function promptInstall(): Promise<void> {
   installEvent = null;
   notifyInstall();
 }
-
-/** `true` when there is something to offer the visitor: a button or the iPhone steps. */
-export function useCanInstallApp(): boolean {
-  const mode = useInstallMode();
-  return mode === 'prompt' || mode === 'ios';
-}
