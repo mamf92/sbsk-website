@@ -72,8 +72,12 @@ registerRoute(
   new StaleWhileRevalidate({
     cacheName: 'sanity-images',
     plugins: [
-      // Only real (status 200) responses: an opaque one hides its status and could be an error.
-      { cacheWillUpdate: async ({ response }) => (response.status === 200 ? response : null) },
+      // Page images are fetched without CORS, so the worker sees them as opaque (status 0).
+      // Accept those as well as plain 200s, and refuse everything else (errors, redirects).
+      {
+        cacheWillUpdate: async ({ response }) =>
+          response.status === 200 || response.type === 'opaque' ? response : null,
+      },
       new ExpirationPlugin({ maxEntries: 150, maxAgeSeconds: 7 * DAY }),
     ],
   }),

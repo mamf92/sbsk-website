@@ -5,8 +5,6 @@ import {
   SignOutEverywhere,
   VisibilityToggle,
 } from '../../MemberPortalSection/MemberSettingsSection';
-import { InstallApp } from '../../MemberPortalSection/InstallApp';
-import { useCanInstallApp } from '../../../../utils/pwa';
 import { DeleteMyAccount, DownloadMyData } from '../../MemberPortalSection/MyDataPanel';
 import type { Profile } from '../../../../supabase/queryHelpers/getProfile';
 import { useMemberT } from '../../../../i18n';
@@ -18,7 +16,6 @@ import { memberPortalEnabled } from '../../../../utils/featureFlags';
  */
 export function MemberSettingsRedesign({ profile }: { profile: Profile }) {
   const { t } = useMemberT();
-  const canInstall = useCanInstallApp();
   return (
     <div className="flex flex-col">
       {/* Name, photo and bio are edited from the band's «Rediger profil», said once. */}
@@ -28,11 +25,6 @@ export function MemberSettingsRedesign({ profile }: { profile: Profile }) {
       <SettingsRow title={t('settings.password.title')}>
         <PasswordForm />
       </SettingsRow>
-      {canInstall && (
-        <SettingsRow title={t('settings.app.title')}>
-          <InstallApp />
-        </SettingsRow>
-      )}
       <SettingsRow title={t('settings.sessions.title')}>
         <SignOutEverywhere />
       </SettingsRow>

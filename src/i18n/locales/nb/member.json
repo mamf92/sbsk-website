@@ -120,14 +120,6 @@
       "policy": "personvernerklæringen",
       "and": "og",
       "terms": "vilkårene"
-    },
-    "app": {
-      "title": "Installer appen",
-      "intro": "Legg SBSK på hjem-skjermen, så åpner kalenderen seg som en app.",
-      "button": "Installer appen",
-      "ios1": "Trykk på Del-knappen i Safari.",
-      "ios2": "Velg «Legg til på Hjem-skjerm».",
-      "ios3": "Åpne SBSK fra Hjem-skjermen."
     }
   },
   "data": {
@@ -281,5 +273,26 @@
     "qrAlt": "QR-kode for autentiseringsapp",
     "key": "Nøkkel",
     "enable": "Slå på"
+  },
+  "install": {
+    "title": "Lagre siden som app",
+    "blurb": "Lagre siden på telefonen, så åpner den som en app.",
+    "blurbPush": "Lagre siden og få varsler og oppdateringer om arrangementer du er påmeldt til, og siste nytt når klubben publiserer det.",
+    "button": "Slik gjør du det",
+    "guideTitle": "Lagre siden som app",
+    "installNow": "Installer nå",
+    "close": "Lukk",
+    "androidTitle": "Android (Chrome)",
+    "android1": "Åpne siden i Chrome.",
+    "android2": "Trykk på menyen med tre prikker øverst til høyre.",
+    "android3": "Velg «Installer app» eller «Legg til på startskjermen».",
+    "android4": "Trykk «Installer» for å bekrefte.",
+    "iosTitle": "iPhone (Safari)",
+    "ios1": "Åpne siden i Safari. Åpner du den fra Facebook eller en annen app, trykk først «Åpne i Safari».",
+    "ios2": "Trykk på Del-knappen, firkanten med pil opp, nederst på skjermen.",
+    "ios3": "Velg «Legg til på Hjem-skjerm».",
+    "ios4": "Trykk «Legg til».",
+    "ios5": "Åpne SBSK fra Hjem-skjermen.",
+    "iosNote": "På iPhone virker varsler bare når du åpner appen fra Hjem-skjermen. Du trenger iOS 16.4 eller nyere."
   }
 }

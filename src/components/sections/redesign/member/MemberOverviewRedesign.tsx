@@ -1,4 +1,5 @@
 import { Link } from 'react-router-dom';
+import { MemberInstallCard } from '../../MemberPortalSection/MemberInstallCard';
 import { Alert } from '../../../ui/Alert';
 import { BadgeMedal } from '../../../ui/BadgeMedal';
 import { BoardTrack } from '../../../ui/BoardTrack';
@@ -89,6 +90,7 @@ export function MemberOverviewRedesign({
       <div className="flex min-w-0 flex-col gap-8">
         <NextBadgeCard badges={badges} />
         <BenefitsCard />
+        <MemberInstallCard />
       </div>
     </div>
   );
