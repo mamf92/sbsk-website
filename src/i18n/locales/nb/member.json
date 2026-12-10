@@ -120,6 +120,14 @@
       "policy": "personvernerklæringen",
       "and": "og",
       "terms": "vilkårene"
+    },
+    "app": {
+      "title": "Installer appen",
+      "intro": "Legg SBSK på hjem-skjermen, så åpner kalenderen seg som en app.",
+      "button": "Installer appen",
+      "ios1": "Trykk på Del-knappen i Safari.",
+      "ios2": "Velg «Legg til på Hjem-skjerm».",
+      "ios3": "Åpne SBSK fra Hjem-skjermen."
     }
   },
   "data": {

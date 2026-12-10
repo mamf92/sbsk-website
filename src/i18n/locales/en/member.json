@@ -120,6 +120,14 @@
       "policy": "the privacy policy",
       "and": "and",
       "terms": "the terms"
+    },
+    "app": {
+      "title": "Install the app",
+      "intro": "Add SBSK to your home screen and the calendar opens like an app.",
+      "button": "Install the app",
+      "ios1": "Tap the Share button in Safari.",
+      "ios2": "Choose “Add to Home Screen”.",
+      "ios3": "Open SBSK from your Home Screen."
     }
   },
   "data": {

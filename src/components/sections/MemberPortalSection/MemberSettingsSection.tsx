@@ -16,6 +16,8 @@ import { useAuth } from '../../../hooks/authContext/authContext';
 import { memberPortalEnabled } from '../../../utils/featureFlags';
 import { useMemberT } from '../../../i18n';
 import MyDataPanel from './MyDataPanel';
+import { InstallApp } from './InstallApp';
+import { useCanInstallApp } from '../../../utils/pwa';
 
 /**
  * `/medlemsportal/innstillinger`: password, sign-in sessions, visibility and privacy, with
@@ -26,6 +28,7 @@ import MyDataPanel from './MyDataPanel';
  */
 export default function MemberSettingsSection({ profile }: { profile: Profile }) {
   const { t } = useMemberT();
+  const canInstall = useCanInstallApp();
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Panel title={t('settings.password.title')}>
@@ -48,6 +51,11 @@ export default function MemberSettingsSection({ profile }: { profile: Profile })
         </Panel>
       )}
       {memberPortalEnabled && <MyDataPanel profile={profile} />}
+      {canInstall && (
+        <Panel title={t('settings.app.title')} className="md:col-span-2">
+          <InstallApp />
+        </Panel>
+      )}
     </div>
   );
 }

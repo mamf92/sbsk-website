@@ -1,5 +1,7 @@
 import * as React from 'react';
 import { motionIsReduced } from '../../utils/motion';
+import { PIPS } from '../../utils/dieFace';
+import { setDieFavicon } from '../../utils/favicon';
 
 export interface DiceLogoHandle {
   roll: () => void;
@@ -9,21 +11,6 @@ type DiceLogoProps = Omit<React.ButtonHTMLAttributes<HTMLButtonElement>, 'childr
   size?: number;
   initialFace?: 1 | 2 | 3 | 4 | 5 | 6;
   onRoll?: (face: number) => void;
-};
-
-const COLS = { l: 58, c: 90, r: 122 } as const;
-const ROWS = { t: 52, m: 90, b: 128 } as const;
-type Col = keyof typeof COLS;
-type Row = keyof typeof ROWS;
-const P = (col: Col, row: Row): [number, number] => [COLS[col], ROWS[row]];
-
-const PIPS: Record<number, [number, number][]> = {
-  1: [P('c', 'm')],
-  2: [P('l', 't'), P('r', 'b')],
-  3: [P('l', 't'), P('c', 'm'), P('r', 'b')],
-  4: [P('l', 't'), P('r', 't'), P('l', 'b'), P('r', 'b')],
-  5: [P('l', 't'), P('r', 't'), P('c', 'm'), P('l', 'b'), P('r', 'b')],
-  6: [P('l', 't'), P('r', 't'), P('l', 'm'), P('r', 'm'), P('l', 'b'), P('r', 'b')],
 };
 
 const STORAGE_KEY = 'sbsk-dice-face';
@@ -61,6 +48,8 @@ export const DiceLogo = React.forwardRef<DiceLogoHandle, DiceLogoProps>(
         clearInterval(iv);
         const final = 1 + Math.floor(Math.random() * 6);
         setFace(final);
+        // Easter egg: the tab icon follows the die.
+        setDieFavicon(final);
         try {
           if (!initialFace) localStorage.setItem(STORAGE_KEY, String(final));
         } catch {
