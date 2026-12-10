@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 
+test.use({ serviceWorkers: 'allow' });
+
 // Sanity and Supabase are unreachable in sandboxes; an empty answer is enough for the shell.
 test.beforeEach(async ({ page }) => {
   await page.route('**://*.sanity.io/**', (route) =>
