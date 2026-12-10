@@ -1,9 +1,15 @@
 # Phase 7 — Event community: who is coming, event chat and game tables
 
 Status: planned (2026-11-13). Last phase of roadmap v2.
-Base branch: `main` (confirmed by Martin 2026-11-13). One PR per work package, into `main`.
-Supersedes `docs/plans/ideas/02-game-tables.md` (on the `redesign` branch). The table design
-from that idea plan is folded in here and changed to fit the phases that came after it.
+
+> **Update 2026-12-10:** the game tables are redesigned as «Spillbordet», a floor of game
+> tables picked from the club's Brettspill list, at the bottom of a level 2 event page for
+> members. See `phase-7-spillbordet.md`. It replaces D11 and D12, §3 «Spillbord», §4.4, the
+> `table_*` rows of §6 and WP6–WP7. The chat (WP3–WP5, WP8) is parked until the board asks for
+> it. Where the two files disagree, `phase-7-spillbordet.md` wins.
+> Base branch: `main` (confirmed by Martin 2026-11-13). One PR per work package, into `main`.
+> Supersedes `docs/plans/ideas/02-game-tables.md` (on the `redesign` branch). The table design
+> from that idea plan is folded in here and changed to fit the phases that came after it.
 
 Depends on:
 
@@ -119,7 +125,7 @@ Spillbord plus Deltakere sit on the right, with no tabs.
 5. A paused member sees "Du kan ikke skrive i chatten før {dato}." and the composer is
    disabled.
 
-**Spillbord**
+**Spillbord** (superseded by `phase-7-spillbordet.md` §2 and §6)
 
 1. A list of `TableCard`s sorted by start time, with filters: tag chips (multi-select,
    `aria-pressed`) and "Har ledig plass".
@@ -405,7 +411,9 @@ error codes that the client maps in `communityErrors.ts`):
 `revoke execute … from public, anon` on every function above, and `grant execute … to
 authenticated` (each checks its own role).
 
-### 4.4 Game tables (WP6)
+### 4.4 Game tables (WP6) — superseded
+
+Replaced by `phase-7-spillbordet.md` §4. Kept below for the record only.
 
 ```sql
 create type public.table_tag as enum ('beginner', 'teaching', 'quick', 'heavy', 'english');
@@ -580,6 +588,8 @@ Run the copy past the `design:ux-copy` skill in WP4 and WP7.
 
 ## 6. Notifications (additions to the phase 5 registry)
 
+The `table_*` rows are dropped by `phase-7-spillbordet.md` (open question 5 there).
+
 Add these rows to the category table in `phase-5-pwa-notifications.md` in WP8, so there stays
 one registry. All are opt-in under phase 5's rules, follow quiet hours, and never put message
 text or other members' names in the notification. The click target is the member page with
@@ -600,6 +610,8 @@ same plain-text handling as the chat. The service worker shows text, never HTML.
 ---
 
 ## 7. Work packages (one PR each, into `main`)
+
+WP6–WP7 are replaced by T0–T3 in `phase-7-spillbordet.md` §7. WP3–WP5 and WP8 are parked.
 
 | WP  | Title                                                                                                         | Depends on                                             | Size | Done when                                                                                                                                                                                                          |
 | --- | ------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ---- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
