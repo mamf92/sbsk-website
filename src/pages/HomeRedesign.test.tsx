@@ -99,9 +99,9 @@ const renderPage = () =>
   );
 
 describe('HomeRedesign', () => {
-  it('makes the next game night the hero', () => {
+  it('makes the next event the hero', () => {
     renderPage();
-    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByText('Torsdag 10. desember')).toBeInTheDocument();
     expect(within(hero).getByText('om 13 dager')).toBeInTheDocument();
     expect(within(hero).getByRole('button', { name: /Legg i kalenderen/ })).toBeInTheDocument();
@@ -131,8 +131,7 @@ describe('HomeRedesign', () => {
     expect(titles).toEqual(['Julespillkveld', 'Vårturnering']);
   });
 
-  it('v1: pins the newest post beside the next event and drops the newcomer path', () => {
-    v1 = true;
+  it('pins the newest post beside the next event and keeps the newcomer path', () => {
     renderPage();
     const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByRole('link', { name: /Innlegg a/ })).toHaveAttribute(
@@ -140,14 +139,19 @@ describe('HomeRedesign', () => {
       '/innlegg/a',
     );
     expect(screen.queryByText('Første gang? Bare møt opp!')).toBeNull();
-    expect(screen.queryByRole('heading', { name: 'Tre trekk, så er du i gang' })).toBeNull();
+    expect(screen.getByRole('heading', { name: 'Tre trekk, så er du i gang' })).toBeInTheDocument();
     // Oppslagstavla shows the others, never the hero's post a second time.
     expect(screen.getAllByRole('link', { name: /Innlegg a/ })).toHaveLength(1);
     expect(screen.getByRole('link', { name: /Innlegg b/ })).toBeInTheDocument();
   });
 
-  it('v1: a «Forsidenyhet» post wins over a newer one', () => {
+  it('v1: drops the newcomer path', () => {
     v1 = true;
+    renderPage();
+    expect(screen.queryByRole('heading', { name: 'Tre trekk, så er du i gang' })).toBeNull();
+  });
+
+  it('a «Forsidenyhet» post wins over a newer one', () => {
     loaderData = { ...loaderData, pinnedPost: post('b') };
     renderPage();
     const hero = screen.getByRole('region', { name: 'Neste arrangement' });
@@ -155,8 +159,7 @@ describe('HomeRedesign', () => {
     expect(within(hero).queryByRole('link', { name: /Innlegg a/ })).toBeNull();
   });
 
-  it('v1: «Neste arrangement» is the first event of any kind, named by what it is', () => {
-    v1 = true;
+  it('«Neste arrangement» is the first event of any kind, named by what it is', () => {
     loaderData = {
       ...loaderData,
       events: [
@@ -172,8 +175,7 @@ describe('HomeRedesign', () => {
     expect(within(hero).getByText('Catan-turnering')).toBeInTheDocument();
   });
 
-  it('v1: a festival day stands for the whole festival, name and dates', () => {
-    v1 = true;
+  it('a festival day stands for the whole festival, name and dates', () => {
     const festival = { slug: 'bgm-xix', name: 'Board Game Masters XIX', series: 'bgm' as const };
     loaderData = {
       ...loaderData,
@@ -189,8 +191,29 @@ describe('HomeRedesign', () => {
     expect(within(hero).getByText('28.–30. november')).toBeInTheDocument();
   });
 
-  it('v1: an ordinary game night is called «Spillkveld»', () => {
-    v1 = true;
+  it('the hero event is not repeated as a poster', () => {
+    loaderData = {
+      ...loaderData,
+      events: [
+        event('Vårturnering', '2026-11-28T10:00:00Z', { category: 'turnering' }),
+        event('Julespillkveld', '2026-12-17T16:00:00Z', { hasDetailPage: true, eventSlug: 'jul' }),
+      ],
+    };
+    renderPage();
+    const highlights = screen.getByRole('region', { name: 'Kommende høydepunkter' });
+    const titles = within(highlights)
+      .getAllByRole('heading', { level: 3 })
+      .map((h) => h.textContent);
+    expect(titles).toEqual(['Julespillkveld']);
+  });
+
+  it('hides Oppslagstavla when its only post stands in the hero', () => {
+    loaderData = { ...loaderData, posts: [post('a')] };
+    renderPage();
+    expect(screen.queryByRole('region', { name: 'Oppslagstavla' })).toBeNull();
+  });
+
+  it('an ordinary game night is called «Spillkveld»', () => {
     loaderData = { ...loaderData, events: [event('kveld', '2026-12-03T16:00:00Z')] };
     renderPage();
     const hero = screen.getByRole('region', { name: 'Neste arrangement' });
@@ -203,7 +226,7 @@ describe('HomeRedesign', () => {
       events: [event('Spillkveld', '2026-12-10T16:00:00Z', { frontPageNotice: ' Avlyst ' })],
     };
     renderPage();
-    const hero = screen.getByRole('region', { name: 'Neste spillkveld' });
+    const hero = screen.getByRole('region', { name: 'Neste arrangement' });
     expect(within(hero).getByText('Avlyst')).toBeInTheDocument();
     expect(within(hero).getByText('Beskjed:', { exact: false })).toBeInTheDocument();
   });
@@ -232,7 +255,8 @@ describe('HomeRedesign', () => {
     expect(within(hero).getByText('Hei, Kari!')).toBeInTheDocument();
     expect(await within(hero).findByText('2 kommer')).toBeInTheDocument();
     expect(within(hero).getByRole('button', { name: 'Meld av Spillkveld' })).toBeInTheDocument();
-    expect(await within(hero).findByText('Kveld nr. 8 for deg!')).toBeInTheDocument();
+    // The news note stands where the photo and its sticker were.
+    expect(within(hero).getByRole('link', { name: /Innlegg a/ })).toBeInTheDocument();
     // The member corner replaces «Tre trekk».
     expect(screen.queryByRole('heading', { name: 'Tre trekk, så er du i gang' })).toBeNull();
     const corner = screen.getByRole('region', { name: 'Ditt medlemskap' });

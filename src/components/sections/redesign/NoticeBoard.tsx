@@ -90,7 +90,7 @@ function Note({
 /**
  * One post as a note pinned to Oppslagstavla: white paper, a pin in the category's colour, a
  * slight tilt that straightens on hover. `lead` is the wide note with a larger photo and «Les
- * hele». Also pinned beside the next event on the front page v1 (`NextEventHero`).
+ * hele». Also pinned beside the next event on the front page (`NextEventHero`).
  */
 export function NoticeNote({
   post,

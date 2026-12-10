@@ -4,7 +4,7 @@ import { Link } from 'react-router-dom';
 /**
  * The navy hero of an event or festival page on the new pages: a back link, the page's own
  * heading and facts on the left, a picture on the right (under the text on a phone). The same
- * band, dot pattern and grid as the front page's «Neste spillkveld», so an event page reads as
+ * band, dot pattern and grid as the front page's «Neste arrangement», so an event page reads as
  * the next step from a poster.
  *
  * `wideMedia` gives the picture the larger column, for a banner that carries its own artwork.

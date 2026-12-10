@@ -10,9 +10,9 @@ test.beforeEach(async ({ page }) => {
   await stubSanityWithContent(page);
 });
 
-test('the next game night is the hero', async ({ page }) => {
+test('the next event is the hero', async ({ page }) => {
   await page.goto('/');
-  const hero = page.getByRole('region', { name: 'Neste spillkveld' });
+  const hero = page.getByRole('region', { name: 'Neste arrangement' });
   await expect(hero).toBeVisible();
   await expect(hero.getByRole('button', { name: /Legg i kalenderen/ })).toBeVisible();
   await expect(hero.getByRole('link', { name: 'Vis i kart' })).toBeVisible();
@@ -21,7 +21,7 @@ test('the next game night is the hero', async ({ page }) => {
 test('«Legg i kalenderen» offers a calendar choice, and the file downloads', async ({ page }) => {
   await page.goto('/');
   await page
-    .getByRole('region', { name: 'Neste spillkveld' })
+    .getByRole('region', { name: 'Neste arrangement' })
     .getByRole('button', { name: /Legg i kalenderen/ })
     .click();
   await expect(page.getByRole('menuitem', { name: 'Google Kalender' })).toBeVisible();
@@ -33,8 +33,11 @@ test('«Legg i kalenderen» offers a calendar choice, and the file downloads', a
 
 test('the notice board links to the posts, and «Alle innlegg» has a page', async ({ page }) => {
   await page.goto('/');
+  // The newest post stands in the hero; the board holds the rest.
+  const hero = page.getByRole('region', { name: 'Neste arrangement' });
+  await expect(hero.getByRole('link', { name: new RegExp(POSTS[0].title) })).toBeVisible();
   const board = page.getByRole('region', { name: 'Oppslagstavla' });
-  await expect(board.getByRole('link', { name: new RegExp(POSTS[0].title) })).toBeVisible();
+  await expect(board.getByRole('link', { name: new RegExp(POSTS[1].title) })).toBeVisible();
   await board.getByRole('link', { name: 'Alle innlegg' }).click();
   await expect(page).toHaveURL(/\/innlegg$/);
   await expect(page.getByRole('heading', { name: 'Innlegg', level: 1 })).toBeAttached();
@@ -49,7 +52,7 @@ test('special events get a poster', async ({ page }) => {
 test('the page has one main landmark and no horizontal scroll on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 800 });
   await page.goto('/');
-  await expect(page.getByRole('region', { name: 'Neste spillkveld' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Neste arrangement' })).toBeVisible();
   await expect(page.locator('main')).toHaveCount(1);
   // Measured on <main>: the shared header is checked by its own specs.
   const overflow = await page

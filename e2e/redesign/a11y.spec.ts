@@ -7,7 +7,7 @@ import { stubSupabase } from '../fixtures/supabase';
 
 // Each route with a landmark that proves the new page rendered.
 const ROUTES: [string, string][] = [
-  ['/', 'Neste spillkveld'],
+  ['/', 'Neste arrangement'],
   ['/kalender', 'Sesongen på ett brett'],
   ['/arrangementer/spillkveld-torsdag', 'Med støtte fra'],
   ['/board-game-masters', 'Program'],
