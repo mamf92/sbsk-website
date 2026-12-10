@@ -3,6 +3,8 @@ import MessagesPanel from '../components/sections/AdminPortalSection/MessagesPan
 import MembersSummary from '../components/sections/AdminPortalSection/MembersSummary';
 import PosterPromptPanel from '../components/sections/AdminPortalSection/PosterPromptPanel';
 import UpcomingEventsPanel from '../components/sections/AdminPortalSection/UpcomingEventsPanel';
+import { InstallAppCard } from '../components/sections/InstallAppCard';
+import { BOARD_INSTALL_COPY } from '../content/installCopy';
 import type { adminOverviewLoader } from '../loaders/admin-portal-loaders';
 
 export default function AdminOverview() {
@@ -19,6 +21,7 @@ export default function AdminOverview() {
         <MessagesPanel messages={messages} />
         <MembersSummary members={members} seasonStatus={seasonStatus} />
         <PosterPromptPanel />
+        <InstallAppCard copy={BOARD_INSTALL_COPY} />
       </div>
     </div>
   );
