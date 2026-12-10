@@ -12,6 +12,7 @@ import HomeRedesign from './pages/HomeRedesign';
 import { initTheme } from './utils/theme';
 import { initMotion } from './utils/motion';
 import { recoverFromStaleChunks } from './utils/staleChunkReload';
+import { captureInstallPrompt, registerServiceWorker } from './utils/pwa';
 import { restoreGithubPagesRoute } from './utils/githubPagesRedirect';
 import StudioRoute from './pages/StudioRoute';
 import RouteError from './components/sections/RouteError';
@@ -110,6 +111,8 @@ restoreGithubPagesRoute();
 initTheme();
 initMotion();
 recoverFromStaleChunks();
+captureInstallPrompt();
+void registerServiceWorker();
 
 const router = createBrowserRouter(
   [

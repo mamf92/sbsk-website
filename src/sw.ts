@@ -1,0 +1,80 @@
+/// <reference lib="webworker" />
+// The service worker: makes the site installable and keeps the shell and the calendar working
+// without a connection. Built by vite-plugin-pwa (`injectManifest`), which fills in
+// `self.__WB_MANIFEST` with the list of files to precache. Plan: docs/plans/phase-5-pwa-notifications.md.
+//
+// What is cached, and what is never cached:
+//  - the app shell (precache), and Sanity content and images (runtime, see below);
+//  - Supabase and its Edge Functions are NEVER cached: they carry personal data and sign-in.
+import { clientsClaim } from 'workbox-core';
+import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-precaching';
+import { registerRoute } from 'workbox-routing';
+import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
+import { ExpirationPlugin } from 'workbox-expiration';
+
+declare const self: ServiceWorkerGlobalScope & {
+  __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
+};
+
+const NAVIGATION_TIMEOUT_MS = 3000;
+const DAY = 24 * 60 * 60;
+
+cleanupOutdatedCaches();
+precacheAndRoute(self.__WB_MANIFEST);
+
+// A new worker waits until the visitor presses "Oppdater" in the toast (src/utils/pwa.ts).
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') void self.skipWaiting();
+});
+clientsClaim();
+
+// Supabase first, so nothing below can ever match it. Say it out loud so nobody adds caching
+// later without seeing this.
+registerRoute(({ url }) => url.hostname.endsWith('.supabase.co'), new NetworkOnly());
+
+// Page loads: the network first, then the precached shell. The shell also answers when the host
+// replies 404, which is what GitHub Pages does for every client route (public/404.html is the
+// first-visit workaround; an installed visitor never needs it).
+registerRoute(
+  ({ request, url }) => request.mode === 'navigate' && !url.pathname.includes('/studio'),
+  async ({ request }) => {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+      const response = await fetch(request, { signal: controller.signal });
+      clearTimeout(timer);
+      if (response.ok) return response;
+    } catch {
+      /* offline or slow: fall through to the shell */
+    }
+    return (
+      (await matchPrecache('index.html')) ??
+      (await matchPrecache('offline.html')) ??
+      Response.error()
+    );
+  },
+);
+
+// Calendar and event pages read from Sanity; yesterday's answer beats an empty page offline.
+registerRoute(
+  ({ url, request }) =>
+    request.method === 'GET' &&
+    (url.hostname.endsWith('.api.sanity.io') || url.hostname === 'apicdn.sanity.io'),
+  new NetworkFirst({
+    cacheName: 'sanity-content',
+    networkTimeoutSeconds: 3,
+    plugins: [new ExpirationPlugin({ maxEntries: 50, maxAgeSeconds: DAY })],
+  }),
+);
+
+registerRoute(
+  ({ url }) => url.hostname === 'cdn.sanity.io',
+  new StaleWhileRevalidate({
+    cacheName: 'sanity-images',
+    plugins: [
+      // Only real (status 200) responses: an opaque one hides its status and could be an error.
+      { cacheWillUpdate: async ({ response }) => (response.status === 200 ? response : null) },
+      new ExpirationPlugin({ maxEntries: 150, maxAgeSeconds: 7 * DAY }),
+    ],
+  }),
+);

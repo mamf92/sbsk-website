@@ -42,6 +42,10 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    // The app registers a service worker. Requests a worker makes are invisible to `page.route`,
+    // so with it running the specs that stub or fail a backend would hit the real network.
+    // Only e2e/pwa.spec.ts, which is about the worker, switches it back on.
+    serviceWorkers: 'block',
     // A Norwegian visitor, the club's audience. With VITE_ENABLE_I18N on, the browser language
     // picks the first-visit locale, and Playwright's default (en-US) would make every spec an
     // English visit. Specs about English set it themselves.
