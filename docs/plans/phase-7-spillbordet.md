@@ -250,6 +250,20 @@ Questions 4–7 keep the recommendation below until Martin says otherwise.
   reason would be redacted in the audit log anyway).
 - **Export:** `member_data_export()` gains `gameTableSeats`.
 
+### T2–T3 as built (11 Dec)
+
+- **Member page:** `/medlemsportal/arrangementer/:slug` renders `EventPageRedesign` for any
+  event, so a level 1 game night has Spillbordet too (PR #407). A festival slug redirects to
+  its public page. Members' event links (front page, season board, Min side) go there when the
+  event has no public page. New design only, like Spillbordet itself.
+- **Festival days:** the festival page shows Spillbordet with a day switcher, one floor per day
+  still to come (`scope_id` = the day's `_key`). A seat there does not sign anyone up, since the
+  festival's sign-up is outside the club's own. The caps (5 suggestions, 15 seats) count the
+  whole festival, not each day.
+- **Board view:** door check-in (`/styreportal/innsjekk/:eventId`, new design) lists every
+  table with names, grouped by day for a festival. The board removes a game table or one member
+  after a second click; the database writes the audit row. «Åpen for alt» itself stays.
+
 ## Open questions (as asked on 10 Dec)
 
 1. **Round or square tables?** Recommendation: **square**. Box art is square, the Brettspill

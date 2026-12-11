@@ -20,6 +20,8 @@ export interface AdminEvent {
   location: string | null;
   slug: string | null;
   hasDetailPage: boolean;
+  /** A festival's days (`_key` is Spillbordet's scope); null for an event. */
+  days?: { _key: string; date: string }[] | null;
 }
 
 const ADMIN_EVENT_PROJECTION = `{
@@ -31,7 +33,8 @@ const ADMIN_EVENT_PROJECTION = `{
   "category": select(_type == "festival" => "festival", category),
   "location": coalesce(location, venue.name, days[0].venue.name),
   "slug": slug.current,
-  "hasDetailPage": select(_type == "festival" => true, hasDetailPage == true)
+  "hasDetailPage": select(_type == "festival" => true, hasDetailPage == true),
+  "days": days[]{ _key, date }
 }`;
 
 // `end >= $from` keeps an event that is under way; festivals compare dates, so `$fromDate`.

@@ -56,6 +56,43 @@ export async function getFloor(eventId: string, scopeId = ''): Promise<FloorTabl
   );
 }
 
+export interface AdminFloorTable extends FloorTable {
+  /** A festival day's `_key`; empty for an ordinary event. */
+  scope_id: string;
+}
+
+/**
+ * The board's view of an event's floor: every day at once, with every name (the view shows
+ * hidden members to an admin session). No photos: the board list does not show them.
+ */
+export async function getFloorForAdmin(eventId: string): Promise<AdminFloorTable[]> {
+  const { data, error } = await supabase
+    .from('game_table_floor')
+    .select('id, scope_id, kind, game_id, game_title, seat_count, me_seated, seats')
+    .eq('event_id', eventId)
+    .order('created_at', { ascending: true });
+  if (error) throw error;
+  return ((data ?? []) as (FloorRow & { scope_id: string })[]).map((table) => ({
+    ...table,
+    seats: table.seats.map((seat) => ({ ...seat, photo_url: '' })),
+  }));
+}
+
+/** The board takes a game table off the floor. Audited in the database. */
+export async function adminRemoveTable(tableId: string): Promise<void> {
+  const { error } = await supabase.rpc('game_table_admin_remove', { p_table_id: tableId });
+  if (error) throw error;
+}
+
+/** The board takes one member off a table. Audited in the database. */
+export async function adminRemoveSeat(tableId: string, supabaseId: string): Promise<void> {
+  const { error } = await supabase.rpc('game_table_admin_remove_seat', {
+    p_table_id: tableId,
+    p_supabase_id: supabaseId,
+  });
+  if (error) throw error;
+}
+
 /** «Foreslå et spill»: puts the game on the floor (or finds its table) and seats you there. */
 export async function suggestGame(args: {
   eventId: string;
