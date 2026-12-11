@@ -13,7 +13,7 @@ import { Input } from '../components/ui/Input';
 import { Segmented } from '../components/ui/Segmented';
 import { useAuth } from '../hooks/authContext/authContext';
 import { useRsvp } from '../hooks/useRsvp';
-import { memberPortalEnabled } from '../utils/featureFlags';
+import { eventSignupEnabled, memberPortalEnabled } from '../utils/featureFlags';
 import { countdownLabel } from '../utils/eventHighlights';
 import { FOCUS_EVENT_PARAM } from '../utils/eventLinks';
 import { groupByMonth } from '../utils/groupByMonth';
@@ -68,6 +68,8 @@ export default function CalendarAll() {
   const [params, setParams] = useSearchParams();
   const { isAuthenticated, user } = useAuth();
   const member = memberPortalEnabled && isAuthenticated && !!user;
+  // «★ Mine» lists the member's sign-ups, so it needs event sign-up on.
+  const mineFilter = member && eventSignupEnabled;
   const rsvp = useRsvp(events);
   // `?arrangement=<id>`: a link from the front page or /kalender for an event with no page of its
   // own. That event starts open, scrolled into view, with a pulsing ring.
@@ -83,7 +85,7 @@ export default function CalendarAll() {
   const [text, setText] = useState(q);
   const rawKategori = params.get('kategori') ?? 'alle';
   const kategori = (
-    KATEGORIER.has(rawKategori) && (rawKategori !== 'mine' || member) ? rawKategori : 'alle'
+    KATEGORIER.has(rawKategori) && (rawKategori !== 'mine' || mineFilter) ? rawKategori : 'alle'
   ) as Kategori;
   const visning = params.get('visning') === 'maned' ? 'maned' : 'liste';
   const focusEvent = focusId ? events.find((event) => event._id === focusId) : undefined;
@@ -137,7 +139,7 @@ export default function CalendarAll() {
   const coming = inSet.filter((event) => !isPast(event));
   const past = inSet.filter(isPast).reverse();
   const filtered = !!q.trim() || kategori !== 'alle';
-  const filters: typeof FILTERS = member
+  const filters: typeof FILTERS = mineFilter
     ? [...FILTERS, { value: 'mine', label: '★ Mine', chip: 'neutral' }]
     : FILTERS;
 

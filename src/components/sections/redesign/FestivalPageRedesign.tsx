@@ -18,6 +18,7 @@ import { useIsMember } from '../../../hooks/useIsMember';
 import { VenueDetails } from './VenueDetails';
 import { PrintProgram } from '../FestivalPage/PrintProgram';
 import { useCalendarLabels, useEventsT } from '../../../i18n';
+import { gameTablesEnabled } from '../../../utils/featureFlags';
 import { pickLocale } from '../../../i18n/pickLocale';
 import { useLocale, useTranslatedContent } from '../../../hooks/locale/useLocale';
 import { components } from '../../../sanity/editors/portableTextComponents';
@@ -413,7 +414,7 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
         </div>
       ) : null}
 
-      {member && floorDays.length > 0 && (
+      {member && gameTablesEnabled && floorDays.length > 0 && (
         <div className="max-w-shell text-darkestblue mx-auto px-4 pb-12 sm:px-6 dark:text-white print:hidden">
           <GameFloorSection eventId={festival._id} signUp={false} days={floorDays} />
         </div>

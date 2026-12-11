@@ -42,7 +42,13 @@ import { memberCardLoader } from './loaders/member-card-loader';
 import { onboardingLoader } from './loaders/onboarding-loader';
 import { twoFactorChallengeLoader, twoFactorSetupLoader } from './loaders/two-factor-loaders';
 import { newPasswordLoader } from './loaders/new-password-loader';
-import { memberPortalEnabled, portalRoutesEnabled, redesignEnabled } from './utils/featureFlags';
+import {
+  badgesEnabled,
+  gameTablesEnabled,
+  memberPortalEnabled,
+  portalRoutesEnabled,
+  redesignEnabled,
+} from './utils/featureFlags';
 
 // Every page below the home page is its own chunk. Lighthouse measured ~58% of the entry bundle
 // unused on the home page (#222) — that was thirteen other pages' markup and component trees,
@@ -232,7 +238,7 @@ const router = createBrowserRouter(
                   // An event's member page with Spillbordet (docs/plans/phase-7-spillbordet.md):
                   // every event, the level 1 game nights included. New design only, like
                   // Spillbordet itself; members only (requireMember in the loader).
-                  ...(redesignEnabled && memberPortalEnabled
+                  ...(redesignEnabled && gameTablesEnabled
                     ? [
                         {
                           path: 'medlemsportal/arrangementer/:id',
@@ -255,7 +261,7 @@ const router = createBrowserRouter(
                             element: <MemberOverviewRedesign />,
                             loader: memberOverviewLoader,
                           },
-                          { path: 'merker', element: <MemberBadges /> },
+                          ...(badgesEnabled ? [{ path: 'merker', element: <MemberBadges /> }] : []),
                           {
                             path: 'medlemskort',
                             element: <MemberCardRedesign />,

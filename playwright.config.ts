@@ -31,6 +31,16 @@ const SERVER_ENV = {
   VITE_ENABLE_CONTACT_FORM: 'true',
   // On in production too, since the event pages were translated (#185).
   VITE_ENABLE_I18N: 'true',
+  // Every other flag pinned too, so the suite does not change when a `live` value in
+  // src/config/features.ts is flipped. The `redesign` project below turns the new design on.
+  VITE_ENABLE_REDESIGN: 'false',
+  VITE_ENABLE_PORTAL_ROUTES: 'true',
+  VITE_ENABLE_EVENT_SIGNUP: 'true',
+  VITE_ENABLE_GAME_TABLES: 'true',
+  VITE_ENABLE_BADGES: 'true',
+  VITE_ENABLE_INSTALL_APP: 'true',
+  VITE_ENABLE_PUSH: 'true',
+  VITE_ENABLE_MEMBER_PUSH: 'false',
 };
 
 export default defineConfig({

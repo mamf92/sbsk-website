@@ -18,7 +18,12 @@ import type { MyBadge } from '../../../../supabase/queryHelpers/badges';
 import { badgeDescription, badgeName, nextBadge, progressText } from '../../../../utils/badges';
 import { timeRange } from '../../../../utils/eventDateFormat';
 import { eventLink } from '../../../../utils/eventLinks';
-import { redesignEnabled } from '../../../../utils/featureFlags';
+import {
+  badgesEnabled,
+  eventSignupEnabled,
+  gameTablesEnabled,
+  redesignEnabled,
+} from '../../../../utils/featureFlags';
 import type { MemberOverviewData } from '../../../../loaders/member-overview-loader';
 
 /**
@@ -64,20 +69,23 @@ export function MemberOverviewRedesign({
             })}
           </Alert>
         )}
-        <section aria-labelledby="mine-pameldinger" className="flex flex-col gap-2">
-          <SectionHeading
-            id="mine-pameldinger"
-            title={t('overview.mine.title')}
-            kicker={t('overview.mine.kicker')}
-            action={<TextLink to="/kalender">{t('overview.calendarLink')}</TextLink>}
-          />
-          {mine.length > 0 ? (
-            <ul>{mine.map(row)}</ul>
-          ) : (
-            <p className="font-body py-4">{t('overview.mine.empty')}</p>
-          )}
-        </section>
-        {openSuggestions.length > 0 && (
+        {/* Sign-ups and suggestions only with event sign-up on (src/config/features.ts). */}
+        {eventSignupEnabled && (
+          <section aria-labelledby="mine-pameldinger" className="flex flex-col gap-2">
+            <SectionHeading
+              id="mine-pameldinger"
+              title={t('overview.mine.title')}
+              kicker={t('overview.mine.kicker')}
+              action={<TextLink to="/kalender">{t('overview.calendarLink')}</TextLink>}
+            />
+            {mine.length > 0 ? (
+              <ul>{mine.map(row)}</ul>
+            ) : (
+              <p className="font-body py-4">{t('overview.mine.empty')}</p>
+            )}
+          </section>
+        )}
+        {eventSignupEnabled && openSuggestions.length > 0 && (
           <section aria-labelledby="forslag-til-deg" className="flex flex-col gap-2">
             <SectionHeading
               id="forslag-til-deg"
@@ -89,7 +97,7 @@ export function MemberOverviewRedesign({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-8">
-        <NextBadgeCard badges={badges} />
+        {badgesEnabled && <NextBadgeCard badges={badges} />}
         <BenefitsCard />
         <MemberInstallCard />
       </div>
@@ -125,7 +133,7 @@ function EventRow({
       eventSlug: event.slug ?? undefined,
     },
     // Min side is for members only: a game night links to its member page (Spillbordet).
-    { member: redesignEnabled },
+    { member: redesignEnabled && gameTablesEnabled },
   );
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 border-b border-black/15 py-4 last:border-b-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 dark:border-white/15">

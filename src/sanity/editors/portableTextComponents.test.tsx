@@ -49,8 +49,20 @@ describe('portableTextComponents — external link', () => {
 
 describe('portableTextComponents — internal link', () => {
   it('renders a known route pasted as a full absolute URL as a router Link', () => {
-    renderMark(InternalLinkMark, 'https://mamf92.github.io/kalender');
+    renderMark(InternalLinkMark, 'https://mamf92.github.io/sbsk-website/kalender');
     expect(screen.getByRole('link', { name: 'Lenketekst' })).toHaveAttribute('href', '/kalender');
+  });
+
+  it("renders a known route on the club's domain as a router Link", () => {
+    renderMark(InternalLinkMark, 'https://stavangerbrettspillklubb.no/kalender');
+    expect(screen.getByRole('link', { name: 'Lenketekst' })).toHaveAttribute('href', '/kalender');
+  });
+
+  it("does not take another site's matching path for one of ours", () => {
+    renderMark(InternalLinkMark, 'https://partner.no/kalender');
+    // An internal-link mark that resolves to no route of ours drops to plain text.
+    expect(screen.queryByRole('link')).not.toBeInTheDocument();
+    expect(screen.getByText('Lenketekst')).toBeInTheDocument();
   });
 
   it('renders a bare known path as a router Link', () => {

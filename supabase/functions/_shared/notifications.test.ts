@@ -128,6 +128,9 @@ describe('isBase64Url', () => {
 describe('allowedOrigin', () => {
   it('echoes only our own origins', () => {
     expect(allowedOrigin('https://mamf92.github.io')).toBe('https://mamf92.github.io');
+    expect(allowedOrigin('https://stavangerbrettspillklubb.no')).toBe(
+      'https://stavangerbrettspillklubb.no',
+    );
     expect(allowedOrigin('https://evil.example')).toBeNull();
     expect(allowedOrigin(null)).toBeNull();
     expect(allowedOrigin('https://new.example', ['https://new.example'])).toBe(

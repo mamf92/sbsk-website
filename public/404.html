@@ -28,16 +28,19 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-l82CoKbUEsbBA9f8Ii+RUY3K3HkF/MIhRaQVVtg8W/E='; base-uri 'none'"
+      content="default-src 'none'; script-src 'sha256-YzocLsRiQDfXCkuGwdNZhRfIqRzW5bAvv57KQPAaenI='; base-uri 'none'"
     />
   </head>
   <body>
     <script>
       // Single Page Apps for GitHub Pages, MIT — https://github.com/rafgraph/spa-github-pages
-      // pathSegmentsToKeep=1: this site is served at <user>.github.io/sbsk-website/. The redesign
-      // preview is a second build at <user>.github.io/sbsk-website/redesign/, which keeps 2.
+      // On <user>.github.io the site lives under /sbsk-website/, one segment to keep; on the
+      // club's own domain it is at the root, none. The redesign preview is a second build one
+      // segment deeper, at <base>/redesign/.
       var l = window.location;
-      var pathSegmentsToKeep = /^\/[^/]+\/redesign(\/|$)/.test(l.pathname) ? 2 : 1;
+      var base = /\.github\.io$/.test(l.hostname) ? 1 : 0;
+      var rest = l.pathname.split('/').slice(1 + base).join('/');
+      var pathSegmentsToKeep = base + (/^redesign(\/|$)/.test(rest) ? 1 : 0);
       l.replace(
         l.protocol +
           '//' +

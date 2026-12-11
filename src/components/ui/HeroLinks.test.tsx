@@ -87,16 +87,15 @@ describe('HeroLinks', () => {
   // The URL an editor is most likely to paste is the one from their address bar. Handing that
   // to navigate() verbatim — which the home hero used to do — lands on the 404 page.
   //
-  // The expected path carries `/sbsk-website` because `VITE_BASE` is unset under vitest, so
-  // there is no basename to strip; on Pages it resolves to `/om-oss`, which
-  // `internalLinks.test.ts` pins with the basename stubbed. Asserted on `textContent` rather
-  // than `toHaveTextContent`, which is a substring match and would have passed either way.
+  // The old GitHub Pages address always loses its `/sbsk-website` repository path, whatever
+  // the build's base (src/config/site.ts). Asserted on `textContent` rather than
+  // `toHaveTextContent`, which is a substring match and would have passed either way.
   it('navigates in-app for a full URL copied from the deployed site', async () => {
     const user = userEvent.setup();
     renderLinks([{ label: 'Om oss', url: 'https://mamf92.github.io/sbsk-website/om-oss' }]);
 
     await user.click(screen.getByRole('button', { name: /Om oss/ }));
-    expect(screen.getByTestId('path').textContent).toBe('/sbsk-website/om-oss');
+    expect(screen.getByTestId('path').textContent).toBe('/om-oss');
   });
 
   // Neither half of a link row was required until this shipped, so a published document can

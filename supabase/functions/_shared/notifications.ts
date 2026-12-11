@@ -193,6 +193,8 @@ export function isBase64Url(value: unknown, maxLength: number): value is string 
 }
 
 const ALLOWED_ORIGINS = [
+  // The club's domain from the launch on (docs/LAUNCH_DOMAIN.md); the github.io address before.
+  'https://stavangerbrettspillklubb.no',
   'https://mamf92.github.io',
   'http://localhost:5173',
   'http://localhost:4173',

@@ -1,11 +1,14 @@
 name: Build site
 description: >-
   Build the live site from the current checkout into ./dist, then build the same checkout again
-  with the redesign flag on into ./dist/redesign/ as a noindex preview. Both share one GitHub Pages deployment,
+  as the /redesign/ preview into ./dist/redesign/ (noindex). Both share one GitHub Pages deployment,
   because a repository only gets one Pages site and each deploy replaces the whole of it: the
   live build and the preview have to be uploaded together or one wipes the other.
 
-# The caller checks out `main` and runs ./.github/actions/setup first.
+# The caller checks out `main`, runs ./.github/actions/setup and actions/configure-pages first.
+#
+# Which features each build shows is decided in src/config/features.ts (the `live` and
+# `preview` columns), not here. See docs/FEATURE_FLAGS.md.
 
 inputs:
   supabase-url:
@@ -13,6 +16,17 @@ inputs:
     required: true
   supabase-publishable-key:
     description: VITE_SUPABASE_PUBLISHABLE_KEY for both builds.
+    required: true
+  base-path:
+    description: >-
+      Where Pages serves the site, without a trailing slash: configure-pages' `base_path`.
+      "/sbsk-website" on mamf92.github.io, "" once the custom domain is set.
+    required: true
+  origin:
+    description: >-
+      The site's origin, configure-pages' `origin`: https://mamf92.github.io now,
+      https://stavangerbrettspillklubb.no once the custom domain is set. Used for absolute
+      links in the calendar feed.
     required: true
 
 runs:
@@ -23,47 +37,32 @@ runs:
       # Vite automatically — it must not be overwritten with a copy of index.html here, which
       # is what used to serve every deep link with a bare 404 status instead of the redirect.
       shell: bash
-      # The repository name from GITHUB_REPOSITORY ("owner/name"), not
-      # github.event.repository.name: a scheduled run's event has no repository object, and
-      # an empty name would make the base `//` (see .github/workflows/nightly.yml).
-      run: VITE_BASE="/${GITHUB_REPOSITORY#*/}/" npm run build
+      # configure-pages reports http:// until «Enforce HTTPS» is ticked; the feed's links must
+      # not depend on that, and Pages serves https either way.
+      run: SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/" npm run build
       env:
+        BASE_PATH: ${{ inputs.base-path }}
+        ORIGIN: ${{ inputs.origin }}
         VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
-        # Member portal on (26 Nov 2026, opened for testing): the Bli medlem form, board
-        # approval in the member list, member sign-up at /lag-medlemsprofil and the legal
-        # pages. Sign-up stays invite-only: the on_auth_user_created_before trigger refuses
-        # any email that is not an active row in members.
-        VITE_ENABLE_MEMBER_PORTAL: 'true'
-        # Implied by the flag above; kept so turning the portal off again leaves the board's
-        # URL-only routes (/login, /styreportal) in place.
-        VITE_ENABLE_PORTAL_ROUTES: 'true'
-        # On since 1 Dec 2026 (Martin's call): the board reads messages in the Styreportal
-        # («Meldinger», docs/plans/board-inbox.md). No email notification yet.
-        VITE_ENABLE_CONTACT_FORM: 'true'
-        # The language toggle and English event pages (phase 1, #185): only /board-game-masters
-        # and /arrangementer/:id are translated, and the toggle shows only there.
-        VITE_ENABLE_I18N: 'true'
+        VITE_FEATURE_SET: live
 
     - name: Build redesign preview
-      # The same `main` checkout built a second time with VITE_ENABLE_REDESIGN on, so the preview
-      # shows the new front page and calendar on today's code and data (27 Nov 2026). It used to
-      # build the old `redesign` branch, which stopped at 12 Nov and is kept only for reference.
-      # Every other flag matches the live build. Only the root 404.html is ever served by Pages;
-      # it routes /<repo>/redesign/* deep links here.
+      # The same `main` checkout built a second time with the `preview` column of
+      # src/config/features.ts, so the board can try a feature on today's code and data before it
+      # goes live. Only the root 404.html is ever served by Pages; it routes <base>/redesign/*
+      # deep links here.
       shell: bash
       env:
+        BASE_PATH: ${{ inputs.base-path }}
+        ORIGIN: ${{ inputs.origin }}
         VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
-        VITE_ENABLE_MEMBER_PORTAL: 'true'
-        VITE_ENABLE_PORTAL_ROUTES: 'true'
-        VITE_ENABLE_CONTACT_FORM: 'true'
-        VITE_ENABLE_I18N: 'true'
-        VITE_ENABLE_REDESIGN: 'true'
+        VITE_FEATURE_SET: preview
       run: |
         live="$(mktemp -d)"
         mv dist "$live/dist"
-        VITE_BASE="/${GITHUB_REPOSITORY#*/}/redesign/" npm run build
+        SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/redesign/" npm run build
         rm -f dist/404.html
         # Keep the preview out of search results; robots.txt can't do it from a project subpath.
         sed -i 's|<head>|<head><meta name="robots" content="noindex, nofollow">|' dist/index.html

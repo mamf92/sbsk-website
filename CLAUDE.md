@@ -69,6 +69,10 @@ lives in `src/vite-env.d.ts`.
 
 ## Environment
 
+Feature flags: every switch lives in `src/config/features.ts` and is read through
+`src/utils/featureFlags.ts`. Hide unfinished work behind a flag; never rely on one for access
+control. See `docs/FEATURE_FLAGS.md`. The move to stavangerbrettspillklubb.no: `docs/LAUNCH_DOMAIN.md`.
+
 Only `VITE_*` variables reach the client via `import.meta.env` — never put a secret in one.
 `VITE_BASE` is `/` locally and `/sbsk-website/` on Pages; it feeds both Vite's `base` and the
 router `basename`. Supabase reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.

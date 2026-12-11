@@ -13,7 +13,7 @@ import { useRsvp } from '../hooks/useRsvp';
 import { useMemberHome } from '../hooks/useMemberHome';
 import { useUnreadPosts } from '../hooks/useUnreadPosts';
 import { useFrontPageV1 } from '../hooks/useFrontPageV1';
-import { memberPortalEnabled } from '../utils/featureFlags';
+import { eventSignupEnabled, memberPortalEnabled } from '../utils/featureFlags';
 import {
   eventHighlights,
   isSpecialEvent,
@@ -63,7 +63,9 @@ export default function HomeRedesign() {
   const rsvpEvents = [next, ...highlights.map((h) => h.event)].filter(
     (event): event is CalendarEventTypes => !!event && !event.festivalDay,
   );
-  const rsvp = useRsvp(member ? rsvpEvents : []);
+  // Sign-up buttons and «N kommer» only with event sign-up on (src/config/features.ts).
+  const signUp = member && eventSignupEnabled;
+  const rsvp = useRsvp(signUp ? rsvpEvents : []);
   const home = useMemberHome(member);
   const isNew = useUnreadPosts(member);
   const firstName = user?.name?.trim() || home?.me?.name || '';
@@ -116,7 +118,7 @@ export default function HomeRedesign() {
                   </p>
                 ) : null,
                 actions:
-                  next && takesClubSignUp(next, now) ? (
+                  signUp && next && takesClubSignUp(next, now) ? (
                     <div className="pt-2">
                       <EventSignUp event={next} rsvp={rsvp} size="lg" />
                     </div>
@@ -149,12 +151,12 @@ export default function HomeRedesign() {
           <PosterGrid
             highlights={highlights}
             attendance={(h) =>
-              member && h.event && takesClubSignUp(h.event, now)
+              signUp && h.event && takesClubSignUp(h.event, now)
                 ? `${rsvp.attendeesOf(h.event._id).length} kommer`
                 : visitorAttendance(h)
             }
             actions={(h) =>
-              member && h.event && takesClubSignUp(h.event, now) ? (
+              signUp && h.event && takesClubSignUp(h.event, now) ? (
                 <EventSignUp event={h.event} rsvp={rsvp} size="md" />
               ) : undefined
             }

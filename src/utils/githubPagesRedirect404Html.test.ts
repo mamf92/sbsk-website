@@ -42,14 +42,19 @@ describe('public/404.html', () => {
   // static asset, unreachable from unit tests through an import. `vm.runInNewContext` executes
   // the real, shipped bytes against a stubbed `window.location`, so this pins actual behaviour
   // rather than a reimplementation that could drift from what ships.
-  function runRedirectScript(pathname: string, search = '', hash = ''): string {
+  function runRedirectScript(
+    pathname: string,
+    search = '',
+    hash = '',
+    hostname = 'mamf92.github.io',
+  ): string {
     const script = extractScript(html);
     let redirectedTo: string | undefined;
     runInNewContext(script, {
       window: {
         location: {
           protocol: 'https:',
-          hostname: 'mamf92.github.io',
+          hostname,
           port: '',
           pathname,
           search,
@@ -97,5 +102,29 @@ describe('public/404.html', () => {
     ['/sbsk-website/redesignet', 'https://mamf92.github.io/sbsk-website/?/redesignet'],
   ])('sends %s to the index.html of the build that owns it', (pathname, expected) => {
     expect(runRedirectScript(pathname)).toBe(expected);
+  });
+
+  // On the club's own domain (docs/LAUNCH_DOMAIN.md) the site is served from the root, so no
+  // repository segment is kept; the preview is still one segment deep.
+  it.each([
+    ['/kalender', 'https://stavangerbrettspillklubb.no/?/kalender'],
+    ['/arrangementer/123', 'https://stavangerbrettspillklubb.no/?/arrangementer/123'],
+    ['/redesign/kalender', 'https://stavangerbrettspillklubb.no/redesign/?/kalender'],
+    ['/redesign', 'https://stavangerbrettspillklubb.no/redesign/?/'],
+    ['/redesignet', 'https://stavangerbrettspillklubb.no/?/redesignet'],
+  ])(
+    'on the custom domain, sends %s to the index.html of the build that owns it',
+    (pathname, expected) => {
+      expect(runRedirectScript(pathname, '', '', 'stavangerbrettspillklubb.no')).toBe(expected);
+    },
+  );
+
+  it('round-trips a custom-domain deep link through decodeGithubPagesRedirect', () => {
+    const url = new URL(
+      runRedirectScript('/arrangementer/123', '?a=1&b=2', '#info', 'stavangerbrettspillklubb.no'),
+    );
+    expect(decodeGithubPagesRedirect(url.pathname, url.search, url.hash)).toBe(
+      '/arrangementer/123?a=1&b=2#info',
+    );
   });
 });

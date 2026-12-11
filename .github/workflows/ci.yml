@@ -193,14 +193,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: ./.github/actions/setup
 
+      # Before the build: it reports where Pages serves the site. With a custom domain set in
+      # Settings > Pages the base path is empty and the origin is the domain; without one it is
+      # /sbsk-website on mamf92.github.io. The build follows, so the move to the club's domain
+      # needs no code change (docs/LAUNCH_DOMAIN.md).
+      - name: Configure GitHub Pages
+        id: pages
+        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+
       - name: Build live site and redesign preview
         uses: ./.github/actions/build-site
         with:
           supabase-url: ${{ vars.VITE_SUPABASE_URL }}
           supabase-publishable-key: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-
-      - name: Configure GitHub Pages
-        uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
+          base-path: ${{ steps.pages.outputs.base_path }}
+          origin: ${{ steps.pages.outputs.origin }}
 
       # Named per attempt: a re-run of this job uploads a second artifact into the same run, and
       # deploy-pages refuses to pick between two called «github-pages» (27 Nov, after a

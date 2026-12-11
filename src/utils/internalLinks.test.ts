@@ -24,11 +24,26 @@ describe('internalLinks — root basename (test env default)', () => {
     expect(internalLinkPath('/kalender')).toBe('/kalender');
   });
 
-  it('resolves an internal URL to its pathname unchanged', async () => {
+  // After the move to the club's domain the build's base is `/`, but links pasted before it
+  // still carry the old address and its repository path.
+  it('strips the repository path from an old GitHub Pages URL', async () => {
     const { internalLinkPath } = await import('./internalLinks');
-    expect(internalLinkPath('https://mamf92.github.io/sbsk-website/kalender')).toBe(
-      '/sbsk-website/kalender',
-    );
+    expect(internalLinkPath('https://mamf92.github.io/sbsk-website/kalender')).toBe('/kalender');
+    expect(internalLinkPath('https://mamf92.github.io/sbsk-website')).toBe('/');
+  });
+
+  it("recognizes the club's domain, with and without www", async () => {
+    const { isInternalLink, internalLinkPath } = await import('./internalLinks');
+    expect(isInternalLink('https://stavangerbrettspillklubb.no/kalender')).toBe(true);
+    expect(isInternalLink('https://www.stavangerbrettspillklubb.no/kalender')).toBe(true);
+    expect(isInternalLink('https://stavangerbrettspillklubb.no')).toBe(true);
+    expect(internalLinkPath('https://stavangerbrettspillklubb.no/kalender')).toBe('/kalender');
+  });
+
+  it('does not take a look-alike host or repository for the site', async () => {
+    const { isInternalLink } = await import('./internalLinks');
+    expect(isInternalLink('https://stavangerbrettspillklubb.no.evil.com/kalender')).toBe(false);
+    expect(isInternalLink('https://mamf92.github.io/sbsk-website-evil/kalender')).toBe(false);
   });
 });
 
@@ -55,5 +70,23 @@ describe('internalLinks — deployed basename (VITE_BASE=/sbsk-website/)', () =>
 
     expect(internalLinkPath('https://mamf92.github.io/sbsk-website')).toBe('/');
     expect(internalLinkPath('https://mamf92.github.io/sbsk-website/')).toBe('/');
+  });
+});
+
+describe('internalLinks — preview basename', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.resetModules();
+  });
+
+  it.each([
+    ['/sbsk-website/redesign/', 'https://mamf92.github.io/sbsk-website/redesign/kalender'],
+    ['/redesign/', 'https://stavangerbrettspillklubb.no/redesign/kalender'],
+    ['/redesign/', 'https://mamf92.github.io/sbsk-website/redesign/kalender'],
+  ])('with base %s, strips the preview path from %s', async (base, url) => {
+    vi.stubEnv('VITE_BASE', base);
+    vi.resetModules();
+    const { internalLinkPath } = await import('./internalLinks');
+    expect(internalLinkPath(url)).toBe('/kalender');
   });
 });

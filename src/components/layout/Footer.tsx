@@ -9,7 +9,7 @@ import { PUBLIC_INSTALL_COPY } from '../../content/installCopy';
 import { useInstallMode } from '../../utils/pwa';
 import { useMotion } from '../../hooks/motion/MotionContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import { memberPortalEnabled, portalRoutesEnabled } from '../../utils/featureFlags';
+import { memberPortalEnabled } from '../../utils/featureFlags';
 import { CLUB_EMAIL, CLUB_EMAIL_HREF } from '../../utils/contact';
 
 export default function Footer() {
@@ -80,7 +80,8 @@ export default function Footer() {
                 <NavLink to="/kontakt-oss" className={navLinkClassesBody}>
                   Kontakt oss
                 </NavLink>
-                {portalRoutesEnabled && (
+                {/* Only with the member portal: the board-only portal answers by URL, unlinked. */}
+                {memberPortalEnabled && (
                   <NavLink to="/login" className={navLinkClassesBody}>
                     Logg inn
                   </NavLink>
