@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Buttons';
 import { Checkbox } from '../../ui/Checkbox';
+import { memberPushEnabled, pushEnabled } from '../../../utils/featureFlags';
 import {
   currentPushState,
   disablePush,
@@ -15,7 +16,11 @@ import {
 } from '../../../supabase/queryHelpers/push';
 
 // The board portal is Norwegian only, and so is everything that is for the board.
-const CHOICES: { kind: NotificationKind; label: string }[] = [
+const MEMBER_CHOICES: { kind: NotificationKind; label: string }[] = [
+  { kind: 'event_reminder', label: 'Påminnelse dagen før et arrangement du er påmeldt til' },
+  { kind: 'club_news', label: 'Nytt innlegg fra klubben' },
+];
+const ADMIN_CHOICES: { kind: NotificationKind; label: string }[] = [
   { kind: 'admin_new_registration', label: 'Ny påmelding til et arrangement' },
   { kind: 'admin_new_member', label: 'Nytt medlem registrert' },
   { kind: 'admin_contact_message', label: 'Ny melding fra kontaktskjemaet' },
@@ -26,7 +31,17 @@ const CHOICES: { kind: NotificationKind; label: string }[] = [
  * send a test, switch off. The permission prompt is only ever opened from the button, never on
  * page load. Texts in a notification never name a person; the details are behind the sign-in.
  */
-export function NotificationSettings({ userId }: { userId: string }) {
+export function NotificationSettings({
+  userId,
+  isAdmin = false,
+}: {
+  userId: string;
+  isAdmin?: boolean;
+}) {
+  const choicesToShow = [
+    ...(memberPushEnabled ? MEMBER_CHOICES : []),
+    ...(pushEnabled && isAdmin ? ADMIN_CHOICES : []),
+  ];
   const [state, setState] = useState<PushState | null>(null);
   const [choices, setChoices] = useState<NotificationChoices>({});
   const [busy, setBusy] = useState(false);
@@ -83,7 +98,12 @@ export function NotificationSettings({ userId }: { userId: string }) {
   if (state === 'off') {
     return (
       <>
-        <p>Få beskjed om nye påmeldinger, medlemmer og meldinger. Teksten nevner aldri navn.</p>
+        <p>
+          {memberPushEnabled
+            ? 'Få påminnelser om arrangementer du er påmeldt til, og beskjed om nye innlegg.'
+            : 'Få beskjed om nye påmeldinger, medlemmer og meldinger.'}{' '}
+          Teksten nevner aldri navn.
+        </p>
         <Button
           size="sm"
           loading={busy}
@@ -109,7 +129,7 @@ export function NotificationSettings({ userId }: { userId: string }) {
   return (
     <>
       <p>Varsler er slått på for denne enheten. Velg hva du vil ha beskjed om.</p>
-      {CHOICES.map(({ kind, label }) => (
+      {choicesToShow.map(({ kind, label }) => (
         <label key={kind} className="flex items-start gap-3">
           <Checkbox
             checked={choices[kind] ?? true}

@@ -78,3 +78,4 @@ jobs:
           supabase functions deploy push-send --no-verify-jwt --use-api --project-ref "$PROJECT_REF"
           supabase functions deploy push-subscribe --no-verify-jwt --use-api --project-ref "$PROJECT_REF"
           supabase functions deploy push-test --no-verify-jwt --use-api --project-ref "$PROJECT_REF"
+          supabase functions deploy push-reminders --no-verify-jwt --use-api --project-ref "$PROJECT_REF"

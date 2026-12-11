@@ -10,7 +10,11 @@ import { useAuth } from '../../../../hooks/authContext/authContext';
 import { DeleteMyAccount, DownloadMyData } from '../../MemberPortalSection/MyDataPanel';
 import type { Profile } from '../../../../supabase/queryHelpers/getProfile';
 import { useMemberT } from '../../../../i18n';
-import { memberPortalEnabled, pushEnabled } from '../../../../utils/featureFlags';
+import {
+  memberPortalEnabled,
+  memberPushEnabled,
+  pushEnabled,
+} from '../../../../utils/featureFlags';
 
 /**
  * «Innstillinger» in the new design (docs/plans/redesign-member-portal.md, decision 9): one list
@@ -28,9 +32,9 @@ export function MemberSettingsRedesign({ profile }: { profile: Profile }) {
       <SettingsRow title={t('settings.password.title')}>
         <PasswordForm />
       </SettingsRow>
-      {pushEnabled && isAdmin && (
+      {(memberPushEnabled || (pushEnabled && isAdmin)) && (
         <SettingsRow title="Varsler">
-          <NotificationSettings userId={profile.supabase_id} />
+          <NotificationSettings userId={profile.supabase_id} isAdmin={isAdmin} />
         </SettingsRow>
       )}
       <SettingsRow title={t('settings.sessions.title')}>

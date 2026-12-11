@@ -1,6 +1,6 @@
 import { InstallAppCard } from '../InstallAppCard';
 import { useMemberT } from '../../../i18n';
-import { pushEnabled } from '../../../utils/featureFlags';
+import { memberPushEnabled } from '../../../utils/featureFlags';
 import type { InstallCopy } from '../../../content/installCopy';
 
 /** `InstallAppCard` with the member page's translated copy. */
@@ -8,7 +8,7 @@ export function MemberInstallCard() {
   const { t } = useMemberT();
   const copy: InstallCopy = {
     title: t('install.title'),
-    blurb: t(pushEnabled ? 'install.blurbPush' : 'install.blurb'),
+    blurb: t(memberPushEnabled ? 'install.blurbPush' : 'install.blurb'),
     button: t('install.button'),
     guideTitle: t('install.guideTitle'),
     installNow: t('install.installNow'),

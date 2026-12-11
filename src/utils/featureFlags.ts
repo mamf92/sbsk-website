@@ -50,8 +50,13 @@ export const i18nEnabled = import.meta.env.VITE_ENABLE_I18N === 'true';
 export const redesignEnabled = import.meta.env.VITE_ENABLE_REDESIGN === 'true';
 
 /**
- * Push notifications (phase 5, part B). Off until the backend is live: the «Lagre siden som app»
- * card promises notifications only when this is on, so it never says more than the site can do.
- * Admins first, then members (docs/plans/phase-5-pwa-notifications.md, rollout).
+ * Push notifications for the board (phase 5, part B). On unless `VITE_ENABLE_PUSH=false`; the
+ * «Varsler» panel only shows for admins, so members never see it. The backend is live.
  */
-export const pushEnabled = import.meta.env.VITE_ENABLE_PUSH === 'true';
+export const pushEnabled = import.meta.env.VITE_ENABLE_PUSH !== 'false';
+
+/**
+ * Push notifications for members (event reminders, club news). Off until the board has tested
+ * on a phone: the member «Lagre siden som app» card promises notifications only when this is on.
+ */
+export const memberPushEnabled = import.meta.env.VITE_ENABLE_MEMBER_PUSH === 'true';

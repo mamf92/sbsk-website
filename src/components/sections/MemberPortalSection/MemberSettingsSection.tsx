@@ -13,7 +13,7 @@ import { errorMessage } from '../../../utils/errorMessage';
 import { dateLocale } from '../../../utils/eventDateFormat';
 import { MIN_PASSWORD_LENGTH } from '../RegisterSection';
 import { useAuth } from '../../../hooks/authContext/authContext';
-import { memberPortalEnabled, pushEnabled } from '../../../utils/featureFlags';
+import { memberPortalEnabled, memberPushEnabled, pushEnabled } from '../../../utils/featureFlags';
 import { useMemberT } from '../../../i18n';
 import MyDataPanel from './MyDataPanel';
 import { NotificationSettings } from './NotificationSettings';
@@ -50,9 +50,9 @@ export default function MemberSettingsSection({ profile }: { profile: Profile })
         </Panel>
       )}
       {memberPortalEnabled && <MyDataPanel profile={profile} />}
-      {pushEnabled && isAdmin && (
+      {(memberPushEnabled || (pushEnabled && isAdmin)) && (
         <Panel title="Varsler" lang="nb" className="md:col-span-2">
-          <NotificationSettings userId={profile.supabase_id} />
+          <NotificationSettings userId={profile.supabase_id} isAdmin={isAdmin} />
         </Panel>
       )}
     </div>
