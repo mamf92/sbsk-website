@@ -33,3 +33,23 @@ describe('eventLink', () => {
     );
   });
 });
+
+describe('member links', () => {
+  it('sends a member to the member page of an event with no public page', () => {
+    expect(
+      eventLink({ _id: 'a', hasDetailPage: false, eventSlug: 'spillkveld' }, { member: true }),
+    ).toBe('/medlemsportal/arrangementer/spillkveld');
+  });
+
+  it('keeps the public page when the event has one', () => {
+    expect(eventLink({ _id: 'a', hasDetailPage: true, eventSlug: 'jul' }, { member: true })).toBe(
+      '/arrangementer/jul',
+    );
+  });
+
+  it('falls back to «Alle arrangementer» without a slug', () => {
+    expect(eventLink({ _id: 'a', hasDetailPage: false }, { member: true })).toBe(
+      '/kalender/alle?arrangement=a',
+    );
+  });
+});

@@ -12,7 +12,8 @@ let v1 = false;
 
 vi.mock('../hooks/useFrontPageV1', () => ({ useFrontPageV1: () => v1 }));
 
-vi.mock('../hooks/authContext/authContext', () => ({
+vi.mock('../hooks/authContext/authContext', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useAuth: () => ({ ...auth, authResolved: true, isAdmin: false }),
 }));
 vi.mock('../supabase/queryHelpers/eventParticipants', () => ({
