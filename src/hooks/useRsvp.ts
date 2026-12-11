@@ -18,6 +18,8 @@ export function useRsvp(events: CalendarEventTypes[]) {
   const [participants, setParticipants] = useState<Record<string, EventAttendee[]>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
+  // Bumped by `reload()`, when a sign-up changed elsewhere (a seat at Spillbordet signs you up).
+  const [version, setVersion] = useState(0);
 
   // `event._id` values, joined into a string so the effect's dependency is stable across
   // re-renders that pass an equal-but-new `events` array — an array itself would never satisfy
@@ -45,7 +47,7 @@ export function useRsvp(events: CalendarEventTypes[]) {
     return () => {
       cancelled = true;
     };
-  }, [eventIdsKey, isAuthenticated]);
+  }, [eventIdsKey, isAuthenticated, version]);
 
   const attendeesOf = (eventId: string): EventAttendee[] => participants[eventId] ?? [];
 
@@ -104,6 +106,7 @@ export function useRsvp(events: CalendarEventTypes[]) {
     toggle,
     pending,
     errors,
+    reload: () => setVersion((v) => v + 1),
   };
 }
 

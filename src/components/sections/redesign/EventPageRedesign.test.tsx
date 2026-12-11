@@ -11,9 +11,16 @@ vi.mock('../../../hooks/authContext/authContext', () => ({
 }));
 vi.mock('../../../supabase/queryHelpers/eventParticipants', () => ({
   getEventAttendees: vi.fn(async () => ({})),
+  getAttendeeCounts: vi.fn(async () => ({})),
   joinEvent: vi.fn(),
   leaveEvent: vi.fn(),
 }));
+vi.mock('../../../supabase/queryHelpers/gameTables', () => ({
+  getFloor: vi.fn(async () => []),
+  subscribeToFloor: vi.fn(() => () => {}),
+  floorErrorCode: vi.fn(() => 'unknown'),
+}));
+vi.mock('../../../sanity/queryHelpers/games', () => ({ getGameOptions: vi.fn(async () => []) }));
 vi.mock('../../../sanity/editors/portableTextComponents', () => ({ components: {} }));
 vi.mock('../../../sanity/sanityImageUrl', () => ({
   urlFor: () => ({
@@ -124,6 +131,26 @@ describe('EventPageRedesign', () => {
     renderPage(tournament);
     expect(screen.queryByText('Bli med')).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Meld deg på/ })).toBeInTheDocument();
+  });
+
+  it('shows Spillbordet to a signed-in member only, and not after the event', async () => {
+    const { unmount } = renderPage(dropIn);
+    expect(screen.queryByRole('heading', { name: 'Spillbordet' })).not.toBeInTheDocument();
+    unmount();
+
+    auth = { isAuthenticated: true, user: { name: 'Kari' } };
+    const second = renderPage(dropIn);
+    expect(await screen.findByRole('heading', { name: 'Spillbordet' })).toBeInTheDocument();
+    expect(screen.getByRole('combobox', { name: 'Foreslå et spill' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Sett deg ved Åpen for alt/ })).toBeInTheDocument();
+    second.unmount();
+
+    renderPage({
+      ...dropIn,
+      eventStartTime: new Date('2020-01-01T10:00:00Z'),
+      eventEndTime: new Date('2020-01-01T12:00:00Z'),
+    });
+    expect(screen.queryByRole('heading', { name: 'Spillbordet' })).not.toBeInTheDocument();
   });
 
   it('says a past event is over and offers no buttons', () => {

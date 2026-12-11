@@ -138,5 +138,43 @@
     "file": "Last ned .ics-fil",
     "menu": "Velg kalender",
     "wholeHint": "Hele arrangementet som én oppføring"
+  },
+  "gameTables": {
+    "title": "Spillbordet",
+    "kicker": "Bare for medlemmer",
+    "coming_one": "{{count}} kommer",
+    "coming_other": "{{count}} kommer",
+    "lede": "Foreslå et spill du har lyst på, eller sett deg ved et bord. Du kan sitte ved flere bord, og «Åpen for alt» står alltid klart.",
+    "searchLabel": "Foreslå et spill",
+    "placeholder": "Foreslå et spill å spille …",
+    "details": "{{players}} spillere · {{time}} min",
+    "onFloor_one": "Står på bordet · {{count}} sitter",
+    "onFloor_other": "Står på bordet · {{count}} sitter",
+    "newTable": "Sett opp bord",
+    "sit": "Sett deg",
+    "stand": "Reis deg",
+    "noMatch": "Ingen spill i lista heter det.",
+    "hint": "Bare spill fra klubbens Brettspill-liste kan velges.",
+    "openTable": "Åpen for alt",
+    "openStatus": "Spiller hva som helst",
+    "missing": "Mangler {{count}} · {{players}}",
+    "ready": "Nok til et bord · {{players}}",
+    "over": "{{count}} vil spille · maks {{max}}",
+    "sitLabel": "Sett deg ved {{title}}. {{status}}.",
+    "standLabel": "Reis deg fra {{title}}.",
+    "hiddenMember": "Et medlem",
+    "you": "Deg",
+    "mine": "Du sitter ved:",
+    "mineNone": "Du sitter ikke ved noe bord ennå.",
+    "cleared": "Bordene ryddes etter kvelden.",
+    "picked": "Nytt bord: {{title}}. Du sitter ved det.",
+    "joined": "Du sitter ved {{title}}.",
+    "loadFailed": "Vi fikk ikke hentet bordene. Prøv å laste siden på nytt.",
+    "errors": {
+      "too_many_tables": "Du har foreslått 5 spill til dette arrangementet. Sett deg ved et av bordene som står der.",
+      "too_many_seats": "Du sitter ved 15 bord allerede. Reis deg fra et først.",
+      "not_member": "Spillbordet er bare for aktive medlemmer.",
+      "unknown": "Noe gikk galt. Prøv igjen."
+    }
   }
 }
