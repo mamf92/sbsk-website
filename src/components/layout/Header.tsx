@@ -10,7 +10,7 @@ import { useTheme } from '../../hooks/theme/ThemeContext';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/authContext/authContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import { portalRoutesEnabled } from '../../utils/featureFlags';
+import { memberPortalEnabled, portalRoutesEnabled } from '../../utils/featureFlags';
 import { useFrontPageV1 } from '../../hooks/useFrontPageV1';
 import { LanguageToggle } from '../ui/LanguageToggle';
 import { useIsTranslatedRoute, useLocale } from '../../hooks/locale/useLocale';
@@ -42,7 +42,8 @@ export default function Header() {
   const pendingSignIn = portalRoutesEnabled && !isAuthenticated && !!pendingSignInPath;
   // Front page v1 has no «Logg inn»: the members' way in is not advertised there yet.
   const frontPageV1 = useFrontPageV1();
-  const showLogin = portalRoutesEnabled && !frontPageV1;
+  // The board-only portal (`boardPortal` without `memberPortal`) answers by URL, unlinked.
+  const showLogin = memberPortalEnabled && !frontPageV1;
   // Greeting uses the first name only: the full name ("Martin Andreas Michael") made the button
   // the widest control in the header.
   const firstName = user?.name?.trim().split(/\s+/)[0];
