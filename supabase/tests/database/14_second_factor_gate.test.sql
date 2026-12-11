@@ -26,8 +26,8 @@ select is(
   (select count(*)::int from pg_policies
    where schemaname = 'public' and policyname = 'Second factor first when one is set up'
      and permissive = 'RESTRICTIVE'),
-  13,
-  'all 13 reachable tables carry the second-factor policy'
+  15,
+  'all 15 reachable tables carry the second-factor policy'
 );
 select ok(not has_function_privilege('anon', 'public.mfa_satisfied()', 'execute'), 'anon cannot call mfa_satisfied');
 

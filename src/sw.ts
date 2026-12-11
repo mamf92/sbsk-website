@@ -11,6 +11,7 @@ import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute } from 'workbox-
 import { registerRoute } from 'workbox-routing';
 import { NetworkFirst, NetworkOnly, StaleWhileRevalidate } from 'workbox-strategies';
 import { ExpirationPlugin } from 'workbox-expiration';
+import { parsePushPayload, safeSameOriginUrl } from './utils/pushPayload';
 
 declare const self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: Array<string | { url: string; revision: string | null }>;
@@ -82,3 +83,43 @@ registerRoute(
     ],
   }),
 );
+
+// ---- Push notifications --------------------------------------------------------------------
+// The text is written by the server and never holds a name or a message (see
+// supabase/functions/_shared/notifications.ts). Anything that is not the expected shape is
+// dropped.
+self.addEventListener('push', (event) => {
+  let data: unknown = null;
+  try {
+    data = event.data?.json();
+  } catch {
+    /* not JSON */
+  }
+  const payload = parsePushPayload(data);
+  if (!payload) return;
+  event.waitUntil(
+    self.registration.showNotification(payload.title, {
+      body: payload.body,
+      tag: payload.tag,
+      icon: new URL('pwa-192.png', self.registration.scope).href,
+      data: { url: payload.url },
+    }),
+  );
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = safeSameOriginUrl(event.notification.data?.url, self.registration.scope);
+  event.waitUntil(
+    (async () => {
+      const open = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      const here = open.find((client) => client.url.startsWith(self.registration.scope));
+      if (here) {
+        await here.focus();
+        if ('navigate' in here) await (here as WindowClient).navigate(target);
+      } else {
+        await self.clients.openWindow(target);
+      }
+    })(),
+  );
+});
