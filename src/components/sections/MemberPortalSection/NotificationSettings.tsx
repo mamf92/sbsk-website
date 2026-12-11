@@ -1,0 +1,164 @@
+import { useEffect, useState } from 'react';
+import { Alert } from '../../ui/Alert';
+import { Button } from '../../ui/Buttons';
+import { Checkbox } from '../../ui/Checkbox';
+import {
+  currentPushState,
+  disablePush,
+  enablePush,
+  getNotificationChoices,
+  saveNotificationChoices,
+  sendTestNotification,
+  type NotificationChoices,
+  type NotificationKind,
+  type PushState,
+} from '../../../supabase/queryHelpers/push';
+
+// The board portal is Norwegian only, and so is everything that is for the board.
+const CHOICES: { kind: NotificationKind; label: string }[] = [
+  { kind: 'admin_new_registration', label: 'Ny påmelding til et arrangement' },
+  { kind: 'admin_new_member', label: 'Nytt medlem registrert' },
+  { kind: 'admin_contact_message', label: 'Ny melding fra kontaktskjemaet' },
+];
+
+/**
+ * «Varsler» for the board: switch push notifications on for this device, choose which kinds,
+ * send a test, switch off. The permission prompt is only ever opened from the button, never on
+ * page load. Texts in a notification never name a person; the details are behind the sign-in.
+ */
+export function NotificationSettings({ userId }: { userId: string }) {
+  const [state, setState] = useState<PushState | null>(null);
+  const [choices, setChoices] = useState<NotificationChoices>({});
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    void (async () => {
+      const next = await currentPushState();
+      const saved = await getNotificationChoices(userId).catch(() => ({}));
+      if (live) {
+        setState(next);
+        setChoices(saved);
+      }
+    })();
+    return () => {
+      live = false;
+    };
+  }, [userId]);
+
+  const run = async (work: () => Promise<void>) => {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await work();
+    } catch {
+      setMessage({ tone: 'error', text: 'Det gikk ikke. Prøv igjen om litt.' });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (state === null) return null;
+
+  if (state === 'unsupported') {
+    return <p>Denne nettleseren støtter ikke varsler fra nettsider.</p>;
+  }
+  if (state === 'ios-needs-install') {
+    return (
+      <p>
+        På iPhone virker varsler bare fra appen. Lagre siden på Hjem-skjermen først, og åpne den
+        derfra. Guiden finner du under «Lagre styreportalen som app» på Oversikt.
+      </p>
+    );
+  }
+  if (state === 'denied') {
+    return (
+      <p>
+        Varsler er slått av i nettleseren. Åpne innstillingene for dette nettstedet i nettleseren,
+        tillat varsler, og last siden på nytt.
+      </p>
+    );
+  }
+  if (state === 'off') {
+    return (
+      <>
+        <p>Få beskjed om nye påmeldinger, medlemmer og meldinger. Teksten nevner aldri navn.</p>
+        <Button
+          size="sm"
+          loading={busy}
+          onClick={() =>
+            void run(async () => {
+              setState(await enablePush());
+            })
+          }
+        >
+          Slå på varsler
+        </Button>
+        {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      </>
+    );
+  }
+
+  const toggle = (kind: NotificationKind, value: boolean) => {
+    const next = { ...choices, [kind]: value };
+    setChoices(next);
+    void run(() => saveNotificationChoices(userId, next));
+  };
+
+  return (
+    <>
+      <p>Varsler er slått på for denne enheten. Velg hva du vil ha beskjed om.</p>
+      {CHOICES.map(({ kind, label }) => (
+        <label key={kind} className="flex items-start gap-3">
+          <Checkbox
+            checked={choices[kind] ?? true}
+            disabled={busy}
+            onChange={(e) => toggle(kind, e.target.checked)}
+            className="mt-1"
+          />
+          <span>{label}</span>
+        </label>
+      ))}
+      <div className="flex flex-wrap gap-3">
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={busy}
+          onClick={() =>
+            void run(async () => {
+              const result = await sendTestNotification();
+              setMessage(
+                result === 'ok'
+                  ? { tone: 'info', text: 'Testvarsel er sendt. Den kommer om noen sekunder.' }
+                  : {
+                      tone: 'error',
+                      text:
+                        result === 'rate_limited'
+                          ? 'Du kan sende tre testvarsler i timen.'
+                          : 'Testvarselet ble ikke sendt.',
+                    },
+              );
+            })
+          }
+        >
+          Send en testvarsling
+        </Button>
+        <Button
+          size="sm"
+          variant="secondary"
+          loading={busy}
+          onClick={() =>
+            void run(async () => {
+              await disablePush();
+              setState('off');
+            })
+          }
+        >
+          Slå av varsler på denne enheten
+        </Button>
+      </div>
+      {message && <Alert tone={message.tone}>{message.text}</Alert>}
+    </>
+  );
+}

@@ -48,6 +48,7 @@ export const PRIVACY_POLICY: Localised<LegalDocument> = {
           'Innsjekking ved døren og merker du har fått. Vi bruker dette til statistikk, til søknader om tilskudd og til merkene på Min side.',
           'Betalinger av medlemskontingent. Regnskapsloven krever at vi tar vare på dem.',
           'Søknader om medlemskap og meldinger du sender oss, slik at vi kan svare.',
+          'Varsler, hvis du slår dem på: en adresse til telefonen eller nettleseren din, hvilke varsler du vil ha og navnet på nettleseren. Du kan slå varslene av når som helst. Teksten i et varsel inneholder aldri navn eller meldinger.',
         ],
       },
       {
@@ -55,6 +56,7 @@ export const PRIVACY_POLICY: Localised<LegalDocument> = {
         paragraphs: [
           'Medlemsdata lagres hos Supabase i EU (Frankfurt). Nettsidens innhold ligger hos Sanity og inneholder ingen medlemsdata. Nettsiden ligger hos GitHub Pages, som ser IP-adressen din når du besøker siden.',
           'Vi lagrer ikke medlemsdata utenfor EU/EØS.',
+          'Varsler leveres av nettleserens egen tjeneste: Google, Mozilla, Apple eller Microsoft. De får adressen til enheten din og selve varselet, som er kryptert.',
         ],
       },
       {
