@@ -8,6 +8,7 @@ import {
   type EventAttendee,
 } from '../supabase/queryHelpers/eventParticipants';
 import type { AvatarStackPerson } from '../components/ui/AvatarStack';
+import { eventSignupEnabled } from '../utils/featureFlags';
 
 /**
  * Attendance for every event on the page, held in one place rather than per card, because the
@@ -31,7 +32,8 @@ export function useRsvp(events: CalendarEventTypes[]) {
     .join(',');
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // With event sign-up switched off (src/config/features.ts) nothing is read or shown.
+    if (!isAuthenticated || !eventSignupEnabled) {
       setParticipants({});
       return;
     }
@@ -99,7 +101,7 @@ export function useRsvp(events: CalendarEventTypes[]) {
   }
 
   return {
-    loggedIn: isAuthenticated,
+    loggedIn: isAuthenticated && eventSignupEnabled,
     authResolved,
     attendeesOf,
     isAttending,

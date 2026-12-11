@@ -4,6 +4,7 @@ import tailwindcss from '@tailwindcss/vite';
 import svgr from 'vite-plugin-svgr';
 import { VitePWA } from 'vite-plugin-pwa';
 import { buildContentSecurityPolicy, type CspOptions } from './src/security/csp.ts';
+import { resolveFeatures } from './src/config/features.ts';
 import { calendarLoader } from './src/loaders/calendar-loader.ts';
 import { CALENDAR_FEED_FILE, buildCalendarFeed } from './src/utils/calendarFeed.ts';
 
@@ -143,8 +144,8 @@ export default defineConfig(({ mode, command }) => {
           ],
           shortcuts: [
             { name: 'Kalender', url: `${env.VITE_BASE || '/'}kalender` },
-            // The portal is hidden in production until members are invited (src/utils/featureFlags.ts).
-            ...(env.VITE_ENABLE_MEMBER_PORTAL === 'true'
+            // Only with the member portal on (src/config/features.ts).
+            ...(resolveFeatures(env).memberPortal
               ? [{ name: 'Medlemsportal', url: `${env.VITE_BASE || '/'}medlemsportal` }]
               : []),
           ],

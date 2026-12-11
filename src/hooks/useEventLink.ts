@@ -1,5 +1,5 @@
 import { eventLink } from '../utils/eventLinks';
-import { redesignEnabled } from '../utils/featureFlags';
+import { gameTablesEnabled, redesignEnabled } from '../utils/featureFlags';
 import { useIsMember } from './useIsMember';
 
 /**
@@ -8,6 +8,6 @@ import { useIsMember } from './useIsMember';
  * the new design only.
  */
 export function useEventLink(): typeof eventLink {
-  const member = useIsMember() && redesignEnabled;
+  const member = useIsMember() && redesignEnabled && gameTablesEnabled;
   return (event, options) => eventLink(event, { member, ...options });
 }

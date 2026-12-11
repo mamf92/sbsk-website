@@ -10,7 +10,7 @@ import { SectionHeading } from '../components/ui/SectionHeading';
 import { buttonClasses } from '../components/ui/buttonClasses';
 import { useAuth } from '../hooks/authContext/authContext';
 import { useRsvp } from '../hooks/useRsvp';
-import { memberPortalEnabled } from '../utils/featureFlags';
+import { eventSignupEnabled, memberPortalEnabled } from '../utils/featureFlags';
 import {
   eventHighlights,
   isGameNight,
@@ -37,7 +37,8 @@ export default function CalendarRedesign() {
   const upcoming = upcomingEvents(events, now);
   const nights = upcoming.filter(isGameNight).slice(0, 5);
   const highlights = eventHighlights(events, now);
-  const rsvp = useRsvp(member ? upcoming : []);
+  const signUp = member && eventSignupEnabled;
+  const rsvp = useRsvp(signUp ? upcoming : []);
   const mineCount = member ? upcoming.filter((event) => rsvp.isAttending(event._id)).length : 0;
 
   return (

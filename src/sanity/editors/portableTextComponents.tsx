@@ -7,6 +7,7 @@ import { Link as ExternalTextLink, linkClassesInherit } from '../../components/u
 // documents written directly against the Content Lake API, so a `javascript:` URL is only
 // stopped at render time, by `safeExternalUrl`.
 import { safeExternalUrl } from '../../utils/safeUrl';
+import { LEGACY_BASE, LEGACY_PAGES_URL, isUnder } from '../../config/site';
 
 // Every route the site actually serves — see the router in `src/main.tsx`. Kept in sync by
 // hand, the same way CLAUDE.md asks every Norwegian-slug link to be.
@@ -47,7 +48,10 @@ function resolveKnownRoute(url: string): string | null {
     return null;
   }
 
-  if (ROUTER_BASE && path.startsWith(ROUTER_BASE)) {
+  if (isUnder(url, LEGACY_PAGES_URL)) {
+    // The old GitHub Pages address always carries the repository path (src/config/site.ts).
+    path = path.slice(LEGACY_BASE.length) || '/';
+  } else if (ROUTER_BASE && path.startsWith(ROUTER_BASE)) {
     path = path.slice(ROUTER_BASE.length) || '/';
   }
 

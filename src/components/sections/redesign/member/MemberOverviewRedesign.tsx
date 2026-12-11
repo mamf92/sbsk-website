@@ -18,7 +18,7 @@ import type { MyBadge } from '../../../../supabase/queryHelpers/badges';
 import { badgeDescription, badgeName, nextBadge, progressText } from '../../../../utils/badges';
 import { timeRange } from '../../../../utils/eventDateFormat';
 import { eventLink } from '../../../../utils/eventLinks';
-import { redesignEnabled } from '../../../../utils/featureFlags';
+import { badgesEnabled, redesignEnabled } from '../../../../utils/featureFlags';
 import type { MemberOverviewData } from '../../../../loaders/member-overview-loader';
 
 /**
@@ -89,7 +89,7 @@ export function MemberOverviewRedesign({
         )}
       </div>
       <div className="flex min-w-0 flex-col gap-8">
-        <NextBadgeCard badges={badges} />
+        {badgesEnabled && <NextBadgeCard badges={badges} />}
         <BenefitsCard />
         <MemberInstallCard />
       </div>

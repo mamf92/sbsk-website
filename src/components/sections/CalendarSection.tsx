@@ -4,7 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { PortableText, toPlainText } from '@portabletext/react';
 // Aliased: this module already imports React Router's `Link` for in-app navigation.
 import { Link as ExternalTextLink, linkClassesInherit } from '../ui/Link';
-import { memberPortalEnabled } from '../../utils/featureFlags';
+import { eventSignupEnabled } from '../../utils/featureFlags';
 import { Button } from '../ui/Buttons';
 import { RsvpButton } from '../ui/RsvpButton';
 import { Chip, type ChipCategory } from '../ui/Chip';
@@ -368,7 +368,7 @@ function EventList({ events, failed }: { events: CalendarEventTypes[]; failed?: 
       <div className="flex flex-wrap items-center justify-end gap-3">
         {/* One line for the whole list rather than a button on every card. Only once member
             sign-up is open: until then there is nobody a sign-in would help. */}
-        {memberPortalEnabled && rsvp.authResolved && !rsvp.loggedIn && (
+        {eventSignupEnabled && rsvp.authResolved && !rsvp.loggedIn && (
           <Link
             to={`/login?neste=${encodeURIComponent('/kalender')}`}
             className={`${linkClassesInherit} text-darkestblue mr-auto underline dark:text-white`}
