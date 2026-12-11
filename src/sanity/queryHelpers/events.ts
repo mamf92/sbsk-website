@@ -146,6 +146,16 @@ export const EVENT_BY_SLUG_QUERY = `*[
   && hasDetailPage == true
 ][0]${EVENT_DETAIL_PROJECTION}`;
 
+/**
+ * The member page of an event (`/medlemsportal/arrangementer/:id`, Spillbordet): every event,
+ * level 1 game nights included, since the page sits behind the member sign-in. Not for the
+ * public route: that keeps the `hasDetailPage` guard above.
+ */
+export const MEMBER_EVENT_BY_SLUG_QUERY = `{
+  "event": *[_type == "event" && slug.current == $slug][0]${EVENT_DETAIL_PROJECTION},
+  "festival": *[_type == "festival" && slug.current == $slug][0]{ _id }
+}`;
+
 export async function eventsListLoader() {
   const events = await client.fetch<CalendarEventTypes[]>(EVENTS_LIST_QUERY);
   if (!events) throw new Response('Events not found', { status: 404 });

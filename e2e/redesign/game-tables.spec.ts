@@ -162,8 +162,17 @@ const START: Table[] = [
   },
 ];
 
+// A level 1 game night: no public page, but a member page with Spillbordet.
+const GAME_NIGHT = {
+  ...UPCOMING_EVENT,
+  _id: 'event-game-night',
+  title: 'Spillkveld, partallsuke',
+  slug: { _type: 'slug', current: 'spillkveld-partallsuke' },
+  hasDetailPage: false,
+};
+
 test.beforeEach(async ({ page }) => {
-  await stubSanityWithContent(page, [...DROP_IN_DATASET, ...GAMES]);
+  await stubSanityWithContent(page, [...DROP_IN_DATASET, GAME_NIGHT, ...GAMES]);
   await stubSupabase(page, { isAdmin: false, aal: 'aal1' });
   await stubFloor(page, START);
 });
@@ -206,4 +215,11 @@ test('Spillbordet has no serious accessibility violations', async ({ page }) => 
     (v) => v.impact === 'serious' || v.impact === 'critical',
   );
   expect(serious).toEqual([]);
+});
+
+test('a level 1 game night has a member page with Spillbordet', async ({ page }) => {
+  await page.goto(`/medlemsportal/arrangementer/${GAME_NIGHT.slug.current}`);
+  await expect(page.getByRole('heading', { level: 1, name: GAME_NIGHT.title })).toBeVisible();
+  const section = page.getByRole('region', { name: 'Spillbordet' });
+  await expect(section.getByRole('combobox', { name: 'Foreslå et spill' })).toBeVisible();
 });

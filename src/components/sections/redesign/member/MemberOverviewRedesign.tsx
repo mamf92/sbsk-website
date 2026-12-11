@@ -18,6 +18,7 @@ import type { MyBadge } from '../../../../supabase/queryHelpers/badges';
 import { badgeDescription, badgeName, nextBadge, progressText } from '../../../../utils/badges';
 import { timeRange } from '../../../../utils/eventDateFormat';
 import { eventLink } from '../../../../utils/eventLinks';
+import { redesignEnabled } from '../../../../utils/featureFlags';
 import type { MemberOverviewData } from '../../../../loaders/member-overview-loader';
 
 /**
@@ -116,12 +117,16 @@ function EventRow({
   // but a sign-up to one fetched by id still renders sensibly.
   const start = new Date(event._type === 'festival' ? `${event.start}T12:00:00Z` : event.start);
   const end = new Date(event._type === 'festival' ? `${event.end}T12:00:00Z` : event.end);
-  const link = eventLink({
-    _id: event._id,
-    detailPath: undefined,
-    hasDetailPage: event.hasDetailPage,
-    eventSlug: event.slug ?? undefined,
-  });
+  const link = eventLink(
+    {
+      _id: event._id,
+      detailPath: undefined,
+      hasDetailPage: event.hasDetailPage,
+      eventSlug: event.slug ?? undefined,
+    },
+    // Min side is for members only: a game night links to its member page (Spillbordet).
+    { member: redesignEnabled },
+  );
   return (
     <li className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-3 border-b border-black/15 py-4 last:border-b-0 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:gap-x-5 dark:border-white/15">
       <DateStamp start={start} locale={locale} className="row-span-2 self-start sm:row-span-1" />

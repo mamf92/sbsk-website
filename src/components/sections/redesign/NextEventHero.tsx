@@ -12,7 +12,7 @@ import { countdownLabel } from '../../../utils/eventHighlights';
 import { calendarEventIcs } from '../../../utils/eventIcs';
 import { AddToCalendar } from '../../ui/AddToCalendar';
 import { googleMapsUrl } from '../../../utils/mapUrl';
-import { eventLink } from '../../../utils/eventLinks';
+import { useEventLink } from '../../../hooks/useEventLink';
 import { siteUrl } from '../../../utils/siteUrl';
 import {
   dayOfMonth,
@@ -97,6 +97,7 @@ export function NextEventHero({
    */
   headline?: { title: string; end?: Date; href?: string | null };
 }) {
+  const eventLink = useEventLink();
   const start = next ? new Date(next.eventStartTime) : null;
   const end = next ? new Date(next.eventEndTime) : null;
   const isNight = next?.category === 'spillkveld' && !next.festivalDay;

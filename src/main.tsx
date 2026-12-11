@@ -36,6 +36,7 @@ import {
   boardBandLoader,
 } from './loaders/admin-portal-loaders';
 import { memberPortalLoader } from './loaders/member-portal-loader';
+import { memberEventLoader } from './loaders/member-event-loader';
 import { memberOverviewLoader } from './loaders/member-overview-loader';
 import { memberCardLoader } from './loaders/member-card-loader';
 import { onboardingLoader } from './loaders/onboarding-loader';
@@ -78,6 +79,7 @@ const MemberPortal = React.lazy(() => import('./pages/MemberPortal'));
 const MemberOverview = React.lazy(() => import('./pages/MemberOverview'));
 const MemberCard = React.lazy(() => import('./pages/MemberCard'));
 const MemberSettings = React.lazy(() => import('./pages/MemberSettings'));
+const MemberEvent = React.lazy(() => import('./pages/MemberEventPage'));
 const MemberPortalRedesign = React.lazy(() => import('./pages/MemberPortalRedesign'));
 const MemberOverviewRedesign = React.lazy(() => import('./pages/MemberOverviewRedesign'));
 const MemberBadges = React.lazy(() => import('./pages/MemberBadges'));
@@ -227,6 +229,18 @@ const router = createBrowserRouter(
                   { path: 'login', element: redesignEnabled ? <LoginRedesign /> : <Login /> },
                   { path: 'glemt-passord', element: <ForgotPassword /> },
                   { path: 'nytt-passord', element: <NewPassword />, loader: newPasswordLoader },
+                  // An event's member page with Spillbordet (docs/plans/phase-7-spillbordet.md):
+                  // every event, the level 1 game nights included. New design only, like
+                  // Spillbordet itself; members only (requireMember in the loader).
+                  ...(redesignEnabled && memberPortalEnabled
+                    ? [
+                        {
+                          path: 'medlemsportal/arrangementer/:id',
+                          element: <MemberEvent />,
+                          loader: memberEventLoader,
+                        },
+                      ]
+                    : []),
                   // Min side in the new design (docs/plans/redesign-member-portal.md) gets its
                   // own «Merker» tab; the live portal keeps the badges on its overview.
                   redesignEnabled
