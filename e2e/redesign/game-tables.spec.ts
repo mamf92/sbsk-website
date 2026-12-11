@@ -1,7 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { expect, test, type Page, type Route } from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-import { DROP_IN_DATASET, UPCOMING_EVENT, stubSanityWithContent } from '../fixtures/sanity';
+import {
+  DROP_IN_DATASET,
+  FESTIVAL_BGM,
+  UPCOMING_EVENT,
+  stubSanityWithContent,
+} from '../fixtures/sanity';
 import { PROFILES, stubSupabase } from '../fixtures/supabase';
 
 // Spillbordet on an event page (docs/plans/phase-7-spillbordet.md), for a signed-in member.
@@ -75,26 +80,33 @@ async function stubFloor(page: Page, start: Table[]) {
     if (!table.seats.some((s) => s.me)) table.seats.push(me());
   };
 
-  await page.route('**://*.supabase.co/rest/v1/game_table_floor**', (route) =>
-    json(
+  await page.route('**://*.supabase.co/rest/v1/game_table_floor**', (route) => {
+    const query = new URL(route.request().url()).searchParams;
+    const eventId = query.get('event_id')?.replace(/^eq\./, '');
+    const scopeId = query.get('scope_id')?.replace(/^eq\./, '') ?? '';
+    return json(
       route,
-      floor.map((t) => ({
-        ...t,
-        seat_count: t.seats.length,
-        me_seated: t.seats.some((s) => s.me),
-      })),
-    ),
-  );
+      floor
+        .filter((t) => t.event_id === eventId && t.scope_id === scopeId)
+        .map((t) => ({
+          ...t,
+          seat_count: t.seats.length,
+          me_seated: t.seats.some((s) => s.me),
+        })),
+    );
+  });
   await page.route('**://*.supabase.co/rest/v1/rpc/game_table_*', async (route) => {
     const fn = new URL(route.request().url()).pathname.split('/').pop();
     const body = route.request().postDataJSON() as Record<string, string>;
     if (fn === 'game_table_suggest') {
-      let table = floor.find((t) => t.game_id === body.p_game_id);
+      const here = (t: Table) =>
+        t.event_id === body.p_event_id && t.scope_id === (body.p_scope_id ?? '');
+      let table = floor.find((t) => here(t) && t.game_id === body.p_game_id);
       if (!table) {
         table = {
-          id: `t-${body.p_game_id}`,
+          id: `t-${body.p_scope_id ?? ''}-${body.p_game_id}`,
           event_id: body.p_event_id,
-          scope_id: '',
+          scope_id: body.p_scope_id ?? '',
           kind: 'game',
           game_id: body.p_game_id,
           game_title: body.p_game_title,
@@ -106,12 +118,17 @@ async function stubFloor(page: Page, start: Table[]) {
       return json(route, table.id);
     }
     if (fn === 'game_table_join_open') {
-      let table = floor.find((t) => t.kind === 'open');
+      let table = floor.find(
+        (t) =>
+          t.event_id === body.p_event_id &&
+          t.scope_id === (body.p_scope_id ?? '') &&
+          t.kind === 'open',
+      );
       if (!table) {
         table = {
-          id: 't-open',
+          id: `t-open-${body.p_event_id}-${body.p_scope_id ?? ''}`,
           event_id: body.p_event_id,
-          scope_id: '',
+          scope_id: body.p_scope_id ?? '',
           kind: 'open',
           game_id: null,
           game_title: null,
@@ -222,4 +239,27 @@ test('a level 1 game night has a member page with Spillbordet', async ({ page })
   await expect(page.getByRole('heading', { level: 1, name: GAME_NIGHT.title })).toBeVisible();
   const section = page.getByRole('region', { name: 'Spillbordet' });
   await expect(section.getByRole('combobox', { name: 'Foreslå et spill' })).toBeVisible();
+});
+
+test('a festival has one floor per day, with a day switcher', async ({ page }) => {
+  await page.goto(`/arrangementer/${FESTIVAL_BGM.slug.current}`);
+  const section = page.getByRole('region', { name: 'Spillbordet' });
+  const days = section.getByRole('group', { name: 'Velg dag' });
+  await expect(days.getByRole('button', { name: 'Åpningskveld' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  const search = section.getByRole('combobox', { name: 'Foreslå et spill' });
+  await search.fill('azu');
+  await section.getByRole('option', { name: /Azul/ }).click();
+  await expect(section.getByRole('heading', { name: 'Azul' })).toBeVisible();
+
+  // The next day has its own, empty floor.
+  await days.getByRole('button').nth(1).click();
+  await expect(section.getByRole('heading', { name: 'Azul' })).toHaveCount(0);
+  await expect(section.getByText('Du sitter ikke ved noe bord ennå.')).toBeVisible();
+
+  await days.getByRole('button', { name: 'Åpningskveld' }).click();
+  await expect(section.getByRole('heading', { name: 'Azul' })).toBeVisible();
 });

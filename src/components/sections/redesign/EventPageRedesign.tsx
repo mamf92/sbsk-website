@@ -367,7 +367,11 @@ export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
 
       {member && !past && (
         <div className="max-w-shell text-darkestblue mx-auto px-4 pb-12 sm:px-6 dark:text-white">
-          <GameFloorSection event={event} onSignUpChanged={rsvp.reload} />
+          <GameFloorSection
+            eventId={event._id}
+            signUp={event.signup?.method !== 'spond'}
+            onSignUpChanged={rsvp.reload}
+          />
         </div>
       )}
     </div>

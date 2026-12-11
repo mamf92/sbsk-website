@@ -175,6 +175,8 @@
       "too_many_seats": "Du sitter ved 15 bord allerede. Reis deg fra et først.",
       "not_member": "Spillbordet er bare for aktive medlemmer.",
       "unknown": "Noe gikk galt. Prøv igjen."
-    }
+    },
+    "dayLabel": "Velg dag",
+    "clearedDay": "Hver dag har sine egne bord. Bordene ryddes etter festivalen."
   }
 }
