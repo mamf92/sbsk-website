@@ -7,7 +7,8 @@ import { Link as ExternalTextLink, linkClassesInherit } from '../../components/u
 // documents written directly against the Content Lake API, so a `javascript:` URL is only
 // stopped at render time, by `safeExternalUrl`.
 import { safeExternalUrl } from '../../utils/safeUrl';
-import { LEGACY_BASE, LEGACY_PAGES_URL, isUnder } from '../../config/site';
+import { isUnder } from '../../config/site';
+import { internalLinkPath, isInternalLink } from '../../utils/internalLinks';
 
 // Every route the site actually serves — see the router in `src/main.tsx`. Kept in sync by
 // hand, the same way CLAUDE.md asks every Norwegian-slug link to be.
@@ -33,26 +34,17 @@ function isKnownInternalPath(path: string): boolean {
   );
 }
 
-// The router's basename (`VITE_BASE`, "/sbsk-website/" on Pages) is not part of the paths
-// `<Link>` expects — React Router prepends it — but it is part of the site's own deployed URL,
-// which is exactly what an editor pasting an internal link tends to have on their clipboard.
-const ROUTER_BASE = (import.meta.env.VITE_BASE || '/').replace(/\/+$/, '');
-
 /** The route to link to, or `null` if `url` doesn't resolve to one this site actually serves. */
 function resolveKnownRoute(url: string): string | null {
+  // Only this site's own addresses (src/config/site.ts), the current origin or a bare path: a
+  // link to https://partner.no/kalender is the partner's calendar, not ours.
+  if (!isInternalLink(url) && !isUnder(url, window.location.origin)) return null;
   let path: string;
   try {
     // `.pathname` percent-encodes non-ASCII characters, which every Norwegian slug here has.
-    path = decodeURIComponent(new URL(url, window.location.href).pathname);
+    path = decodeURIComponent(internalLinkPath(url));
   } catch {
     return null;
-  }
-
-  if (isUnder(url, LEGACY_PAGES_URL)) {
-    // The old GitHub Pages address always carries the repository path (src/config/site.ts).
-    path = path.slice(LEGACY_BASE.length) || '/';
-  } else if (ROUTER_BASE && path.startsWith(ROUTER_BASE)) {
-    path = path.slice(ROUTER_BASE.length) || '/';
   }
 
   return isKnownInternalPath(path) ? path : null;

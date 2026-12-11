@@ -19,6 +19,19 @@ import {
 // `<Link to>`.
 const ROUTER_BASE = (import.meta.env.VITE_BASE || '/').replace(/\/+$/, '');
 
+// This build's base below the site's root: "/redesign" in the preview, "" on the live site,
+// whether the build is for github.io (`/sbsk-website/redesign/`) or the domain (`/redesign/`).
+const SITE_BASE = ROUTER_BASE.startsWith(LEGACY_BASE)
+  ? ROUTER_BASE.slice(LEGACY_BASE.length)
+  : ROUTER_BASE;
+
+function stripBase(path: string): string {
+  if (SITE_BASE && (path === SITE_BASE || path.startsWith(`${SITE_BASE}/`))) {
+    return path.slice(SITE_BASE.length) || '/';
+  }
+  return path;
+}
+
 // A root-relative path counts too, now that hero links let an editor type `/kalender` rather
 // than pasting the deployed URL (#255). `//evil.com` is excluded deliberately: it also starts
 // with a slash but is protocol-relative, so treating it as internal would hand an off-site
@@ -36,10 +49,11 @@ export function isInternalLink(url: string): boolean {
  *  once `isInternalLink(url)` is true. */
 export function internalLinkPath(url: string): string {
   const path = new URL(url, window.location.href).pathname;
-  // The old address carries the repository path whatever this build's base is.
-  if (isUnder(url, LEGACY_PAGES_URL)) return path.slice(LEGACY_BASE.length) || '/';
-  // The club's domain serves the site from its root, so its paths are already routes.
-  if (isUnder(url, CLUB_ORIGIN) || isUnder(url, CLUB_WWW_ORIGIN)) return path;
+  // The old address carries the repository path whatever this build's base is; the club's
+  // domain serves the site from its root. What is left may still hold the preview's
+  // `/redesign`, which the preview build's router adds itself.
+  if (isUnder(url, LEGACY_PAGES_URL)) return stripBase(path.slice(LEGACY_BASE.length) || '/');
+  if (isUnder(url, CLUB_ORIGIN) || isUnder(url, CLUB_WWW_ORIGIN)) return stripBase(path);
   if (ROUTER_BASE && path.startsWith(ROUTER_BASE)) {
     return path.slice(ROUTER_BASE.length) || '/';
   }

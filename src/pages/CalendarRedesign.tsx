@@ -39,7 +39,7 @@ export default function CalendarRedesign() {
   const highlights = eventHighlights(events, now);
   const signUp = member && eventSignupEnabled;
   const rsvp = useRsvp(signUp ? upcoming : []);
-  const mineCount = member ? upcoming.filter((event) => rsvp.isAttending(event._id)).length : 0;
+  const mineCount = signUp ? upcoming.filter((event) => rsvp.isAttending(event._id)).length : 0;
 
   return (
     <div className="dark:bg-darkestblue bg-white">
@@ -77,7 +77,7 @@ export default function CalendarRedesign() {
             nights={nights}
             now={now}
             signUp={
-              member
+              signUp
                 ? (event) =>
                     takesClubSignUp(event, now) ? (
                       <EventSignUp event={event} rsvp={rsvp} size="xs" />
@@ -87,7 +87,7 @@ export default function CalendarRedesign() {
           />
           <SeasonBoard
             months={seasonMonths(events, now)}
-            isMine={member ? (event) => rsvp.isAttending(event._id) : undefined}
+            isMine={signUp ? (event) => rsvp.isAttending(event._id) : undefined}
           />
           <section
             aria-labelledby="spesielle"
@@ -103,12 +103,12 @@ export default function CalendarRedesign() {
                 highlights={highlights}
                 wideFestival
                 attendance={(h) =>
-                  member && h.event && takesClubSignUp(h.event, now)
+                  signUp && h.event && takesClubSignUp(h.event, now)
                     ? `${rsvp.attendeesOf(h.event._id).length} kommer`
                     : visitorAttendance(h)
                 }
                 actions={(h) =>
-                  member && h.event && takesClubSignUp(h.event, now) ? (
+                  signUp && h.event && takesClubSignUp(h.event, now) ? (
                     <EventSignUp event={h.event} rsvp={rsvp} size="md" />
                   ) : undefined
                 }

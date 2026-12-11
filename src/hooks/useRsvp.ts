@@ -58,7 +58,7 @@ export function useRsvp(events: CalendarEventTypes[]) {
 
   async function toggle(eventId: string) {
     const supabaseId = user?.supabase_id;
-    if (!user || !supabaseId || pending[eventId]) return;
+    if (!eventSignupEnabled || !user || !supabaseId || pending[eventId]) return;
 
     const previous = attendeesOf(eventId);
     const leaving = previous.some((p) => p.supabase_id === supabaseId);

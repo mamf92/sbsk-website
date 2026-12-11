@@ -37,10 +37,12 @@ runs:
       # Vite automatically — it must not be overwritten with a copy of index.html here, which
       # is what used to serve every deep link with a bare 404 status instead of the redirect.
       shell: bash
-      run: VITE_BASE="${BASE_PATH%/}/" npm run build
+      # configure-pages reports http:// until «Enforce HTTPS» is ticked; the feed's links must
+      # not depend on that, and Pages serves https either way.
+      run: SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/" npm run build
       env:
         BASE_PATH: ${{ inputs.base-path }}
-        SITE_ORIGIN: ${{ inputs.origin }}
+        ORIGIN: ${{ inputs.origin }}
         VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
         VITE_FEATURE_SET: live
@@ -53,14 +55,14 @@ runs:
       shell: bash
       env:
         BASE_PATH: ${{ inputs.base-path }}
-        SITE_ORIGIN: ${{ inputs.origin }}
+        ORIGIN: ${{ inputs.origin }}
         VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
         VITE_FEATURE_SET: preview
       run: |
         live="$(mktemp -d)"
         mv dist "$live/dist"
-        VITE_BASE="${BASE_PATH%/}/redesign/" npm run build
+        SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/redesign/" npm run build
         rm -f dist/404.html
         # Keep the preview out of search results; robots.txt can't do it from a project subpath.
         sed -i 's|<head>|<head><meta name="robots" content="noindex, nofollow">|' dist/index.html
