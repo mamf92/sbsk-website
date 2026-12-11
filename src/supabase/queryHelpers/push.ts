@@ -12,7 +12,11 @@ export type PushState =
   | 'on';
 
 export type NotificationKind =
-  'admin_new_registration' | 'admin_new_member' | 'admin_contact_message';
+  | 'admin_new_registration'
+  | 'admin_new_member'
+  | 'admin_contact_message'
+  | 'event_reminder'
+  | 'club_news';
 export type NotificationChoices = Partial<Record<NotificationKind, boolean>>;
 
 function base64UrlToBytes(value: string): Uint8Array<ArrayBuffer> {
@@ -40,7 +44,15 @@ export async function currentPushState(): Promise<PushState> {
   if (Notification.permission === 'denied') return 'denied';
   const registration = await navigator.serviceWorker.getRegistration();
   const subscription = await registration?.pushManager.getSubscription();
-  return subscription && Notification.permission === 'granted' ? 'on' : 'off';
+  if (!subscription || Notification.permission !== 'granted') return 'off';
+  // The browser keeps the subscription across sign-ins. Count it as «on» only when the server
+  // has it for the account that is signed in now; otherwise the person would get nothing.
+  const { data, error } = await supabase
+    .from('push_subscriptions')
+    .select('id')
+    .eq('endpoint', subscription.endpoint)
+    .maybeSingle();
+  return !error && data ? 'on' : 'off';
 }
 
 /** Must run inside a click: browsers refuse the permission prompt anywhere else. */

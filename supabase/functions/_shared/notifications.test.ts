@@ -18,6 +18,26 @@ describe('render', () => {
     expect(render('admin_new_member', null).title).toBe('Nytt medlem');
   });
 
+  it('puts a public title into a reminder and a news note', () => {
+    expect(render('event_reminder', 'nb', { title: 'Spillkveld', time: '18:00' })).toEqual({
+      title: 'I morgen',
+      body: 'Spillkveld kl. 18:00',
+    });
+    expect(render('event_reminder', 'en', { title: 'Game night', time: '18:00' }).body).toBe(
+      'Game night at 18:00',
+    );
+    expect(render('club_news', 'nb', { title: 'Ny sesong' }).body).toBe('Ny sesong');
+  });
+
+  it('falls back to the plain text when there is nothing to fill in', () => {
+    expect(render('club_news', 'nb', {}).body).toBe('Det er lagt ut en ny nyhet.');
+    expect(render('club_news', 'nb', { title: 42 }).body).toBe('Det er lagt ut en ny nyhet.');
+  });
+
+  it('cuts a very long title', () => {
+    expect(render('club_news', 'nb', { title: 'x'.repeat(500) }).body.length).toBe(120);
+  });
+
   it('never has room for a name or a message in any text', () => {
     for (const config of Object.values(KINDS)) {
       for (const { title, body } of Object.values(config.texts)) {

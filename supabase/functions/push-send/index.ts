@@ -19,8 +19,9 @@ import {
 type Row = {
   id: number;
   kind: string;
-  audience: 'member' | 'admins';
+  audience: 'member' | 'admins' | 'all_members';
   supabase_id: string | null;
+  subscription_id: string | null;
   params: Record<string, unknown>;
   url: string;
   attempts: number;
@@ -63,6 +64,17 @@ async function handle(db: ReturnType<typeof serviceClient>, row: Row, now: Date)
       .update({ status, claimed_at: null, ...extra })
       .eq('id', row.id);
 
+  // A read that fails is not "nobody to tell": put the row back and try again shortly, instead of
+  // marking it sent or falling back to default choices.
+  const tryAgainLater = async () => {
+    if (row.attempts >= MAX_ATTEMPTS) await finish('failed');
+    else {
+      const retryAt = new Date(now.getTime() + backoffMinutes(row.attempts) * 60_000);
+      await finish('pending', { not_before: retryAt.toISOString() });
+    }
+    return 0;
+  };
+
   if (!isKnownKind(row.kind) || !row.url.startsWith('/')) {
     await finish('skipped');
     return 0;
@@ -80,54 +92,62 @@ async function handle(db: ReturnType<typeof serviceClient>, row: Row, now: Date)
   }
 
   let recipients: string[] = [];
-  if (row.audience === 'admins') {
-    const { data } = await db
+  if (row.audience === 'member') {
+    if (row.supabase_id) recipients = [row.supabase_id];
+  } else {
+    let query = db
       .from('members')
       .select('supabase_id')
-      .eq('is_admin', true)
       .eq('status', 'active')
       .not('supabase_id', 'is', null);
+    if (row.audience === 'admins') query = query.eq('is_admin', true);
+    const { data, error } = await query;
+    if (error) return tryAgainLater();
     recipients = (data ?? []).map((m: { supabase_id: string }) => m.supabase_id);
-  } else if (row.supabase_id) {
-    recipients = [row.supabase_id];
   }
   if (recipients.length === 0) {
     await finish('sent');
     return 0;
   }
 
-  const [{ data: prefs }, { data: profiles }, { data: subs }] = await Promise.all([
+  let subscriptionQuery = db
+    .from('push_subscriptions')
+    .select('id, supabase_id, endpoint, p256dh, auth, failure_count')
+    .in('supabase_id', recipients);
+  if (row.subscription_id) subscriptionQuery = subscriptionQuery.eq('id', row.subscription_id);
+  const [prefsResult, profilesResult, subsResult] = await Promise.all([
     db
       .from('notification_preferences')
       .select('supabase_id, categories')
       .in('supabase_id', recipients),
     db.from('profiles').select('supabase_id, locale').in('supabase_id', recipients),
-    db
-      .from('push_subscriptions')
-      .select('id, supabase_id, endpoint, p256dh, auth, failure_count')
-      .in('supabase_id', recipients),
+    subscriptionQuery,
   ]);
+  if (prefsResult.error || subsResult.error) return tryAgainLater();
+
   const categories = new Map<string, unknown>(
-    (prefs ?? []).map((p: { supabase_id: string; categories: unknown }) => [
+    (prefsResult.data ?? []).map((p: { supabase_id: string; categories: unknown }) => [
       p.supabase_id,
       p.categories,
     ]),
   );
+  // A failed language read only means Norwegian wording, never a wrong recipient.
   const locales = new Map<string, string>(
-    (profiles ?? []).map((p: { supabase_id: string; locale: string }) => [p.supabase_id, p.locale]),
+    (profilesResult.data ?? []).map((p: { supabase_id: string; locale: string }) => [
+      p.supabase_id,
+      p.locale,
+    ]),
   );
 
   let delivered = 0;
-  let transientFailures = 0;
-  let wanted = 0;
-  for (const sub of (subs ?? []) as Subscription[]) {
+  const toRetry: Subscription[] = [];
+  for (const sub of (subsResult.data ?? []) as Subscription[]) {
     if (!isEnabled(kind, categories.get(sub.supabase_id))) continue;
     if (!isAllowedPushEndpoint(sub.endpoint)) {
       await db.from('push_subscriptions').delete().eq('id', sub.id);
       continue;
     }
-    wanted += 1;
-    const { title, body } = render(kind, locales.get(sub.supabase_id));
+    const { title, body } = render(kind, locales.get(sub.supabase_id), row.params);
     const payload = JSON.stringify({ title, body, url: row.url, tag: `${kind}:${row.id}` });
     try {
       await webpush.sendNotification(
@@ -145,7 +165,7 @@ async function handle(db: ReturnType<typeof serviceClient>, row: Row, now: Date)
       if (status === 404 || status === 410) {
         await db.from('push_subscriptions').delete().eq('id', sub.id);
       } else {
-        transientFailures += 1;
+        toRetry.push(sub);
         const failures = sub.failure_count + 1;
         if (failures >= MAX_FAILURES_BEFORE_REMOVAL) {
           await db.from('push_subscriptions').delete().eq('id', sub.id);
@@ -156,13 +176,23 @@ async function handle(db: ReturnType<typeof serviceClient>, row: Row, now: Date)
     }
   }
 
-  if (wanted > 0 && delivered === 0 && transientFailures > 0) {
-    if (row.attempts >= MAX_ATTEMPTS) await finish('failed');
-    else {
-      const retryAt = new Date(now.getTime() + backoffMinutes(row.attempts) * 60_000);
-      await finish('pending', { not_before: retryAt.toISOString() });
-    }
-    return 0;
+  // A device that failed for a passing reason gets its own retry row, aimed at that device only,
+  // so the devices that already got the notification are not sent it again.
+  if (toRetry.length > 0 && row.attempts < MAX_ATTEMPTS) {
+    const retryAt = new Date(now.getTime() + backoffMinutes(row.attempts) * 60_000);
+    const { error } = await db.from('notification_outbox').insert(
+      toRetry.map((sub) => ({
+        kind: row.kind,
+        audience: 'member',
+        supabase_id: sub.supabase_id,
+        subscription_id: sub.id,
+        params: row.params,
+        url: row.url,
+        not_before: retryAt.toISOString(),
+        attempts: row.attempts,
+      })),
+    );
+    if (error) return tryAgainLater();
   }
   await finish('sent');
   return delivered;

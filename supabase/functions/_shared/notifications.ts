@@ -15,7 +15,16 @@ type KindConfig = {
   /** Sent even in quiet hours. */
   urgent: boolean;
   texts: Record<Locale, { title: string; body: string }>;
+  /** A title and a time or post title from public content: the only params a text may use. */
+  withParams?: Record<Locale, (params: Params) => { title: string; body: string }>;
 };
+
+export type Params = Record<string, unknown>;
+
+function text(params: Params, key: string, max = 80): string {
+  const value = params[key];
+  return typeof value === 'string' ? value.slice(0, max) : '';
+}
 
 export const KINDS: Record<NotificationKind, KindConfig> = {
   admin_new_registration: {
@@ -42,6 +51,36 @@ export const KINDS: Record<NotificationKind, KindConfig> = {
       en: { title: 'New message', body: 'A new message arrived through the contact form.' },
     },
   },
+  event_reminder: {
+    defaultOn: true,
+    urgent: false,
+    texts: {
+      nb: { title: 'I morgen', body: 'Du er påmeldt et arrangement i morgen.' },
+      en: { title: 'Tomorrow', body: 'You have signed up for an event tomorrow.' },
+    },
+    withParams: {
+      nb: (p) => ({
+        title: 'I morgen',
+        body: `${text(p, 'title')}${text(p, 'time') ? ` kl. ${text(p, 'time', 5)}` : ''}`,
+      }),
+      en: (p) => ({
+        title: 'Tomorrow',
+        body: `${text(p, 'title')}${text(p, 'time') ? ` at ${text(p, 'time', 5)}` : ''}`,
+      }),
+    },
+  },
+  club_news: {
+    defaultOn: true,
+    urgent: false,
+    texts: {
+      nb: { title: 'Nytt fra klubben', body: 'Det er lagt ut en ny nyhet.' },
+      en: { title: 'News from the club', body: 'A new post was published.' },
+    },
+    withParams: {
+      nb: (p) => ({ title: 'Nytt fra klubben', body: text(p, 'title', 120) }),
+      en: (p) => ({ title: 'News from the club', body: text(p, 'title', 120) }),
+    },
+  },
   test: {
     defaultOn: true,
     urgent: true,
@@ -56,9 +95,16 @@ export function isKnownKind(kind: string): kind is NotificationKind {
   return Object.prototype.hasOwnProperty.call(KINDS, kind);
 }
 
-export function render(kind: NotificationKind, locale: string | null | undefined) {
-  const texts = KINDS[kind].texts;
-  return texts[locale === 'en' ? 'en' : 'nb'];
+export function render(
+  kind: NotificationKind,
+  locale: string | null | undefined,
+  params: Params = {},
+) {
+  const lang: Locale = locale === 'en' ? 'en' : 'nb';
+  const config = KINDS[kind];
+  const withParams = config.withParams?.[lang](params);
+  // A text with nothing to fill in falls back to its plain wording rather than going out blank.
+  return withParams && withParams.body.trim() ? withParams : config.texts[lang];
 }
 
 /** A missing key means "the default for that kind"; a test notification is never switched off. */
