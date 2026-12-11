@@ -3,7 +3,7 @@ import type { CalendarEventTypes } from '../../../sanity/queryHelpers/events';
 import { SectionHeading } from '../../ui/SectionHeading';
 import { midMonth, seasonTickets, type SeasonMonth } from '../../../utils/season';
 import { clockTime, formatDayLong, weekdayAbbreviation } from '../../../utils/eventDateFormat';
-import { eventLink } from '../../../utils/eventLinks';
+import { useEventLink } from '../../../hooks/useEventLink';
 import { eventCategory } from './eventStyles';
 import Meeple from '../../../assets/icons/symbols/meeple.svg?react';
 import Check from '../../../assets/icons/symbols/check.svg?react';
@@ -24,6 +24,7 @@ export function SeasonBoard({
   months: SeasonMonth[];
   isMine?: (event: CalendarEventTypes) => boolean;
 }) {
+  const eventLink = useEventLink();
   const thisYear = months[0]?.year;
   return (
     <section
