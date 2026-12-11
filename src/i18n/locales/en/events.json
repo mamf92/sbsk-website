@@ -175,6 +175,8 @@
       "too_many_seats": "You already sit at 15 tables. Stand up from one first.",
       "not_member": "Game tables are for active members only.",
       "unknown": "Something went wrong. Please try again."
-    }
+    },
+    "dayLabel": "Choose a day",
+    "clearedDay": "Each day has its own tables. They are cleared after the festival."
   }
 }

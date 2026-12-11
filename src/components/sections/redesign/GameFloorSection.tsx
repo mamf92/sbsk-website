@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { CalendarEventTypes } from '../../../sanity/queryHelpers/events';
 import { getGameOptions } from '../../../sanity/queryHelpers/games';
 import { getAttendeeCounts } from '../../../supabase/queryHelpers/eventParticipants';
 import type { FloorSeat, FloorTable } from '../../../supabase/queryHelpers/gameTables';
@@ -11,38 +10,52 @@ import { SectionHeading } from '../../ui/SectionHeading';
 import { GameSearch } from '../../ui/GameSearch';
 import { GameTable, type GameTableSeat, type GameTableTone } from '../../ui/GameTable';
 import { Alert } from '../../ui/Alert';
+import { Segmented } from '../../ui/Segmented';
 
 /**
  * Spillbordet (docs/plans/phase-7-spillbordet.md): the members' section at the bottom of an
  * event page. A search over the club's Brettspill list puts a game's table on the floor; the
  * always-present «Åpen for alt» comes first. Members sit at as many tables as they like.
  *
+ * A festival has one floor per day (`days`, scope = the day's `_key`) and a day switcher.
+ *
  * Rendered only for a signed-in member, and only before the event has ended. The database
  * answers active members only, so a signed-in non-member sees an empty floor and an error on
  * the first action.
  */
 export function GameFloorSection({
-  event,
+  eventId,
+  signUp,
+  days,
   onSignUpChanged,
 }: {
-  event: CalendarEventTypes;
+  /** The Sanity `_id` of the event or festival. */
+  eventId: string;
+  /** Sitting down also signs the member up for the event (not for Spond events). */
+  signUp: boolean;
+  /** A festival's days still to come, first the one to show; each has its own floor. */
+  days?: { key: string; label: string }[];
   /** A seat signs the member up for the event: the hero's own sign-up state re-reads. */
   onSignUpChanged?: () => void;
 }) {
   const t = useEventsT();
+  const [dayKey, setDayKey] = useState(days?.[0]?.key ?? '');
+  const scopeId = days?.some((day) => day.key === dayKey) ? dayKey : (days?.[0]?.key ?? '');
   const [games, setGames] = useState<GameOption[]>([]);
   const [coming, setComing] = useState<number | null>(null);
   const [announce, setAnnounce] = useState('');
-  const signUp = event.signup?.method !== 'spond';
 
   const refreshComing = useCallback(() => {
-    getAttendeeCounts([event._id])
-      .then((counts) => setComing(counts[event._id] ?? 0))
+    // A festival's sign-ups are per day and elsewhere: no count for it.
+    if (days) return;
+    getAttendeeCounts([eventId])
+      .then((counts) => setComing(counts[eventId] ?? 0))
       .catch(() => setComing(null));
-  }, [event._id]);
+  }, [eventId, days]);
 
   const floor = useGameFloor({
-    eventId: event._id,
+    eventId,
+    scopeId,
     enabled: true,
     signUp,
     onChanged: () => {
@@ -158,6 +171,18 @@ export function GameFloorSection({
         action={coming ? t('gameTables.coming', { count: coming }) : undefined}
       />
       <p className="text-darkestblue/80 max-w-[70ch] dark:text-white/80">{t('gameTables.lede')}</p>
+      {days && days.length > 1 && (
+        <Segmented
+          label={t('gameTables.dayLabel')}
+          options={days.map((day) => ({ value: day.key, label: day.label }))}
+          value={scopeId}
+          onChange={(key) => {
+            setDayKey(key);
+            setAnnounce('');
+          }}
+          className="flex-wrap"
+        />
+      )}
 
       <GameSearch
         games={games}
@@ -215,7 +240,9 @@ export function GameFloorSection({
           ) : (
             <p>{t('gameTables.mineNone')}</p>
           )}
-          <p className="text-white/80">{t('gameTables.cleared')}</p>
+          <p className="text-white/80">
+            {days ? t('gameTables.clearedDay') : t('gameTables.cleared')}
+          </p>
         </div>
       </div>
     </section>

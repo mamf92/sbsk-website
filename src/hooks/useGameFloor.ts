@@ -23,11 +23,14 @@ export const FLOOR_POLL_MS = 20_000;
  */
 export function useGameFloor({
   eventId,
+  scopeId = '',
   enabled,
   signUp,
   onChanged,
 }: {
   eventId: string;
+  /** A festival day's `_key`; empty for an ordinary event. */
+  scopeId?: string;
   enabled: boolean;
   /** Sitting down also signs the member up for the event (not for Spond events). */
   signUp: boolean;
@@ -45,7 +48,7 @@ export function useGameFloor({
 
   const refresh = useCallback(async () => {
     try {
-      setTables(await getFloor(eventId));
+      setTables(await getFloor(eventId, scopeId));
       setLoadFailed(false);
     } catch (err) {
       console.error('Spillbordet: loading the floor failed:', err);
@@ -53,10 +56,13 @@ export function useGameFloor({
     } finally {
       setLoaded(true);
     }
-  }, [eventId]);
+  }, [eventId, scopeId]);
 
   useEffect(() => {
     if (!enabled) return;
+    // Another day's tables must not show while this day's load.
+    setTables([]);
+    setLoaded(false);
     void refresh();
     // Re-read on every (re)connect: changes made while the socket was down never arrive.
     const unsubscribe = subscribeToFloor(
@@ -104,17 +110,17 @@ export function useGameFloor({
     toggle: (table: FloorTable | null) =>
       run(table?.id ?? 'open', () =>
         !table
-          ? joinOpenTable({ eventId, signUp })
+          ? joinOpenTable({ eventId, scopeId, signUp })
           : table.me_seated
             ? leaveTable(table.id)
             : table.kind === 'open'
-              ? joinOpenTable({ eventId, signUp })
+              ? joinOpenTable({ eventId, scopeId, signUp })
               : joinTable(table.id, signUp),
       ),
     /** Picking a game in the search: its table goes on the floor and you sit at it. */
     suggest: (game: GameOption) =>
       run(`game:${game._id}`, () =>
-        suggestGame({ eventId, gameId: game._id, gameTitle: game.title, signUp }),
+        suggestGame({ eventId, scopeId, gameId: game._id, gameTitle: game.title, signUp }),
       ),
   };
 }

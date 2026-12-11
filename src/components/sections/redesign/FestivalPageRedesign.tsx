@@ -13,6 +13,8 @@ import { SponsorLine } from '../../ui/Sponsors';
 import { RelatedPosts } from '../../ui/RelatedPosts';
 import { Link } from '../../ui/Link';
 import { FestivalProgram } from './FestivalProgram';
+import { GameFloorSection } from './GameFloorSection';
+import { useIsMember } from '../../../hooks/useIsMember';
 import { VenueDetails } from './VenueDetails';
 import { PrintProgram } from '../FestivalPage/PrintProgram';
 import { useCalendarLabels, useEventsT } from '../../../i18n';
@@ -88,6 +90,26 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
   const dateRange = festivalDateLabel(festival.startDate, festival.endDate, locale);
   const start = festival.startDate ? festivalDate(festival.startDate) : null;
   const past = !!festival.endDate && festival.endDate < osloDateKey(now);
+
+  // Spillbordet, one floor per day still to come (docs/plans/phase-7-spillbordet.md). The
+  // festival's sign-up is outside the club's own, so a seat does not sign anyone up.
+  const member = useIsMember();
+  const today = osloDateKey(now);
+  const floorDays = days
+    .filter((day) => day.date >= today)
+    .map((day) => ({
+      key: day._key,
+      label:
+        pickLocale(day.label, locale)?.value ??
+        capitalise(
+          new Intl.DateTimeFormat(locale === 'en' ? 'en-GB' : 'nb-NO', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'short',
+            timeZone: 'Europe/Oslo',
+          }).format(festivalDate(day.date)),
+        ),
+    }));
 
   const signup = festival.signup;
   const state = signupState(signup, now);
@@ -385,6 +407,12 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
           <RelatedPosts posts={festival.relatedPosts} />
         </div>
       ) : null}
+
+      {member && floorDays.length > 0 && (
+        <div className="max-w-shell text-darkestblue mx-auto px-4 pb-12 sm:px-6 dark:text-white print:hidden">
+          <GameFloorSection eventId={festival._id} signUp={false} days={floorDays} />
+        </div>
+      )}
     </div>
   );
 }
