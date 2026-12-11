@@ -10,8 +10,10 @@ alter table public.notification_outbox
   add column if not exists dedupe_key text,
   add column if not exists subscription_id uuid references public.push_subscriptions (id) on delete cascade;
 
+-- Not partial: `ON CONFLICT (dedupe_key)` from the Edge Function needs a plain unique index.
+-- Rows without a key (NULL) never collide.
 create unique index if not exists notification_outbox_dedupe_key
-  on public.notification_outbox (dedupe_key) where dedupe_key is not null;
+  on public.notification_outbox (dedupe_key);
 
 alter table public.notification_outbox drop constraint if exists notification_outbox_kind_check;
 alter table public.notification_outbox add constraint notification_outbox_kind_check check (kind in (

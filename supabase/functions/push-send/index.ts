@@ -165,11 +165,12 @@ async function handle(db: ReturnType<typeof serviceClient>, row: Row, now: Date)
       if (status === 404 || status === 410) {
         await db.from('push_subscriptions').delete().eq('id', sub.id);
       } else {
-        toRetry.push(sub);
         const failures = sub.failure_count + 1;
         if (failures >= MAX_FAILURES_BEFORE_REMOVAL) {
           await db.from('push_subscriptions').delete().eq('id', sub.id);
         } else {
+          // Only a device that stays can be retried: the retry row points at it.
+          toRetry.push(sub);
           await db.from('push_subscriptions').update({ failure_count: failures }).eq('id', sub.id);
         }
       }
