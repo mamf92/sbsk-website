@@ -46,15 +46,24 @@ export function useGameFloor({
   const onChangedRef = useRef(onChanged);
   onChangedRef.current = onChanged;
 
+  // The floor being shown. A read for another event or day (one still in flight when the
+  // member switched days) must not replace it.
+  const currentRef = useRef(`${eventId}/${scopeId}`);
+  currentRef.current = `${eventId}/${scopeId}`;
+
   const refresh = useCallback(async () => {
+    const key = `${eventId}/${scopeId}`;
     try {
-      setTables(await getFloor(eventId, scopeId));
+      const next = await getFloor(eventId, scopeId);
+      if (currentRef.current !== key) return;
+      setTables(next);
       setLoadFailed(false);
     } catch (err) {
+      if (currentRef.current !== key) return;
       console.error('Spillbordet: loading the floor failed:', err);
       setLoadFailed(true);
     } finally {
-      setLoaded(true);
+      if (currentRef.current === key) setLoaded(true);
     }
   }, [eventId, scopeId]);
 

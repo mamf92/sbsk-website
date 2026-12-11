@@ -27,6 +27,7 @@ import type { LocaleBlock } from '../../../sanity/queryHelpers/fragments';
 import { countdownLabel } from '../../../utils/eventHighlights';
 import { formatDateTime, osloDateKey, parseInstant } from '../../../utils/eventDateFormat';
 import {
+  dayDateTimes,
   festivalDate,
   festivalDateLabel,
   festivalIcs,
@@ -96,7 +97,11 @@ export function FestivalPageRedesign({ festival }: { festival: FestivalTypes }) 
   const member = useIsMember();
   const today = osloDateKey(now);
   const floorDays = days
-    .filter((day) => day.date >= today)
+    // A day with hours stays until it closes, past midnight included; else until its date ends.
+    .filter((day) => {
+      const hours = dayDateTimes(day);
+      return hours ? now < hours.end : day.date >= today;
+    })
     .map((day) => ({
       key: day._key,
       label:
