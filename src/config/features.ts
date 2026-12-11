@@ -48,7 +48,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     name: 'Nytt design',
     description:
       'The new look for the front page, calendar, Brettspill, Innlegg, Om oss, Min side and Styreportal. Spillbordet and the «Merker» tab exist only here.',
-    live: false,
+    live: true,
     preview: true,
   },
   memberPortal: {
@@ -56,7 +56,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     name: 'Medlemmer: Bli medlem, innlogging og Min side',
     description:
       'The «Bli medlem» application form, the header «Logg inn» button, member sign-up at /lag-medlemsprofil, Min side, and the privacy and terms pages. Sign-up stays invite-only on the server.',
-    live: true,
+    live: false,
     preview: true,
   },
   boardPortal: {
@@ -72,7 +72,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     name: 'Påmelding til arrangementer',
     description:
       'Signed-in members can sign up for club events in the calendar and on event pages, and see who is coming.',
-    live: true,
+    live: false,
     preview: true,
   },
   gameTables: {
@@ -80,7 +80,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     name: 'Spillbordet',
     description:
       'Game tables on event and festival pages, the member event page, and the tables panel at door check-in. New design only.',
-    live: true,
+    live: false,
     preview: true,
   },
   badges: {
@@ -88,7 +88,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     name: 'Merker',
     description:
       'Badges on Min side (the «Merker» tab, «Neste merke») and on the member front page. Badges are still counted in the background when off.',
-    live: true,
+    live: false,
     preview: true,
   },
   contactForm: {
@@ -112,7 +112,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     name: '«Lagre siden som app» for medlemmer',
     description:
       'The card on Min side that shows members how to add the site to the home screen. The board card in Styreportal is always shown.',
-    live: true,
+    live: false,
     preview: true,
   },
   boardPush: {
