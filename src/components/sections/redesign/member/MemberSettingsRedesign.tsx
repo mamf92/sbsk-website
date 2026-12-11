@@ -5,10 +5,12 @@ import {
   SignOutEverywhere,
   VisibilityToggle,
 } from '../../MemberPortalSection/MemberSettingsSection';
+import { NotificationSettings } from '../../MemberPortalSection/NotificationSettings';
+import { useAuth } from '../../../../hooks/authContext/authContext';
 import { DeleteMyAccount, DownloadMyData } from '../../MemberPortalSection/MyDataPanel';
 import type { Profile } from '../../../../supabase/queryHelpers/getProfile';
 import { useMemberT } from '../../../../i18n';
-import { memberPortalEnabled } from '../../../../utils/featureFlags';
+import { memberPortalEnabled, pushEnabled } from '../../../../utils/featureFlags';
 
 /**
  * «Innstillinger» in the new design (docs/plans/redesign-member-portal.md, decision 9): one list
@@ -16,6 +18,7 @@ import { memberPortalEnabled } from '../../../../utils/featureFlags';
  */
 export function MemberSettingsRedesign({ profile }: { profile: Profile }) {
   const { t } = useMemberT();
+  const { isAdmin } = useAuth();
   return (
     <div className="flex flex-col">
       {/* Name, photo and bio are edited from the band's «Rediger profil», said once. */}
@@ -25,6 +28,11 @@ export function MemberSettingsRedesign({ profile }: { profile: Profile }) {
       <SettingsRow title={t('settings.password.title')}>
         <PasswordForm />
       </SettingsRow>
+      {pushEnabled && isAdmin && (
+        <SettingsRow title="Varsler">
+          <NotificationSettings userId={profile.supabase_id} />
+        </SettingsRow>
+      )}
       <SettingsRow title={t('settings.sessions.title')}>
         <SignOutEverywhere />
       </SettingsRow>
