@@ -32,37 +32,71 @@ Supabase and Sanity can accept both addresses during the move:
 
 ## DNS records for the club
 
-The bare domain is the main address. `www` redirects to it.
+The domain is registered at Domeneshop. Leif (board) has access to the club's Domeneshop
+account. The bare domain is the main address; `www` redirects to it.
 
-Remove any existing A, AAAA or CNAME records on `@` and `www` first (for example a parking page
-or web forwarding). Do not touch MX or other email records.
+Where to edit: Domeneshop customer area > Domener > Administrer DNS (Manage DNS) > the domain.
+Write the root as `@`. Leave TTL at the default. Changes take 1 to 2 hours.
 
-| Type  | Host / name                      | Value                                            |
-| ----- | -------------------------------- | ------------------------------------------------ |
-| A     | `@`                              | `185.199.108.153`                                |
-| A     | `@`                              | `185.199.109.153`                                |
-| A     | `@`                              | `185.199.110.153`                                |
-| A     | `@`                              | `185.199.111.153`                                |
-| AAAA  | `@`                              | `2606:50c0:8000::153`                            |
-| AAAA  | `@`                              | `2606:50c0:8001::153`                            |
-| AAAA  | `@`                              | `2606:50c0:8002::153`                            |
-| AAAA  | `@`                              | `2606:50c0:8003::153`                            |
-| CNAME | `www`                            | `mamf92.github.io`                               |
-| TXT   | `_github-pages-challenge-mamf92` | The code GitHub shows when you verify the domain |
+Before adding the records, remove what would collide with them:
 
-Source: [GitHub Docs, managing a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site).
+- Any web forwarding (videresending) on `@` or `www`. Domeneshop refuses a forward and an A,
+  AAAA or CNAME record on the same name.
+- Any own A, AAAA or CNAME record on `@` or `www`.
+- Do not touch MX, SPF or other email records.
 
-## Launch day, in order
+| Type  | Host  | Value                 |
+| ----- | ----- | --------------------- |
+| A     | `@`   | `185.199.108.153`     |
+| A     | `@`   | `185.199.109.153`     |
+| A     | `@`   | `185.199.110.153`     |
+| A     | `@`   | `185.199.111.153`     |
+| AAAA  | `@`   | `2606:50c0:8000::153` |
+| AAAA  | `@`   | `2606:50c0:8001::153` |
+| AAAA  | `@`   | `2606:50c0:8002::153` |
+| AAAA  | `@`   | `2606:50c0:8003::153` |
+| CNAME | `www` | `mamf92.github.io`    |
 
-1. Verify the domain: GitHub > Settings (your account) > Pages > Add a domain. Send the TXT record
-   to the club. Wait until GitHub shows it as verified.
-2. Ask the club to add the A, AAAA and CNAME records above. DNS can take up to 24 hours.
-3. Repository > Settings > Pages > Custom domain: enter `stavangerbrettspillklubb.no`. Save.
-4. Run the deploy at once: Actions > Nightly > Run workflow. Until it finishes (about 5 minutes)
-   the domain serves the old build, which looks broken.
-5. When GitHub allows it (up to 24 hours), tick «Enforce HTTPS».
-6. Supabase Auth > URL Configuration: set Site URL to `https://stavangerbrettspillklubb.no`.
-7. Test: front page, a deep link (`/kalender`), `/redesign/`, `/studio` sign-in, password reset.
+If the panel offers no AAAA type, skip those four. The A records alone work.
+
+The domain check needs one more record, made in step 1 below:
+
+| Type | Host                             | Value                        |
+| ---- | -------------------------------- | ---------------------------- |
+| TXT  | `_github-pages-challenge-mamf92` | The code GitHub shows Martin |
+
+Sources: [GitHub Docs, managing a custom domain](https://docs.github.com/en/pages/configuring-a-custom-domain-for-your-github-pages-site/managing-a-custom-domain-for-your-github-pages-site),
+[Domeneshop, managing DNS records](https://help.domeneshop.no/en/articles/703226-how-to-manage-dns-records-for-a-domain-in-the-customer-area),
+[Domeneshop API, forwards must not collide with records](https://api.domeneshop.no/docs/).
+
+## Launch order
+
+Steps 1 to 4 are safe at any time. They change nothing on today's site. Step 6 is the switch.
+
+1. **Martin:** GitHub > your account Settings > Pages > Add a domain > `stavangerbrettspillklubb.no`.
+   Copy the TXT name and value. Send them to Leif.
+2. **Leif:** Add the TXT record in Domeneshop.
+3. **Martin:** After 1 to 2 hours, press Verify in GitHub. Verification stops anyone else from
+   using the domain on GitHub Pages.
+4. **Leif:** Remove forwarding and old web records on `@` and `www`. Add the A, AAAA and CNAME
+   records. Until step 6 the domain shows a GitHub «404 There isn't a GitHub Pages site here».
+5. **Claude:** Merge the MVP switch (the `live` values in `src/config/features.ts`).
+6. **Martin:** Repository > Settings > Pages > Custom domain: enter `stavangerbrettspillklubb.no`.
+   Save. From now on mamf92.github.io/sbsk-website redirects to the domain.
+7. **Martin or Claude:** Run Actions > Nightly > Run workflow at once. The site looks broken
+   until it finishes, about 5 minutes.
+8. **Martin:** Tick «Enforce HTTPS» when GitHub allows it (up to 24 hours).
+9. **Claude:** Set the Supabase Auth Site URL to `https://stavangerbrettspillklubb.no`.
+10. **Martin:** Test the front page, `/kalender`, `/redesign/`, `/studio` sign-in and «Glemt passord».
+
+What is ready already, so nothing breaks at step 6: Supabase Redirect URLs and Sanity CORS list
+both addresses, and the push functions accept both origins.
+
+What would break if steps 6 and 7 are far apart: the domain serves a build made for
+`/sbsk-website/`, so pages load without styles or scripts. Do step 7 right after step 6.
+
+Email records for a sender such as Resend (needed before members can sign up) are TXT and MX
+records on their own names. They can be added at any time and do not affect the site.
 
 ## After the launch
 
