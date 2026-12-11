@@ -771,3 +771,8 @@ lights the numbers that wait on someone and dims an idle zero. `SectionHeading c
 title at `h2`. `ActionMenu` is a row's quiet actions behind one outline «Mer» button, so a list
 shows at most one button plus «Mer» per row. `Tag tone="quiet"` is a hairline label in the
 surface's ink for facts on dense rows.
+
+Member list colour (Dec 2026): Martin found the quiet list bland, so a member's state is a
+coloured `Tag` again: `success` «Betalt», `orange` «Ikke betalt», `danger` «Deaktivert», `blue`
+«Styret». «Ingen konto» stays `quiet`, so orange keeps one meaning on the list: not paid.
+Colour on a work page is for state, never for effects.

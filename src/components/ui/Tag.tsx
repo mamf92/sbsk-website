@@ -1,7 +1,7 @@
 import * as React from 'react';
 
 type TagProps = React.HTMLAttributes<HTMLSpanElement> & {
-  tone?: 'blue' | 'orange' | 'success' | 'quiet';
+  tone?: 'blue' | 'orange' | 'success' | 'danger' | 'quiet';
 };
 
 // Same API as the redesign proof of concept's `Tag`, styled in the current look: a flat,
@@ -13,6 +13,9 @@ const tones = {
   blue: 'bg-darkblue text-white',
   orange: 'bg-orange text-darkestblue',
   success: 'bg-success text-white',
+  // A state that has stopped something, such as a deactivated member. White on `--color-error`
+  // measures 6.3:1.
+  danger: 'bg-error text-white',
   // A hairline in the surface's own ink: a fact on a dense list row that should not shout
   // (the board's member list: «Styret», «Ingen konto»).
   // `!` because Tailwind orders same-property utilities itself; the base's would win otherwise.
