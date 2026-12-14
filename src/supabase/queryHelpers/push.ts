@@ -60,10 +60,19 @@ export type EnablePushStep = 'worker' | 'subscribe' | 'server';
 
 export class EnablePushError extends Error {
   readonly step: EnablePushStep;
+  /** The browser's own wording, e.g. «AbortError: Registration failed». Empty on a timeout. */
+  readonly detail: string;
   constructor(step: EnablePushStep, options?: { cause?: unknown }) {
     super(`Could not enable push (${step})`, options);
     this.name = 'EnablePushError';
     this.step = step;
+    const cause = options?.cause;
+    this.detail =
+      cause instanceof Error
+        ? `${cause.name}: ${cause.message}`.slice(0, 160)
+        : typeof cause === 'string'
+          ? cause.slice(0, 160)
+          : '';
   }
 }
 

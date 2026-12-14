@@ -108,6 +108,12 @@ export default defineConfig(({ mode, command }) => {
 
   return {
     base: env.VITE_BASE || '/',
+    // Shown in the board's «Varsler» panel so it is clear which build an installed app runs.
+    define: {
+      __BUILD_ID__: JSON.stringify(
+        `${(process.env.GITHUB_SHA ?? 'lokal').slice(0, 7)} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
+      ),
+    },
     plugins: [
       tailwindcss(),
       react(),
