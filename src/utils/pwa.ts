@@ -26,7 +26,17 @@ export async function registerServiceWorker(): Promise<void> {
     return;
   if (window.location.pathname.includes('/studio')) return;
   const { registerSW } = await import('virtual:pwa-register');
-  applyUpdateFn = registerSW({ onNeedRefresh: () => setUpdateReady(true) });
+  applyUpdateFn = registerSW({
+    onNeedRefresh: () => setUpdateReady(true),
+    // An installed app is rarely reloaded, so the browser seldom looks for a new worker on its
+    // own. Look every time the app comes back to the front.
+    onRegisteredSW: (_url, registration) => {
+      if (!registration) return;
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible') void registration.update().catch(() => {});
+      });
+    },
+  });
 }
 
 /** Tells the waiting worker to take over and reloads the page. */
