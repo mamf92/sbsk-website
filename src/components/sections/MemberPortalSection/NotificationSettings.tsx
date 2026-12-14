@@ -7,6 +7,7 @@ import {
   currentPushState,
   disablePush,
   enablePush,
+  EnablePushError,
   getNotificationChoices,
   saveNotificationChoices,
   sendTestNotification,
@@ -25,6 +26,19 @@ const ADMIN_CHOICES: { kind: NotificationKind; label: string }[] = [
   { kind: 'admin_new_member', label: 'Nytt medlem registrert' },
   { kind: 'admin_contact_message', label: 'Ny melding fra kontaktskjemaet' },
 ];
+
+function errorText(error: unknown): string {
+  if (error instanceof EnablePushError) {
+    if (error.step === 'worker') {
+      return 'Appen er ikke klar for varsler ennå. Last siden på nytt og prøv igjen.';
+    }
+    if (error.step === 'subscribe') {
+      return 'Nettleseren svarte ikke på varsler. Sjekk at varsler er tillatt for appen i telefonens innstillinger, og prøv igjen.';
+    }
+    return 'Kunne ikke lagre varslene hos klubben. Sjekk nettforbindelsen og prøv igjen.';
+  }
+  return 'Det gikk ikke. Prøv igjen om litt.';
+}
 
 /**
  * «Varsler» for the board: switch push notifications on for this device, choose which kinds,
@@ -67,8 +81,8 @@ export function NotificationSettings({
     setMessage(null);
     try {
       await work();
-    } catch {
-      setMessage({ tone: 'error', text: 'Det gikk ikke. Prøv igjen om litt.' });
+    } catch (error) {
+      setMessage({ tone: 'error', text: errorText(error) });
     } finally {
       setBusy(false);
     }
