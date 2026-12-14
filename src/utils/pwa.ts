@@ -27,9 +27,6 @@ export async function registerServiceWorker(): Promise<void> {
   if (window.location.pathname.includes('/studio')) return;
   const { registerSW } = await import('virtual:pwa-register');
   applyUpdateFn = registerSW({
-    // Register at once rather than on the window's `load` event, which a slow image can hold
-    // back for a long time. Push needs the worker, and «Slå på varsler» waits for it.
-    immediate: true,
     onNeedRefresh: () => setUpdateReady(true),
     // An installed app is rarely reloaded, so the browser seldom looks for a new worker on its
     // own. Look every time the app comes back to the front.

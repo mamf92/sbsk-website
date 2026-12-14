@@ -131,4 +131,27 @@ describe('enablePush', () => {
     });
     await expect(enablePush(1000)).resolves.toBe('off');
   });
+
+  it('waits for the answer when an older Safari only supports the callback form', async () => {
+    let callback: ((permission: string) => void) | undefined;
+    stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))));
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: vi.fn((cb: (permission: string) => void) => {
+        callback = cb;
+        return undefined;
+      }),
+    });
+    invoke.mockResolvedValue({ error: null });
+    const result = enablePush(1000, 5000);
+    await vi.advanceTimersByTimeAsync(100);
+    callback?.('granted');
+    await expect(result).resolves.toBe('on');
+  });
+
+  it('shows the server text when the error is a plain object', () => {
+    expect(new EnablePushError('server', { cause: { message: 'Unauthorized' } }).detail).toBe(
+      'Unauthorized',
+    );
+  });
 });

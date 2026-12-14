@@ -131,18 +131,24 @@ export function NotificationSettings({
   }
   if (state === 'ios-needs-install') {
     return (
-      <p>
-        På iPhone virker varsler bare fra appen. Lagre siden på Hjem-skjermen først, og åpne den
-        derfra. Guiden finner du under «Lagre styreportalen som app» på Oversikt.
-      </p>
+      <>
+        <p>
+          På iPhone virker varsler bare fra appen. Lagre siden på Hjem-skjermen først, og åpne den
+          derfra. Guiden finner du under «Lagre styreportalen som app» på Oversikt.
+        </p>
+        {build}
+      </>
     );
   }
   if (state === 'denied') {
     return (
-      <p>
-        Varsler er slått av i nettleseren. Åpne innstillingene for dette nettstedet i nettleseren,
-        tillat varsler, og last siden på nytt.
-      </p>
+      <>
+        <p>
+          Varsler er slått av i nettleseren. Åpne innstillingene for dette nettstedet i nettleseren,
+          tillat varsler, og last siden på nytt.
+        </p>
+        {build}
+      </>
     );
   }
   if (state === 'off') {

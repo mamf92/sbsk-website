@@ -67,12 +67,15 @@ export class EnablePushError extends Error {
     this.name = 'EnablePushError';
     this.step = step;
     const cause = options?.cause;
+    const message = (cause as { message?: unknown } | null)?.message;
     this.detail =
       cause instanceof Error
         ? `${cause.name}: ${cause.message}`.slice(0, 160)
         : typeof cause === 'string'
           ? cause.slice(0, 160)
-          : '';
+          : typeof message === 'string'
+            ? message.slice(0, 160)
+            : '';
   }
 }
 
@@ -116,15 +119,21 @@ function askPermission(timeoutMs: number): Promise<NotificationPermission> {
     const poll = setInterval(() => {
       if (Notification.permission !== 'default') answer(Notification.permission);
     }, PERMISSION_POLL_MS);
-    const timer = setTimeout(
-      () => finish(() => reject(new EnablePushError('permission'))),
-      timeoutMs,
-    );
+    const timer = setTimeout(() => {
+      // One last look: the answer may have come in since the previous poll.
+      const last = Notification.permission;
+      if (last !== 'default') answer(last);
+      else finish(() => reject(new EnablePushError('permission')));
+    }, timeoutMs);
     try {
-      // The callback form as well: older Safari only answers through it.
-      void Promise.resolve(Notification.requestPermission(answer)).then(answer, (cause: unknown) =>
-        finish(() => reject(new EnablePushError('permission', { cause }))),
-      );
+      // The callback form as well: older Safari only answers through it and returns nothing.
+      const pending = Notification.requestPermission(answer) as
+        Promise<NotificationPermission> | undefined;
+      if (pending && typeof pending.then === 'function') {
+        pending.then(answer, (cause: unknown) =>
+          finish(() => reject(new EnablePushError('permission', { cause }))),
+        );
+      }
     } catch (cause) {
       finish(() => reject(new EnablePushError('permission', { cause })));
     }
@@ -135,15 +144,21 @@ function askPermission(timeoutMs: number): Promise<NotificationPermission> {
  * The worker registration to subscribe with. `serviceWorker.ready` waits forever when the page
  * has no registration at all, so look first, and register the worker here if nobody has.
  */
-async function pushRegistration(timeoutMs: number): Promise<ServiceWorkerRegistration> {
+function pushRegistration(timeoutMs: number): Promise<ServiceWorkerRegistration> {
   const container = navigator.serviceWorker;
-  const existing = await withTimeout(container.getRegistration(), 'worker', timeoutMs);
-  if (existing?.active) return existing;
-  if (!existing) {
-    const base = import.meta.env.BASE_URL;
-    await withTimeout(container.register(`${base}sw.js`, { scope: base }), 'worker', timeoutMs);
-  }
-  return withTimeout(container.ready, 'worker', timeoutMs);
+  return withTimeout(
+    (async () => {
+      const existing = await container.getRegistration();
+      if (existing?.active) return existing;
+      if (!existing) {
+        const base = import.meta.env.BASE_URL;
+        await container.register(`${base}sw.js`, { scope: base });
+      }
+      return container.ready;
+    })(),
+    'worker',
+    timeoutMs,
+  );
 }
 
 /** Must run inside a click: browsers refuse the permission prompt anywhere else. */

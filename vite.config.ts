@@ -110,9 +110,9 @@ export default defineConfig(({ mode, command }) => {
     base: env.VITE_BASE || '/',
     // Shown in the board's «Varsler» panel so it is clear which build an installed app runs.
     define: {
-      __BUILD_ID__: JSON.stringify(
-        `${(process.env.GITHUB_SHA ?? 'lokal').slice(0, 7)} · ${new Date().toISOString().slice(0, 16).replace('T', ' ')} UTC`,
-      ),
+      // The commit only, no build time: the nightly rebuild of the same commit must give
+      // identical files, or every installed app would be offered an «update» each day.
+      __BUILD_ID__: JSON.stringify((process.env.GITHUB_SHA ?? 'lokal').slice(0, 7)),
     },
     plugins: [
       tailwindcss(),
