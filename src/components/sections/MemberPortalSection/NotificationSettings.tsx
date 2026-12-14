@@ -40,6 +40,9 @@ function errorText(error: unknown): string {
 }
 
 function stepText(step: string): string {
+  if (step === 'permission') {
+    return 'Telefonen svarte ikke på spørsmålet om varsler. Lukk appen helt, åpne den igjen og prøv på nytt.';
+  }
   if (step === 'worker') {
     return 'Appen er ikke klar for varsler ennå. Last siden på nytt og prøv igjen.';
   }

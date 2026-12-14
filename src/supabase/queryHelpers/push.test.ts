@@ -10,11 +10,19 @@ const subscription = {
   unsubscribe: vi.fn().mockResolvedValue(true),
 };
 
-function stubBrowser(registration: Promise<unknown>) {
-  vi.stubGlobal('Notification', { requestPermission: vi.fn().mockResolvedValue('granted') });
+const register = vi.fn();
+
+function stubBrowser(
+  registration: Promise<unknown>,
+  { existing = null as unknown, permission = 'granted' } = {},
+) {
+  vi.stubGlobal('Notification', {
+    permission: 'default',
+    requestPermission: vi.fn().mockResolvedValue(permission),
+  });
   Object.defineProperty(navigator, 'serviceWorker', {
     configurable: true,
-    value: { ready: registration },
+    value: { ready: registration, getRegistration: () => Promise.resolve(existing), register },
   });
 }
 
@@ -25,6 +33,7 @@ const registrationWith = (subscribe: () => Promise<unknown>) => ({
 beforeEach(() => {
   vi.useFakeTimers();
   invoke.mockReset();
+  register.mockReset().mockResolvedValue({});
   subscription.unsubscribe.mockClear();
 });
 afterEach(() => {
@@ -64,5 +73,62 @@ describe('enablePush', () => {
     await vi.advanceTimersByTimeAsync(1000);
     await assertion;
     expect(subscription.unsubscribe).toHaveBeenCalled();
+  });
+
+  it('goes on when the iPhone records the answer but never settles requestPermission', async () => {
+    const notification = {
+      permission: 'default',
+      requestPermission: vi.fn(() => new Promise(() => {})),
+    };
+    stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))));
+    vi.stubGlobal('Notification', notification);
+    invoke.mockResolvedValue({ error: null });
+    const result = enablePush(1000, 5000);
+    notification.permission = 'granted';
+    await vi.advanceTimersByTimeAsync(300);
+    await expect(result).resolves.toBe('on');
+    expect(invoke).toHaveBeenCalledWith('push-subscribe', expect.anything());
+  });
+
+  it('gives up when the permission prompt never answers at all', async () => {
+    stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))));
+    vi.stubGlobal('Notification', {
+      permission: 'default',
+      requestPermission: vi.fn(() => new Promise(() => {})),
+    });
+    const result = enablePush(1000, 5000);
+    const assertion = expect(result).rejects.toMatchObject({ step: 'permission' });
+    await vi.advanceTimersByTimeAsync(5000);
+    await assertion;
+  });
+
+  it('does not ask again when permission is already granted', async () => {
+    stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))));
+    const requestPermission = vi.fn();
+    vi.stubGlobal('Notification', { permission: 'granted', requestPermission });
+    invoke.mockResolvedValue({ error: null });
+    await expect(enablePush(1000)).resolves.toBe('on');
+    expect(requestPermission).not.toHaveBeenCalled();
+  });
+
+  it('uses an active registration directly instead of waiting on ready', async () => {
+    const active = { active: {}, ...registrationWith(() => Promise.resolve(subscription)) };
+    stubBrowser(new Promise(() => {}), { existing: active });
+    invoke.mockResolvedValue({ error: null });
+    await expect(enablePush(1000)).resolves.toBe('on');
+  });
+
+  it('registers the worker itself when the page has none', async () => {
+    stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))));
+    invoke.mockResolvedValue({ error: null });
+    await expect(enablePush(1000)).resolves.toBe('on');
+    expect(register).toHaveBeenCalledWith('/sw.js', { scope: '/' });
+  });
+
+  it('returns off when the person dismisses the prompt', async () => {
+    stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))), {
+      permission: 'default',
+    });
+    await expect(enablePush(1000)).resolves.toBe('off');
   });
 });
