@@ -81,4 +81,20 @@ describe('NotificationSettings', () => {
     expect(await screen.findByText(/Nettleseren svarte ikke på varsler/)).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Slå på varsler' })).toBeEnabled();
   });
+
+  it('shows the browsers own error text and the build version', async () => {
+    const { EnablePushError } = await import('../../../supabase/queryHelpers/push');
+    push.currentPushState.mockResolvedValue('off');
+    push.enablePush.mockRejectedValue(
+      new EnablePushError('subscribe', {
+        cause: Object.assign(new Error('push service error'), { name: 'AbortError' }),
+      }),
+    );
+    render(<NotificationSettings userId="u1" isAdmin />);
+    expect(await screen.findByText(/Versjon: dev/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Slå på varsler' }));
+    expect(
+      await screen.findByText(/subscribe: AbortError: push service error/),
+    ).toBeInTheDocument();
+  });
 });

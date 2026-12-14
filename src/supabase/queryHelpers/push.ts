@@ -56,14 +56,26 @@ export async function currentPushState(): Promise<PushState> {
 }
 
 /** Which step of switching push on failed or took too long. Shown to the person in Norwegian. */
-export type EnablePushStep = 'worker' | 'subscribe' | 'server';
+export type EnablePushStep = 'permission' | 'worker' | 'subscribe' | 'server';
 
 export class EnablePushError extends Error {
   readonly step: EnablePushStep;
+  /** The browser's own wording, e.g. «AbortError: Registration failed». Empty on a timeout. */
+  readonly detail: string;
   constructor(step: EnablePushStep, options?: { cause?: unknown }) {
     super(`Could not enable push (${step})`, options);
     this.name = 'EnablePushError';
     this.step = step;
+    const cause = options?.cause;
+    const message = (cause as { message?: unknown } | null)?.message;
+    this.detail =
+      cause instanceof Error
+        ? `${cause.name}: ${cause.message}`.slice(0, 160)
+        : typeof cause === 'string'
+          ? cause.slice(0, 160)
+          : typeof message === 'string'
+            ? message.slice(0, 160)
+            : '';
   }
 }
 
@@ -83,11 +95,81 @@ function withTimeout<T>(work: Promise<T>, step: EnablePushStep, ms: number): Pro
   ]).finally(() => clearTimeout(timer));
 }
 
+/** The person may take a while to read the prompt, so this step gets longer than the others. */
+export const PERMISSION_TIMEOUT_MS = 60_000;
+const PERMISSION_POLL_MS = 250;
+
+/**
+ * Asks for permission without trusting the promise alone. On some iPhone versions the prompt
+ * records the answer but `requestPermission()` never settles, which left the button spinning.
+ * So `Notification.permission` is watched as well, and the first of the two to answer wins.
+ */
+function askPermission(timeoutMs: number): Promise<NotificationPermission> {
+  if (Notification.permission !== 'default') return Promise.resolve(Notification.permission);
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const finish = (outcome: () => void) => {
+      if (settled) return;
+      settled = true;
+      clearInterval(poll);
+      clearTimeout(timer);
+      outcome();
+    };
+    const answer = (permission: NotificationPermission) => finish(() => resolve(permission));
+    const poll = setInterval(() => {
+      if (Notification.permission !== 'default') answer(Notification.permission);
+    }, PERMISSION_POLL_MS);
+    const timer = setTimeout(() => {
+      // One last look: the answer may have come in since the previous poll.
+      const last = Notification.permission;
+      if (last !== 'default') answer(last);
+      else finish(() => reject(new EnablePushError('permission')));
+    }, timeoutMs);
+    try {
+      // The callback form as well: older Safari only answers through it and returns nothing.
+      const pending = Notification.requestPermission(answer) as
+        Promise<NotificationPermission> | undefined;
+      if (pending && typeof pending.then === 'function') {
+        pending.then(answer, (cause: unknown) =>
+          finish(() => reject(new EnablePushError('permission', { cause }))),
+        );
+      }
+    } catch (cause) {
+      finish(() => reject(new EnablePushError('permission', { cause })));
+    }
+  });
+}
+
+/**
+ * The worker registration to subscribe with. `serviceWorker.ready` waits forever when the page
+ * has no registration at all, so look first, and register the worker here if nobody has.
+ */
+function pushRegistration(timeoutMs: number): Promise<ServiceWorkerRegistration> {
+  const container = navigator.serviceWorker;
+  return withTimeout(
+    (async () => {
+      const existing = await container.getRegistration();
+      if (existing?.active) return existing;
+      if (!existing) {
+        const base = import.meta.env.BASE_URL;
+        await container.register(`${base}sw.js`, { scope: base });
+      }
+      return container.ready;
+    })(),
+    'worker',
+    timeoutMs,
+  );
+}
+
 /** Must run inside a click: browsers refuse the permission prompt anywhere else. */
-export async function enablePush(timeoutMs = ENABLE_PUSH_TIMEOUT_MS): Promise<PushState> {
-  const permission = await Notification.requestPermission();
+export async function enablePush(
+  timeoutMs = ENABLE_PUSH_TIMEOUT_MS,
+  permissionTimeoutMs = PERMISSION_TIMEOUT_MS,
+): Promise<PushState> {
+  // Nothing may be awaited before this: Safari only shows the prompt during the tap itself.
+  const permission = await askPermission(permissionTimeoutMs);
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
-  const registration = await withTimeout(navigator.serviceWorker.ready, 'worker', timeoutMs);
+  const registration = await pushRegistration(timeoutMs);
   const subscription = await withTimeout(
     (async () =>
       (await registration.pushManager.getSubscription()) ??

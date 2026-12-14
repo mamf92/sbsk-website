@@ -6,3 +6,6 @@ declare module '*.svg?react' {
   const ReactComponent: React.FunctionComponent<React.SVGProps<SVGSVGElement> & { title?: string }>;
   export default ReactComponent;
 }
+
+/** Short commit and build time, set in vite.config.ts. */
+declare const __BUILD_ID__: string;

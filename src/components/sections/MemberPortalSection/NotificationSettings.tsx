@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Buttons';
 import { Checkbox } from '../../ui/Checkbox';
+import { applyUpdate, useUpdateReady } from '../../../utils/pwa';
+import { BUILD_ID } from '../../../utils/buildInfo';
 import { memberPushEnabled, pushEnabled } from '../../../utils/featureFlags';
 import {
   currentPushState,
@@ -29,15 +31,43 @@ const ADMIN_CHOICES: { kind: NotificationKind; label: string }[] = [
 
 function errorText(error: unknown): string {
   if (error instanceof EnablePushError) {
-    if (error.step === 'worker') {
-      return 'Appen er ikke klar for varsler ennå. Last siden på nytt og prøv igjen.';
-    }
-    if (error.step === 'subscribe') {
-      return 'Nettleseren svarte ikke på varsler. Sjekk at varsler er tillatt for appen i telefonens innstillinger, og prøv igjen.';
-    }
-    return 'Kunne ikke lagre varslene hos klubben. Sjekk nettforbindelsen og prøv igjen.';
+    const detail = error.detail
+      ? ` (${error.step}: ${error.detail})`
+      : ` (${error.step}: ingen svar)`;
+    return `${stepText(error.step)}${detail}`;
   }
   return 'Det gikk ikke. Prøv igjen om litt.';
+}
+
+function stepText(step: string): string {
+  if (step === 'permission') {
+    return 'Telefonen svarte ikke på spørsmålet om varsler. Lukk appen helt, åpne den igjen og prøv på nytt.';
+  }
+  if (step === 'worker') {
+    return 'Appen er ikke klar for varsler ennå. Last siden på nytt og prøv igjen.';
+  }
+  if (step === 'subscribe') {
+    return 'Nettleseren svarte ikke på varsler. Sjekk at varsler er tillatt for appen i telefonens innstillinger, og prøv igjen.';
+  }
+  return 'Kunne ikke lagre varslene hos klubben. Sjekk nettforbindelsen og prøv igjen.';
+}
+
+/** Which build runs, and a way to take a waiting update: an installed app is reloaded rarely. */
+function BuildInfo() {
+  const updateReady = useUpdateReady();
+  return (
+    <p className="text-sm">
+      Versjon: {BUILD_ID}
+      {updateReady && (
+        <>
+          {' '}
+          <Button size="xs" variant="secondary" onClick={applyUpdate}>
+            Ny versjon er klar. Oppdater
+          </Button>
+        </>
+      )}
+    </p>
+  );
 }
 
 /**
@@ -89,24 +119,36 @@ export function NotificationSettings({
   };
 
   if (state === null) return null;
+  const build = <BuildInfo />;
 
   if (state === 'unsupported') {
-    return <p>Denne nettleseren støtter ikke varsler fra nettsider.</p>;
+    return (
+      <>
+        <p>Denne nettleseren støtter ikke varsler fra nettsider.</p>
+        {build}
+      </>
+    );
   }
   if (state === 'ios-needs-install') {
     return (
-      <p>
-        På iPhone virker varsler bare fra appen. Lagre siden på Hjem-skjermen først, og åpne den
-        derfra. Guiden finner du under «Lagre styreportalen som app» på Oversikt.
-      </p>
+      <>
+        <p>
+          På iPhone virker varsler bare fra appen. Lagre siden på Hjem-skjermen først, og åpne den
+          derfra. Guiden finner du under «Lagre styreportalen som app» på Oversikt.
+        </p>
+        {build}
+      </>
     );
   }
   if (state === 'denied') {
     return (
-      <p>
-        Varsler er slått av i nettleseren. Åpne innstillingene for dette nettstedet i nettleseren,
-        tillat varsler, og last siden på nytt.
-      </p>
+      <>
+        <p>
+          Varsler er slått av i nettleseren. Åpne innstillingene for dette nettstedet i nettleseren,
+          tillat varsler, og last siden på nytt.
+        </p>
+        {build}
+      </>
     );
   }
   if (state === 'off') {
@@ -130,6 +172,7 @@ export function NotificationSettings({
           Slå på varsler
         </Button>
         {message && <Alert tone={message.tone}>{message.text}</Alert>}
+        {build}
       </>
     );
   }
@@ -193,6 +236,7 @@ export function NotificationSettings({
         </Button>
       </div>
       {message && <Alert tone={message.tone}>{message.text}</Alert>}
+      {build}
     </>
   );
 }
