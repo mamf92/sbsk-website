@@ -55,23 +55,62 @@ export async function currentPushState(): Promise<PushState> {
   return !error && data ? 'on' : 'off';
 }
 
+/** Which step of switching push on failed or took too long. Shown to the person in Norwegian. */
+export type EnablePushStep = 'worker' | 'subscribe' | 'server';
+
+export class EnablePushError extends Error {
+  readonly step: EnablePushStep;
+  constructor(step: EnablePushStep, options?: { cause?: unknown }) {
+    super(`Could not enable push (${step})`, options);
+    this.name = 'EnablePushError';
+    this.step = step;
+  }
+}
+
+export const ENABLE_PUSH_TIMEOUT_MS = 15_000;
+
+/** Never wait forever: some browsers leave these promises pending without any error. */
+function withTimeout<T>(work: Promise<T>, step: EnablePushStep, ms: number): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timer = setTimeout(() => reject(new EnablePushError(step)), ms);
+  });
+  return Promise.race([
+    work.catch((cause: unknown) => {
+      throw cause instanceof EnablePushError ? cause : new EnablePushError(step, { cause });
+    }),
+    timeout,
+  ]).finally(() => clearTimeout(timer));
+}
+
 /** Must run inside a click: browsers refuse the permission prompt anywhere else. */
-export async function enablePush(): Promise<PushState> {
+export async function enablePush(timeoutMs = ENABLE_PUSH_TIMEOUT_MS): Promise<PushState> {
   const permission = await Notification.requestPermission();
   if (permission !== 'granted') return permission === 'denied' ? 'denied' : 'off';
-  const registration = await navigator.serviceWorker.ready;
-  const subscription =
-    (await registration.pushManager.getSubscription()) ??
-    (await registration.pushManager.subscribe({
-      userVisibleOnly: true,
-      applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY),
-    }));
+  const registration = await withTimeout(navigator.serviceWorker.ready, 'worker', timeoutMs);
+  const subscription = await withTimeout(
+    (async () =>
+      (await registration.pushManager.getSubscription()) ??
+      (await registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: base64UrlToBytes(VAPID_PUBLIC_KEY),
+      })))(),
+    'subscribe',
+    timeoutMs,
+  );
   const json = subscription.toJSON();
-  const { error } = await supabase.functions.invoke('push-subscribe', {
-    body: { endpoint: json.endpoint, keys: json.keys, userAgent: navigator.userAgent },
-  });
-  if (error) {
-    await subscription.unsubscribe();
+  try {
+    const { error } = await withTimeout(
+      supabase.functions.invoke('push-subscribe', {
+        body: { endpoint: json.endpoint, keys: json.keys, userAgent: navigator.userAgent },
+      }),
+      'server',
+      timeoutMs,
+    );
+    if (error) throw new EnablePushError('server', { cause: error });
+  } catch (error) {
+    // Best-effort and not awaited: a stalled cleanup must never hold back the error.
+    void subscription.unsubscribe().catch(() => undefined);
     throw error;
   }
   return 'on';

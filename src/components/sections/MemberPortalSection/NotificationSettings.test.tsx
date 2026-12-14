@@ -11,7 +11,14 @@ const push = vi.hoisted(() => ({
   saveNotificationChoices: vi.fn(),
   sendTestNotification: vi.fn(),
 }));
-vi.mock('../../../supabase/queryHelpers/push', () => push);
+vi.mock('../../../supabase/queryHelpers/push', async () => ({
+  ...push,
+  EnablePushError: (
+    await vi.importActual<typeof import('../../../supabase/queryHelpers/push')>(
+      '../../../supabase/queryHelpers/push',
+    )
+  ).EnablePushError,
+}));
 
 beforeEach(() => {
   Object.values(push).forEach((fn) => fn.mockReset());
@@ -63,5 +70,15 @@ describe('NotificationSettings', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Slå av varsler på denne enheten' }));
     expect(push.disablePush).toHaveBeenCalledOnce();
     expect(await screen.findByRole('button', { name: 'Slå på varsler' })).toBeInTheDocument();
+  });
+
+  it('shows an error and frees the button when switching on fails', async () => {
+    const { EnablePushError } = await import('../../../supabase/queryHelpers/push');
+    push.currentPushState.mockResolvedValue('off');
+    push.enablePush.mockRejectedValue(new EnablePushError('subscribe'));
+    render(<NotificationSettings userId="u1" isAdmin />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Slå på varsler' }));
+    expect(await screen.findByText(/Nettleseren svarte ikke på varsler/)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Slå på varsler' })).toBeEnabled();
   });
 });
