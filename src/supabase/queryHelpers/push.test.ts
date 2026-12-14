@@ -55,8 +55,9 @@ describe('enablePush', () => {
     await assertion;
   });
 
-  it('gives up when the server call hangs, and removes the browser subscription', async () => {
+  it('gives up when the server call hangs, and removes the browser subscription even if that stalls', async () => {
     stubBrowser(Promise.resolve(registrationWith(() => Promise.resolve(subscription))));
+    subscription.unsubscribe.mockReturnValueOnce(new Promise(() => {}));
     invoke.mockReturnValue(new Promise(() => {}));
     const result = enablePush(1000);
     const assertion = expect(result).rejects.toBeInstanceOf(EnablePushError);

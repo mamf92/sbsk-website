@@ -109,7 +109,8 @@ export async function enablePush(timeoutMs = ENABLE_PUSH_TIMEOUT_MS): Promise<Pu
     );
     if (error) throw new EnablePushError('server', { cause: error });
   } catch (error) {
-    await subscription.unsubscribe().catch(() => undefined);
+    // Best-effort and not awaited: a stalled cleanup must never hold back the error.
+    void subscription.unsubscribe().catch(() => undefined);
     throw error;
   }
   return 'on';
