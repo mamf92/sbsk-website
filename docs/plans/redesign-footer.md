@@ -125,7 +125,8 @@ tall as the space left between them. On a phone the footer filled two thirds of 
 right under the header. In dark mode the loading area was also white with black dots.
 
 Decision: the loading area is a full screen tall (`min-h-dvh`), with the dots a third of the way
-down, so the footer is always below the fold while a page loads. It has the page colours
+down, so the footer is always below the fold while a page loads. Only the shell's fallbacks
+(`<RouteFallback screen />`) do this; a portal tab that loads under its band stays compact. It has the page colours
 (`bg-white`, `dark:bg-darkestblue`). Rejected: a full-page spinner that hides the header too.
 It would feel slower, and the header is useful while the page loads. Content still shows as
 soon as it arrives. Shots: project files `footer-redesign/loading/`.

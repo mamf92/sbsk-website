@@ -34,7 +34,7 @@ export default function App() {
             a chunk lands. React Router navigates inside a transition, so React holds the
             outgoing page on screen rather than showing this — it appears on a cold load of a
             split route and nowhere else. */}
-        <Suspense fallback={<RouteFallback />}>
+        <Suspense fallback={<RouteFallback screen />}>
           <Outlet />
         </Suspense>
       </main>
