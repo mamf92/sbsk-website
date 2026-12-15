@@ -7,11 +7,13 @@
  * Row level security, `admin_session()` and the sign-up trigger stay on whatever a flag says,
  * so a hidden feature is as safe as a visible one. Do not rely on a flag for access control.
  *
- * Values are read at build time. `live` is what https://stavangerbrettspillklubb.no (and,
- * until the move, the github.io address) builds with; `preview` is the /redesign/ preview,
- * where the board can try a feature before it goes live. An environment variable set to
- * 'true' or 'false' overrides both, which is how the unit and Playwright suites keep hidden
- * code covered.
+ * Values are read at build time. Every deploy builds the site twice, from the same code:
+ * - `live` is the MVP at the site's root (https://stavangerbrettspillklubb.no, until the move the
+ *   github.io address): the first public version.
+ * - `v2` is the next version at `<site>/v2/`, where the board signs in and tries the features
+ *   that come next. To move a feature into the MVP, set its `live` to true.
+ * An environment variable set to 'true' or 'false' overrides both, which is how the unit and
+ * Playwright suites keep hidden code covered.
  *
  * Pure data and one pure function, with no `import.meta`, so `vite.config.ts` can read it too.
  */
@@ -26,6 +28,7 @@ export type FeatureKey =
   | 'contactForm'
   | 'english'
   | 'installApp'
+  | 'app'
   | 'boardPush'
   | 'memberPush';
 
@@ -38,8 +41,8 @@ export type Feature = {
   description: string;
   /** On the live site. */
   live: boolean;
-  /** On the /redesign/ preview. */
-  preview: boolean;
+  /** On the next version at /v2/. */
+  v2: boolean;
 };
 
 export const FEATURES: Record<FeatureKey, Feature> = {
@@ -49,7 +52,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'The new look for the front page, calendar, Brettspill, Innlegg, Om oss, Min side and Styreportal. Spillbordet and the «Merker» tab exist only here.',
     live: true,
-    preview: true,
+    v2: true,
   },
   memberPortal: {
     env: 'VITE_ENABLE_MEMBER_PORTAL',
@@ -57,15 +60,15 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'The «Bli medlem» application form, the header «Logg inn» button, member sign-up at /lag-medlemsprofil, Min side, and the privacy and terms pages. Sign-up stays invite-only on the server.',
     live: false,
-    preview: true,
+    v2: true,
   },
   boardPortal: {
     env: 'VITE_ENABLE_PORTAL_ROUTES',
     name: 'Styreportal (bare via lenke)',
     description:
-      '/login, /to-faktor and /styreportal answer by URL, with no «Logg inn» link anywhere. Always on when the member portal is on.',
-    live: true,
-    preview: true,
+      '/login, /to-faktor and /styreportal answer by URL, with no «Logg inn» link anywhere. Always on when the member portal is on. Off in the MVP: the board signs in at /v2/.',
+    live: false,
+    v2: true,
   },
   eventSignup: {
     env: 'VITE_ENABLE_EVENT_SIGNUP',
@@ -73,7 +76,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'Signed-in members can sign up for club events in the calendar and on event pages, and see who is coming.',
     live: false,
-    preview: true,
+    v2: true,
   },
   gameTables: {
     env: 'VITE_ENABLE_GAME_TABLES',
@@ -81,7 +84,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'Game tables on event and festival pages, the member event page, and the tables panel at door check-in. New design only.',
     live: false,
-    preview: true,
+    v2: true,
   },
   badges: {
     env: 'VITE_ENABLE_BADGES',
@@ -89,7 +92,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'Badges on Min side (the «Merker» tab, «Neste merke») and on the member front page. Badges are still counted in the background when off.',
     live: false,
-    preview: true,
+    v2: true,
   },
   contactForm: {
     env: 'VITE_ENABLE_CONTACT_FORM',
@@ -97,7 +100,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'The form on «Kontakt oss». The board reads messages in Styreportal «Meldinger». Off shows the club email instead.',
     live: true,
-    preview: true,
+    v2: true,
   },
   english: {
     env: 'VITE_ENABLE_I18N',
@@ -105,7 +108,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'The NO/EN toggle, on pages that exist in English (event pages, Board Game Masters, Min side).',
     live: true,
-    preview: true,
+    v2: true,
   },
   installApp: {
     env: 'VITE_ENABLE_INSTALL_APP',
@@ -113,14 +116,23 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'The card on Min side that shows members how to add the site to the home screen. The board card in Styreportal is always shown.',
     live: false,
-    preview: true,
+    v2: true,
+  },
+  app: {
+    env: 'VITE_ENABLE_PWA',
+    name: 'App: installering, frakoblet visning og varsler',
+    description:
+      'The installable app: the service worker (offline pages, «Oppdater» prompt), the web app manifest, the install cards and push notifications. Off removes any app installed from that address. The board and member push flags need it.',
+    live: false,
+    v2: true,
   },
   boardPush: {
     env: 'VITE_ENABLE_PUSH',
     name: 'Varsler til styret',
-    description: 'Push notifications for the board («Varsler» in Styreportal).',
-    live: true,
-    preview: true,
+    description:
+      'Push notifications for the board («Varsler» in Styreportal). Needs the app and the board portal.',
+    live: false,
+    v2: true,
   },
   memberPush: {
     env: 'VITE_ENABLE_MEMBER_PUSH',
@@ -128,20 +140,20 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'Push notifications for members (event reminders, club news). Needs English texts and a board phone test first.',
     live: false,
-    preview: false,
+    v2: false,
   },
 };
 
-export type FeatureSet = 'live' | 'preview';
+export type FeatureSet = 'live' | 'v2';
 
 /**
- * The value of every flag for one build. `VITE_FEATURE_SET=preview` picks the preview column;
+ * The value of every flag for one build. `VITE_FEATURE_SET=v2` picks the v2 column;
  * anything else is the live one. A flag's own variable, when 'true' or 'false', wins.
  */
 export function resolveFeatures(
   env: Record<string, string | boolean | undefined>,
 ): Record<FeatureKey, boolean> {
-  const set: FeatureSet = env.VITE_FEATURE_SET === 'preview' ? 'preview' : 'live';
+  const set: FeatureSet = env.VITE_FEATURE_SET === 'v2' ? 'v2' : 'live';
   const resolved = {} as Record<FeatureKey, boolean>;
   for (const [key, feature] of Object.entries(FEATURES) as [FeatureKey, Feature][]) {
     const override = env[feature.env];

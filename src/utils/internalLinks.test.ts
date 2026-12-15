@@ -73,17 +73,17 @@ describe('internalLinks — deployed basename (VITE_BASE=/sbsk-website/)', () =>
   });
 });
 
-describe('internalLinks — preview basename', () => {
+describe('internalLinks — v2 basename', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
   });
 
   it.each([
-    ['/sbsk-website/redesign/', 'https://mamf92.github.io/sbsk-website/redesign/kalender'],
-    ['/redesign/', 'https://stavangerbrettspillklubb.no/redesign/kalender'],
-    ['/redesign/', 'https://mamf92.github.io/sbsk-website/redesign/kalender'],
-  ])('with base %s, strips the preview path from %s', async (base, url) => {
+    ['/sbsk-website/v2/', 'https://mamf92.github.io/sbsk-website/v2/kalender'],
+    ['/v2/', 'https://stavangerbrettspillklubb.no/v2/kalender'],
+    ['/v2/', 'https://mamf92.github.io/sbsk-website/v2/kalender'],
+  ])('with base %s, strips the v2 path from %s', async (base, url) => {
     vi.stubEnv('VITE_BASE', base);
     vi.resetModules();
     const { internalLinkPath } = await import('./internalLinks');

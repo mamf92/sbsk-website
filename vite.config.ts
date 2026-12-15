@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
@@ -96,15 +97,37 @@ function studioOnlyChunks(ignored: string[]): Plugin {
       // What the Studio loads that the app does not: stop at anything the app also uses.
       const studioOnly = reach([studio.fileName], app);
       ignored.length = 0;
-      ignored.push(...studioOnly);
+      ignored.push(...NEVER_PRECACHED, ...studioOnly);
     },
   };
 }
 
-const studioChunks: string[] = [];
+// A build without the installable app (the `app` flag) still answers at sw.js, with a worker that
+// removes any app installed from this address earlier. See src/pwa/retired-sw.js.
+function retiredServiceWorker(): Plugin {
+  return {
+    name: 'sbsk-retired-sw',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'sw.js',
+        source: readFileSync(new URL('./src/pwa/retired-sw.js', import.meta.url), 'utf8'),
+      });
+    },
+  };
+}
+
+// What the worker never precaches: the Studio-only chunks (filled in by `studioOnlyChunks` once the
+// bundle exists, which is why this stays one shared array) and 404.html. The worker answers every
+// page load with index.html, and the /v2/ build deletes its 404.html (only the root one is served
+// by Pages), so a precache entry for it fails the install there and leaves /v2/ with no worker.
+const NEVER_PRECACHED = ['404.html'];
+const precacheIgnores: string[] = [...NEVER_PRECACHED];
 
 export default defineConfig(({ mode, command }) => {
   const env = loadEnv(mode, process.cwd(), '');
+  const features = resolveFeatures(env);
 
   return {
     base: env.VITE_BASE || '/',
@@ -120,8 +143,11 @@ export default defineConfig(({ mode, command }) => {
       svgr(),
       // Installable app and offline shell. Our own worker (src/sw.ts) because push handlers
       // will live in it. `registerType: 'prompt'`: a new version waits for the visitor's OK.
-      studioOnlyChunks(studioChunks),
+      studioOnlyChunks(precacheIgnores),
+      ...(features.app ? [] : [retiredServiceWorker()]),
       VitePWA({
+        // Off: no worker, no manifest, no precache. `virtual:pwa-register` still resolves.
+        disable: !features.app,
         strategies: 'injectManifest',
         srcDir: 'src',
         filename: 'sw.ts',
@@ -151,7 +177,7 @@ export default defineConfig(({ mode, command }) => {
           shortcuts: [
             { name: 'Kalender', url: `${env.VITE_BASE || '/'}kalender` },
             // Only with the member portal on (src/config/features.ts).
-            ...(resolveFeatures(env).memberPortal
+            ...(features.memberPortal
               ? [{ name: 'Medlemsportal', url: `${env.VITE_BASE || '/'}medlemsportal` }]
               : []),
           ],
@@ -159,7 +185,8 @@ export default defineConfig(({ mode, command }) => {
         injectManifest: {
           globPatterns: ['**/*.{js,css,html,svg,png,woff2,avif}'],
           // The Studio is several MB and only for editors: never precached.
-          globIgnores: studioChunks,
+          // The Studio-only chunks and 404.html; see `precacheIgnores`.
+          globIgnores: precacheIgnores,
           maximumFileSizeToCacheInBytes: 2_000_000,
         },
       }),

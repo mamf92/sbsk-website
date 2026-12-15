@@ -15,10 +15,10 @@ describe('feature flags', () => {
     }
   });
 
-  it('builds the preview column for VITE_FEATURE_SET=preview', () => {
-    const flags = resolveFeatures({ VITE_FEATURE_SET: 'preview' });
+  it('builds the v2 column for VITE_FEATURE_SET=v2', () => {
+    const flags = resolveFeatures({ VITE_FEATURE_SET: 'v2' });
     for (const [key, feature] of Object.entries(FEATURES)) {
-      expect(flags[key as FeatureKey]).toBe(feature.preview);
+      expect(flags[key as FeatureKey]).toBe(feature.v2);
     }
   });
 
@@ -26,7 +26,7 @@ describe('feature flags', () => {
     expect(resolveFeatures({ VITE_ENABLE_REDESIGN: 'true' }).newDesign).toBe(true);
     expect(resolveFeatures({ VITE_ENABLE_CONTACT_FORM: 'false' }).contactForm).toBe(false);
     expect(
-      resolveFeatures({ VITE_FEATURE_SET: 'preview', VITE_ENABLE_REDESIGN: 'false' }).newDesign,
+      resolveFeatures({ VITE_FEATURE_SET: 'v2', VITE_ENABLE_REDESIGN: 'false' }).newDesign,
     ).toBe(false);
   });
 
@@ -39,5 +39,23 @@ describe('feature flags', () => {
   // Member push needs English texts and a board phone test first (push-notifications plan).
   it('keeps member push off on the live site', () => {
     expect(FEATURES.memberPush.live).toBe(false);
+  });
+
+  // Martin, 15 Dec 2026: the MVP at the root has no sign-in and no app. The board and members
+  // sign in at /v2/, which also carries the installable app and push.
+  it('keeps sign-in and the app out of the MVP and in v2', () => {
+    for (const key of ['memberPortal', 'boardPortal', 'app'] as const) {
+      expect(FEATURES[key].live).toBe(false);
+      expect(FEATURES[key].v2).toBe(true);
+    }
+  });
+
+  it('never lets push be on in a column where the app is off', () => {
+    for (const set of ['live', 'v2'] as const) {
+      if (!FEATURES.app[set]) {
+        expect(FEATURES.boardPush[set]).toBe(false);
+        expect(FEATURES.memberPush[set]).toBe(false);
+      }
+    }
   });
 });

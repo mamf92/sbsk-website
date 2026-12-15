@@ -146,8 +146,8 @@ const router = createBrowserRouter(
           // above would replace `<App />` and blank the header and footer on every cold load.
           hydrateFallbackElement: <RouteFallback />,
           children: [
-            // The new front page and calendar replace today's only in the /redesign/ preview
-            // build (`VITE_ENABLE_REDESIGN`, see `.github/actions/build-site`).
+            // The new front page and calendar replace the old ones where `newDesign` is on (the MVP and
+            // /v2/; `VITE_ENABLE_REDESIGN`, see src/config/features.ts).
             redesignEnabled
               ? { index: true, element: <HomeRedesign />, loader: homeRedesignLoader }
               : { index: true, element: <Home />, loader: homeLoader },
