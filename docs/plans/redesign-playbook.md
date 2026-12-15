@@ -24,6 +24,8 @@ Kontakt oss and its receipt). One run = one plan file, one PR, one screenshot fo
     in `src/utils/featureFlags.ts`, never by path.
   - Check the piece against every surface it can touch: a white page, a dotted navy band, the
     dark page. A shell piece needs its own edge (the footer's orange rule).
+  - Check the loading state too (a slow connection on a phone): the footer must stay below the
+    fold until the page has content.
   - Decide in the plan whether the header and footer must change together. Change only the one
     the review finds wrong, and say so.
   - The e2e smoke suite renders the shell on every spec, so run `npm run test:e2e`.

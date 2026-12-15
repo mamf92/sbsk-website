@@ -146,7 +146,7 @@ const router = createBrowserRouter(
           // provided to render during initial hydration" (#222). Attached here rather than to
           // the shell route for the same reason as the errorElement: a fallback on the route
           // above would replace `<App />` and blank the header and footer on every cold load.
-          hydrateFallbackElement: <RouteFallback />,
+          hydrateFallbackElement: <RouteFallback screen />,
           children: [
             // The new front page and calendar replace the old ones where `newDesign` is on (the MVP and
             // /v2/; `VITE_ENABLE_REDESIGN`, see src/config/features.ts).

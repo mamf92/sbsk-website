@@ -12,5 +12,5 @@ export default function ForwardToV2() {
   useEffect(() => {
     window.location.replace(v2Href(pathname, search, hash));
   }, [pathname, search, hash]);
-  return <RouteFallback />;
+  return <RouteFallback screen />;
 }
