@@ -9,8 +9,13 @@ import { LoadingIndicator } from '../ui/LoadingIndicator';
  * is slow, so it must never itself be something that has to be fetched first.
  */
 export default function RouteFallback() {
+  // A full screen tall, so the footer stays below the fold while the page loads. With only
+  // `flex-1` the area was as short as the space left over, and on a phone the header and the
+  // footer filled the screen with the dots squeezed between them. The dots sit a third of the
+  // way down, about the middle of what is left under the header. Its own page colours, like
+  // every page: `<main>` has none, so in dark mode the dots used to sit black on white.
   return (
-    <div className="flex flex-1 items-center justify-center p-12">
+    <div className="dark:bg-darkestblue text-darkestblue flex min-h-dvh flex-1 items-start justify-center bg-white px-6 pt-[30dvh] dark:text-white">
       <LoadingIndicator label="Laster…" />
     </div>
   );

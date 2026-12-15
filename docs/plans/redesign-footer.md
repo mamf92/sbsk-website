@@ -116,3 +116,16 @@ header (section 4), fixed here.
 - The MVP root shows no sign-in, member or app links. Each is gated by its flag.
 - The footer stays `lang="nb"`, like the header.
 - The dice and the wordmark stay two separate controls (#222), and both go home (#253).
+
+## 8. While a page loads (15 Dec 2026)
+
+Martin's finding, reproduced with Playwright on a phone (390 × 844) and a 6 s Sanity delay:
+the header and the footer render at once, and the loading area (`RouteFallback`) was only as
+tall as the space left between them. On a phone the footer filled two thirds of the screen,
+right under the header. In dark mode the loading area was also white with black dots.
+
+Decision: the loading area is a full screen tall (`min-h-dvh`), with the dots a third of the way
+down, so the footer is always below the fold while a page loads. It has the page colours
+(`bg-white`, `dark:bg-darkestblue`). Rejected: a full-page spinner that hides the header too.
+It would feel slower, and the header is useful while the page loads. Content still shows as
+soon as it arrives. Shots: project files `footer-redesign/loading/`.

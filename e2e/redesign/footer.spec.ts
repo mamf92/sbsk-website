@@ -39,3 +39,16 @@ test('links are touch-sized and the footer fits a 320px phone', async ({ page })
   );
   expect(pageOverflow).toBeLessThanOrEqual(0);
 });
+
+test('the footer stays below the fold while a page loads on a phone', async ({ page }) => {
+  // A slow backend: the loader waits, so the shell shows the loading state.
+  await page.route('**://*.sanity.io/**', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 3000));
+    await route.fallback();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/om-oss', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('status').filter({ hasText: 'Laster' })).toBeVisible();
+  const footerTop = await page.locator('footer').evaluate((el) => el.getBoundingClientRect().top);
+  expect(footerTop).toBeGreaterThanOrEqual(844);
+});
