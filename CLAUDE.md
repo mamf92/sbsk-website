@@ -49,6 +49,9 @@ Motion tokens live there too (`--duration-base`, `--transition-snappy`, `--shado
 which owns the brand's hover/press micro-interaction. An element takes `lift` _instead of_
 `transition-colors`/`transition`, never both. See `docs/DESIGN_LANGUAGE.md`.
 
+Redesigning a page set, or the shell (header, footer, error pages), follows
+`docs/plans/redesign-playbook.md`, designer runthroughs included.
+
 Dark mode is class-based via a custom variant: `@custom-variant dark (&:where(.dark, .dark *))`.
 The `dark` class goes on `<html>`; `src/utils/theme.ts` owns reading, applying and persisting it.
 Style dark states with `dark:` and never toggle the class outside `theme.ts`.

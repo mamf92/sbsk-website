@@ -73,10 +73,10 @@ export default function Header() {
       lang="nb"
       className="bg-darkblue surface-dark font-heading relative z-1100 w-full text-white print:hidden"
     >
-      <div className="max-w-shell mx-auto flex items-center justify-between gap-5 px-6 py-3.5">
+      <div className="max-w-shell mx-auto flex items-center justify-between gap-2 px-4 py-3.5 sm:gap-5 sm:px-6">
         {/* Logo group — dice + wordmark, both navigate home. Clicking either while already on
             home scrolls back to the top instead of re-navigating; see `useGoHome`. */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <DiceLogo size={40} onClick={goHome} />
           <NavLink
             to="/"
@@ -122,7 +122,7 @@ export default function Header() {
         </nav>
 
         {/* Right controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Icon only. The name stays "Mørk modus" and `aria-pressed` carries the state, so a
               screen reader hears "Mørk modus, toggle button, pressed" rather than a name that
               changes under it. `title` gives pointer users the same words as a tooltip. With no
