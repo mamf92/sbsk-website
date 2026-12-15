@@ -79,7 +79,7 @@ footer matches. One change goes with the footer:
   use 16 px. The header now uses `px-4 sm:px-6`, so the logo, the page title and the footer
   start on one line.
 - **No horizontal scroll at 320 px.** The 320 px check of this run found the burger 22 px off
-  the screen (on main before this run). The smaller padding, `gap-3` between the groups and
+  the screen (on main before this run). The smaller padding, `gap-2` between the groups and
   `gap-2` inside them below `sm` bring it back inside.
 
 These two header changes are not behind `redesignEnabled`: the 320 px scroll is a bug in both
