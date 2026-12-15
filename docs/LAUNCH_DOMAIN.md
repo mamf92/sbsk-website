@@ -17,17 +17,20 @@ Supabase and Sanity can accept both addresses during the move:
 ## What the code already does
 
 - The deploy asks GitHub Pages where the site lives (`configure-pages`) and builds for it. With
-  the domain set, the base path is `/` and the preview is at `/redesign/`. No code change is
+  the domain set, the base path is `/` and the next version is at `/v2/`. No code change is
   needed on launch day.
 - `public/404.html` keeps the repository segment only on `*.github.io`.
 - Links that editors pasted with the old address still open inside the site
   (`src/config/site.ts`).
-- The PWA manifest scope and start URL follow the base path.
+- The PWA manifest scope and start URL follow the base path. The app lives only in `/v2/` (the
+  `app` flag); the MVP at the root has none.
 - GitHub ignores a `CNAME` file when a workflow deploys the site, so the repository has none.
 
 ## Prepared on 11 Dec 2026
 
 - Supabase Auth Redirect URLs: both addresses' `/nytt-passord` and `/redesign/nytt-passord`.
+  On 15 Dec 2026 both addresses' `/v2/nytt-passord` were added. Remove the `/redesign/` entries
+  once `/v2/` is live.
 - Sanity CORS: `https://stavangerbrettspillklubb.no`, with credentials (for `/studio`).
 
 ## DNS records for the club
@@ -80,14 +83,15 @@ Steps 1 to 4 are safe at any time. They change nothing on today's site. Step 6 i
    using the domain on GitHub Pages.
 4. **Leif:** Remove forwarding and old web records on `@` and `www`. Add the A, AAAA and CNAME
    records. Until step 6 the domain shows a GitHub «404 There isn't a GitHub Pages site here».
-5. **Claude:** Merge the MVP switch (the `live` values in `src/config/features.ts`).
+5. Done 15 Dec 2026: the MVP switch (#411) and the move of sign-in and the app to `/v2/`.
 6. **Martin:** Repository > Settings > Pages > Custom domain: enter `stavangerbrettspillklubb.no`.
    Save. From now on mamf92.github.io/sbsk-website redirects to the domain.
 7. **Martin or Claude:** Run Actions > Nightly > Run workflow at once. The site looks broken
    until it finishes, about 5 minutes.
 8. **Martin:** Tick «Enforce HTTPS» when GitHub allows it (up to 24 hours).
 9. **Claude:** Set the Supabase Auth Site URL to `https://stavangerbrettspillklubb.no`.
-10. **Martin:** Test the front page, `/kalender`, `/redesign/`, `/studio` sign-in and «Glemt passord».
+10. **Martin:** Test the front page, `/kalender`, `/studio` sign-in, `/v2/`, `/v2/login` and
+    «Glemt passord» on `/v2/`.
 
 What is ready already, so nothing breaks at step 6: Supabase Redirect URLs and Sanity CORS list
 both addresses, and the push functions accept both origins.
@@ -100,8 +104,8 @@ records on their own names. They can be added at any time and do not affect the 
 
 ## After the launch
 
-- Board members who installed the app from github.io must install it again from the domain and
-  turn «Varsler» on again. Push subscriptions belong to the old address.
+- Board members who installed the app from github.io must install it again from the domain's
+  `/v2/` and turn «Varsler» on again. Push subscriptions belong to the old address.
 - Email templates load the logo from the github.io address, which redirects. Point them at the
   domain once it serves HTTPS.
 - Remove the github.io entries from Supabase Redirect URLs and Sanity CORS after about 1 month.

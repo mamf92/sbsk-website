@@ -36,11 +36,17 @@ export const gameTablesEnabled = memberPortalEnabled && features.gameTables;
 /** Badges on Min side and the member front page. */
 export const badgesEnabled = memberPortalEnabled && features.badges;
 
-/** The member «Lagre siden som app» card on Min side. */
-export const installAppEnabled = features.installApp;
+/**
+ * The installable app: service worker, manifest, «Oppdater» prompt and the install cards. Off,
+ * the build ships a worker that removes any app installed from its address (src/pwa/retired-sw.js).
+ */
+export const pwaEnabled = features.app;
 
-/** Push notifications for the board («Varsler», admins only). */
-export const pushEnabled = features.boardPush;
+/** The member «Lagre siden som app» card on Min side. Needs the app. */
+export const installAppEnabled = pwaEnabled && features.installApp;
 
-/** Push notifications for members. Off until the board has tested on a phone. */
-export const memberPushEnabled = features.memberPush;
+/** Push notifications for the board («Varsler», admins only). Needs the app. */
+export const pushEnabled = pwaEnabled && features.boardPush;
+
+/** Push notifications for members. Off until the board has tested on a phone. Needs the app. */
+export const memberPushEnabled = pwaEnabled && features.memberPush;

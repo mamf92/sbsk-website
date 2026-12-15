@@ -17,6 +17,8 @@ import { restoreGithubPagesRoute } from './utils/githubPagesRedirect';
 import StudioRoute from './pages/StudioRoute';
 import RouteError from './components/sections/RouteError';
 import RouteFallback from './components/sections/RouteFallback';
+import ForwardToV2 from './pages/ForwardToV2';
+import { isV2Build, MEMBER_PATHS, PORTAL_PATHS } from './utils/v2Address';
 import { homeLoader } from './loaders/home-loader';
 import { homeRedesignLoader } from './loaders/home-redesign-loader';
 import { eventsListLoader } from './sanity/queryHelpers/events';
@@ -146,8 +148,8 @@ const router = createBrowserRouter(
           // above would replace `<App />` and blank the header and footer on every cold load.
           hydrateFallbackElement: <RouteFallback />,
           children: [
-            // The new front page and calendar replace today's only in the /redesign/ preview
-            // build (`VITE_ENABLE_REDESIGN`, see `.github/actions/build-site`).
+            // The new front page and calendar replace the old ones where `newDesign` is on (the MVP and
+            // /v2/; `VITE_ENABLE_REDESIGN`, see src/config/features.ts).
             redesignEnabled
               ? { index: true, element: <HomeRedesign />, loader: homeRedesignLoader }
               : { index: true, element: <Home />, loader: homeLoader },
@@ -346,6 +348,14 @@ const router = createBrowserRouter(
                     loader: twoFactorSetupLoader,
                   },
                 ]
+              : []),
+            // The MVP has no sign-in (src/config/features.ts): its old sign-in and member addresses,
+            // bookmarks and emailed links included, open the same page in /v2/.
+            ...(!isV2Build
+              ? [
+                  ...(memberPortalEnabled ? [] : MEMBER_PATHS),
+                  ...(portalRoutesEnabled ? [] : PORTAL_PATHS),
+                ].map((path) => ({ path, element: <ForwardToV2 /> }))
               : []),
             { path: 'studio/*', element: <StudioRoute /> },
             { path: '*', element: <NotFound /> },

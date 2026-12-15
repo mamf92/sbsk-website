@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { POSTS, stubSanityWithContent } from '../fixtures/sanity';
 
-// «Innlegg» in the new design, as the /redesign/ preview builds it (VITE_ENABLE_REDESIGN on).
+// «Innlegg» in the new design, as the new-design build shows it (VITE_ENABLE_REDESIGN on).
 // See docs/plans/redesign-innlegg.md.
 
 test.beforeEach(async ({ page }) => {

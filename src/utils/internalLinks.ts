@@ -19,8 +19,8 @@ import {
 // `<Link to>`.
 const ROUTER_BASE = (import.meta.env.VITE_BASE || '/').replace(/\/+$/, '');
 
-// This build's base below the site's root: "/redesign" in the preview, "" on the live site,
-// whether the build is for github.io (`/sbsk-website/redesign/`) or the domain (`/redesign/`).
+// This build's base below the site's root: "/v2" in the v2 build, "" in the MVP, whether the
+// build is for github.io (`/sbsk-website/v2/`) or the domain (`/v2/`).
 const SITE_BASE = ROUTER_BASE.startsWith(LEGACY_BASE)
   ? ROUTER_BASE.slice(LEGACY_BASE.length)
   : ROUTER_BASE;
@@ -50,8 +50,8 @@ export function isInternalLink(url: string): boolean {
 export function internalLinkPath(url: string): string {
   const path = new URL(url, window.location.href).pathname;
   // The old address carries the repository path whatever this build's base is; the club's
-  // domain serves the site from its root. What is left may still hold the preview's
-  // `/redesign`, which the preview build's router adds itself.
+  // domain serves the site from its root. What is left may still hold v2's `/v2`, which the
+  // v2 build's router adds itself.
   if (isUnder(url, LEGACY_PAGES_URL)) return stripBase(path.slice(LEGACY_BASE.length) || '/');
   if (isUnder(url, CLUB_ORIGIN) || isUnder(url, CLUB_WWW_ORIGIN)) return stripBase(path);
   if (ROUTER_BASE && path.startsWith(ROUTER_BASE)) {

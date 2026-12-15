@@ -1,4 +1,5 @@
 import { useSyncExternalStore } from 'react';
+import { pwaEnabled } from './featureFlags';
 
 // Everything the page needs to know about the installed-app side of the site: the update
 // prompt and the install prompt. The service worker itself is src/sw.ts.
@@ -20,10 +21,18 @@ function setUpdateReady(value: boolean) {
  * Registers the service worker. Production only: in `vite dev` a worker would serve stale files,
  * and the Studio (`/studio`) never gets one, because it is several MB that must stay out of the
  * cache and has nothing to gain from it.
+ *
+ * In a build without the app (the `app` flag) nothing is registered, and a worker left over from
+ * an earlier visit is removed. The build's own sw.js is then src/pwa/retired-sw.js, which does
+ * the same for a visitor who never opens a page that runs this code.
  */
 export async function registerServiceWorker(): Promise<void> {
   if (!import.meta.env.PROD || typeof navigator === 'undefined' || !('serviceWorker' in navigator))
     return;
+  if (!pwaEnabled) {
+    await removeOwnServiceWorker();
+    return;
+  }
   if (window.location.pathname.includes('/studio')) return;
   const { registerSW } = await import('virtual:pwa-register');
   applyUpdateFn = registerSW({
@@ -37,6 +46,21 @@ export async function registerServiceWorker(): Promise<void> {
       });
     },
   });
+}
+
+/**
+ * Unregisters the worker whose scope is this build's base, and only that one: /v2/ has its own
+ * worker one level down, which `getRegistration()` from the root would not return anyway, but
+ * the scope check keeps it that way whatever the browser picks.
+ */
+async function removeOwnServiceWorker(): Promise<void> {
+  try {
+    const scope = new URL(import.meta.env.BASE_URL, window.location.origin).href;
+    const registration = await navigator.serviceWorker.getRegistration(scope);
+    if (registration && registration.scope === scope) await registration.unregister();
+  } catch {
+    /* nothing to remove, or the browser refused: the retired sw.js does it on its next check */
+  }
 }
 
 /** Tells the waiting worker to take over and reloads the page. */

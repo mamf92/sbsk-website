@@ -1,14 +1,14 @@
 name: Build site
 description: >-
-  Build the live site from the current checkout into ./dist, then build the same checkout again
-  as the /redesign/ preview into ./dist/redesign/ (noindex). Both share one GitHub Pages deployment,
-  because a repository only gets one Pages site and each deploy replaces the whole of it: the
-  live build and the preview have to be uploaded together or one wipes the other.
+  Build the MVP (the live site) from the current checkout into ./dist, then build the same
+  checkout again as the next version, /v2/, into ./dist/v2/ (noindex). Both share one GitHub Pages
+  deployment, because a repository only gets one Pages site and each deploy replaces the whole of
+  it: the two builds have to be uploaded together or one wipes the other.
 
 # The caller checks out `main`, runs ./.github/actions/setup and actions/configure-pages first.
 #
 # Which features each build shows is decided in src/config/features.ts (the `live` and
-# `preview` columns), not here. See docs/FEATURE_FLAGS.md.
+# `v2` columns), not here. See docs/FEATURE_FLAGS.md.
 
 inputs:
   supabase-url:
@@ -47,24 +47,31 @@ runs:
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
         VITE_FEATURE_SET: live
 
-    - name: Build redesign preview
-      # The same `main` checkout built a second time with the `preview` column of
-      # src/config/features.ts, so the board can try a feature on today's code and data before it
-      # goes live. Only the root 404.html is ever served by Pages; it routes <base>/redesign/*
-      # deep links here.
+    - name: Build v2
+      # The same `main` checkout built a second time with the `v2` column of
+      # src/config/features.ts: the next version, where the board signs in and tries a feature on
+      # today's code and data before it reaches the MVP. Only the root 404.html is ever served by
+      # Pages; it routes <base>/v2/* deep links here, and old <base>/redesign/* links to /v2/.
       shell: bash
       env:
         BASE_PATH: ${{ inputs.base-path }}
         ORIGIN: ${{ inputs.origin }}
         VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
         VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
-        VITE_FEATURE_SET: preview
+        VITE_FEATURE_SET: v2
       run: |
         live="$(mktemp -d)"
         mv dist "$live/dist"
-        SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/redesign/" npm run build
+        SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/v2/" npm run build
         rm -f dist/404.html
-        # Keep the preview out of search results; robots.txt can't do it from a project subpath.
+        # Keep v2 out of search results; robots.txt can't do it from a project subpath.
         sed -i 's|<head>|<head><meta name="robots" content="noindex, nofollow">|' dist/index.html
-        mv dist "$live/dist/redesign"
+        mv dist "$live/dist/v2"
         mv "$live/dist" dist
+        # The preview lived at /redesign/ until 15 Dec 2026. An app installed from there checks
+        # this file for updates and gets the worker that removes it. Its pages are gone, so the
+        # root 404.html sends old /redesign/ links on to /v2/. Remove after March 2027.
+        mkdir -p dist/redesign
+        cp src/pwa/retired-sw.js dist/redesign/sw.js
+        # Calendar apps subscribed to the old feed address do not follow 404.html's script.
+        if [ -f dist/v2/kalender.ics ]; then cp dist/v2/kalender.ics dist/redesign/kalender.ics; fi

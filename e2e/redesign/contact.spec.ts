@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { stubSanityWithContent } from '../fixtures/sanity';
 
-// Kontakt oss in the new design, as the /redesign/ preview builds it. See
+// Kontakt oss in the new design, as the new-design build shows it. See
 // docs/plans/redesign-contact-form.md. Messages go to rpc/submit_contact_message.
 
 test.beforeEach(async ({ page }) => {

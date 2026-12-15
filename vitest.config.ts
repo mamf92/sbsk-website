@@ -35,6 +35,7 @@ export default defineConfig({
       VITE_ENABLE_GAME_TABLES: 'true',
       VITE_ENABLE_BADGES: 'true',
       VITE_ENABLE_INSTALL_APP: 'true',
+      VITE_ENABLE_PWA: 'true',
       VITE_ENABLE_PUSH: 'true',
       VITE_ENABLE_MEMBER_PUSH: 'false',
     },
