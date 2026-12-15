@@ -38,8 +38,10 @@ light and dark, `live` and `v2` builds.
 
 ## 3. Decisions
 
-1. **One navy band, edge to edge.** `bg-darkblue surface-dark dot-pattern`, the same band as
-   `PageTitleBand`. No inner panel. Padding 32 px on a phone, 40 px on desktop.
+1. **One band, edge to edge, with its own edge.** `bg-darkestblue surface-dark` under a 4 px
+   orange rule (`border-t-4 border-orange`). No inner panel, no dots. Padding 32 px on a phone,
+   40 px on desktop. (First built as `bg-darkblue dot-pattern`; Martin found it ran into the
+   pages that end on that same dotted band, such as sign-in and Bli medlem. Fixed 15 Dec.)
 2. **Four columns on desktop, brand first.** Dice (40 px, like the header) and the wordmark on
    one line. Then three titled lists: «Klubben», «Partnere», «Kontakt». On a phone: brand row,
    then «Klubben» and «Partnere» side by side, then «Kontakt».
@@ -101,8 +103,9 @@ English is left. Nothing the reader cannot use is shown on the MVP. Two links le
 pages as other links («Kjøp spill med rabatt» → Brettspill, «Bli støttespiller» → Kontakt oss):
 kept on purpose, because a shell run keeps the site map. Question for Martin, not changed.
 
-**UI pass.** Tokens only. One band, no inner box. Dark mode is the same navy band, by
-`surface-dark`. One button size (`sm`) in the one button row. Hover only through the
+**UI pass.** Tokens only. One band, no inner box. The orange rule separates the footer from a
+dotted navy band (light and dark), a white page (light) and the darkestblue page (dark). Dark
+mode is the same band, by `surface-dark`. One button size (`sm`) in the one button row. Hover only through the
 pointer-only `hover:` variant. No `h1`; the three list titles are `h2`. Links and buttons are at
 least 36 px (buttons) and 44 px (links); the buttons are `sm` like every dense row. No
 horizontal scroll at 320 px for the footer. The page had 22 px of scroll at 320 px, from the
