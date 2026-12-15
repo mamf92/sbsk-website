@@ -58,7 +58,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     env: 'VITE_ENABLE_MEMBER_PORTAL',
     name: 'Medlemmer: Bli medlem, innlogging og Min side',
     description:
-      'The «Bli medlem» application form, the header «Logg inn» button, member sign-up at /lag-medlemsprofil, Min side, and the privacy and terms pages. Sign-up stays invite-only on the server.',
+      'The «Bli medlem» application form, «Tre trekk» on the front page, the header «Logg inn» button, member sign-up at /lag-medlemsprofil, Min side, and the privacy and terms pages. Sign-up stays invite-only on the server.',
     live: false,
     v2: true,
   },

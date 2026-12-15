@@ -13,6 +13,7 @@ let memberPortal = true;
 
 vi.mock('../hooks/useFrontPageV1', () => ({ useFrontPageV1: () => v1 }));
 // The MVP builds with the member portal off (src/config/features.ts); a getter lets a test flip it.
+// Only `memberPortalEnabled` is simulated: the flags derived from it keep their test values.
 vi.mock('../utils/featureFlags', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../utils/featureFlags')>()),
   get memberPortalEnabled() {

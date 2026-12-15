@@ -43,20 +43,20 @@ at `<site>/v2/`. To move a feature into the MVP, set `live: true`.
 
 ## The flags
 
-| Key            | Name                                            | Hides                                                                          |
-| -------------- | ----------------------------------------------- | ------------------------------------------------------------------------------ |
-| `newDesign`    | Nytt design                                     | The new look; Spillbordet and «Merker» exist only here                         |
-| `memberPortal` | Medlemmer: Bli medlem, innlogging, Min side     | Application form, «Logg inn», member sign-up, Min side, privacy and terms      |
-| `boardPortal`  | Styreportal (bare via lenke)                    | /login, /to-faktor, /styreportal by URL only. On whenever `memberPortal` is on |
-| `eventSignup`  | Påmelding til arrangementer                     | Member sign-up buttons and «who is coming» in the calendar and on event pages  |
-| `gameTables`   | Spillbordet                                     | Game tables on event pages, the member event page, the check-in tables panel   |
-| `badges`       | Merker                                          | «Merker» tab, «Neste merke», badge stats on Min side and the member front page |
-| `contactForm`  | Kontaktskjema                                   | The form on «Kontakt oss» (off shows the club email)                           |
-| `english`      | Engelsk                                         | The NO/EN toggle                                                               |
-| `installApp`   | «Lagre siden som app» for medlemmer             | The install card on Min side (the board card needs only `app`)                 |
-| `app`          | App: installering, frakoblet visning og varsler | The service worker, manifest, «Oppdater» prompt, install cards and push        |
-| `boardPush`    | Varsler til styret                              | «Varsler» in Styreportal                                                       |
-| `memberPush`   | Varsler til medlemmer                           | Member push (reminders, club news)                                             |
+| Key            | Name                                            | Hides                                                                                  |
+| -------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------- |
+| `newDesign`    | Nytt design                                     | The new look; Spillbordet and «Merker» exist only here                                 |
+| `memberPortal` | Medlemmer: Bli medlem, innlogging, Min side     | Application form, «Tre trekk», «Logg inn», member sign-up, Min side, privacy and terms |
+| `boardPortal`  | Styreportal (bare via lenke)                    | /login, /to-faktor, /styreportal by URL only. On whenever `memberPortal` is on         |
+| `eventSignup`  | Påmelding til arrangementer                     | Member sign-up buttons and «who is coming» in the calendar and on event pages          |
+| `gameTables`   | Spillbordet                                     | Game tables on event pages, the member event page, the check-in tables panel           |
+| `badges`       | Merker                                          | «Merker» tab, «Neste merke», badge stats on Min side and the member front page         |
+| `contactForm`  | Kontaktskjema                                   | The form on «Kontakt oss» (off shows the club email)                                   |
+| `english`      | Engelsk                                         | The NO/EN toggle                                                                       |
+| `installApp`   | «Lagre siden som app» for medlemmer             | The install card on Min side (the board card needs only `app`)                         |
+| `app`          | App: installering, frakoblet visning og varsler | The service worker, manifest, «Oppdater» prompt, install cards and push                |
+| `boardPush`    | Varsler til styret                              | «Varsler» in Styreportal                                                               |
+| `memberPush`   | Varsler til medlemmer                           | Member push (reminders, club news)                                                     |
 
 `eventSignup`, `gameTables` and `badges` need `memberPortal`. `installApp`, `boardPush` and
 `memberPush` need `app`. With `app` off, the build's `sw.js` removes any app installed from that
