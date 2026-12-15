@@ -79,6 +79,20 @@ describe('FooterRedesign — links', () => {
     renderFooter('/kalender');
     expect(link('Kalender')).toHaveAttribute('aria-current', 'page');
   });
+
+  it('marks only one link as the current page when two share a target', () => {
+    renderFooter('/kontakt-oss');
+    expect(link('Kontakt oss')).toHaveAttribute('aria-current', 'page');
+    expect(link('Bli støttespiller')).not.toHaveAttribute('aria-current');
+  });
+
+  it('puts the settings before the legal links, as on a phone', () => {
+    renderFooter();
+    const toggle = screen.getByRole('button', { name: 'Reduser animasjoner' });
+    expect(
+      toggle.compareDocumentPosition(link('Personvern')) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ).toBeTruthy();
+  });
 });
 
 describe('FooterRedesign — the MVP at the root', () => {

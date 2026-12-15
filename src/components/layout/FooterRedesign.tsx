@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import type { ReactNode } from 'react';
-import { NavLink } from 'react-router-dom';
+import { Link, NavLink } from 'react-router-dom';
 import { DiceLogo } from '../ui/DiceLogo';
 import { linkClassesInherit, navLinkClassesBody } from '../ui/Link';
 import { Button } from '../ui/Buttons';
@@ -16,6 +16,11 @@ import { CLUB_EMAIL, CLUB_EMAIL_HREF, CLUB_FACEBOOK_URL } from '../../utils/cont
 // `leading-8` on top of the nav link's own `py-1.5` makes each link 44px tall, the touch
 // target size, without a second `py-*` utility fighting the first.
 const footerLink = `${navLinkClassesBody} leading-8`;
+
+// `outline` hovers to darkestblue in light mode, about 1.2:1 against the darkblue band. The
+// footer is navy in both themes, so it takes the dark-mode swap (white fill, darkestblue ink)
+// in both. `!` so it wins over the variant's own hover fill whatever the emit order.
+const onBandHover = 'not-disabled:hover:bg-white! not-disabled:hover:text-darkestblue!';
 
 function FooterList({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
@@ -114,6 +119,8 @@ export default function FooterRedesign() {
           )}
         </FooterList>
 
+        {/* The last two lead to pages «Klubben» already lists, so they are plain `Link`s: only
+            the «Klubben» link shows the current page. */}
         <FooterList id="footer-partner-heading" title="Partnere">
           <li>
             <NavLink to="/våre-partnere" className={footerLink}>
@@ -124,14 +131,14 @@ export default function FooterRedesign() {
             <ExternalFooterLink href="https://www.outland.no/">Outland.no</ExternalFooterLink>
           </li>
           <li>
-            <NavLink to="/våre-spill" className={footerLink}>
+            <Link to="/våre-spill" className={footerLink}>
               Kjøp spill med rabatt
-            </NavLink>
+            </Link>
           </li>
           <li>
-            <NavLink to="/kontakt-oss" className={footerLink}>
+            <Link to="/kontakt-oss" className={footerLink}>
               Bli støttespiller
-            </NavLink>
+            </Link>
           </li>
         </FooterList>
 
@@ -150,43 +157,50 @@ export default function FooterRedesign() {
       </div>
 
       <div className="border-t border-white/20">
-        <div className="max-w-shell mx-auto flex flex-col-reverse gap-4 px-4 py-4 sm:px-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/85">
-            <p>&copy; 2026 Stavanger Brettspillklubb</p>
-            {memberPortalEnabled && (
-              <>
-                <NavLink
-                  to="/personvern"
-                  className={`${linkClassesInherit} inline-block py-2.5 underline`}
-                >
-                  Personvern
-                </NavLink>
-                <NavLink
-                  to="/vilkår"
-                  className={`${linkClassesInherit} inline-block py-2.5 underline`}
-                >
-                  Vilkår
-                </NavLink>
-              </>
-            )}
-          </div>
+        <div className="max-w-shell mx-auto flex flex-col gap-4 px-4 py-4 sm:px-6 md:flex-row-reverse md:items-center md:justify-between">
           <div className="flex flex-wrap gap-3">
-            {/* A setting, not a call to action, so `outline`. `aria-pressed` carries the state
+            {/* Settings come first in the DOM, so focus order matches the phone layout; the
+                strip reverses on desktop. A setting, not a call to action, so `outline`. Its
+                hover is a white fill with darkestblue ink (`onBandHover`). `aria-pressed` carries the state
                 to assistive tech; the icon and the resting shadow carry it to the eye. */}
             <Button
               variant="outline"
               size="sm"
               icon={reduced ? 'block' : 'motion'}
               aria-pressed={reduced}
-              className={reduced ? 'shadow-1' : ''}
+              className={`${onBandHover} ${reduced ? 'shadow-1' : ''}`}
               onClick={toggleReducedMotion}
             >
               Reduser animasjoner
             </Button>
             {showInstall && (
-              <Button variant="outline" size="sm" onClick={() => setGuideOpen(true)}>
+              <Button
+                variant="outline"
+                size="sm"
+                className={onBandHover}
+                onClick={() => setGuideOpen(true)}
+              >
                 {PUBLIC_INSTALL_COPY.button}
               </Button>
+            )}
+          </div>
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-white/85">
+            <p>&copy; 2026 Stavanger Brettspillklubb</p>
+            {memberPortalEnabled && (
+              <>
+                <NavLink
+                  to="/personvern"
+                  className={`${linkClassesInherit} inline-block py-3 underline`}
+                >
+                  Personvern
+                </NavLink>
+                <NavLink
+                  to="/vilkår"
+                  className={`${linkClassesInherit} inline-block py-3 underline`}
+                >
+                  Vilkår
+                </NavLink>
+              </>
             )}
           </div>
         </div>

@@ -30,6 +30,8 @@ test('links are touch-sized and the footer fits a 320px phone', async ({ page })
   const footer = page.locator('footer');
   const kalender = await footer.getByRole('link', { name: 'Kalender' }).boundingBox();
   expect(kalender?.height).toBeGreaterThanOrEqual(44);
+  const personvern = await footer.getByRole('link', { name: 'Personvern' }).boundingBox();
+  expect(personvern?.height).toBeGreaterThanOrEqual(44);
   const overflow = await footer.evaluate((el) => el.scrollWidth - el.clientWidth);
   expect(overflow).toBeLessThanOrEqual(0);
   const pageOverflow = await page.evaluate(

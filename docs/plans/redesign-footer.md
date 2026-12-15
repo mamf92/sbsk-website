@@ -53,14 +53,19 @@ light and dark, `live` and `v2` builds.
    external-link icon. Outland.no gets the same icon. Both say «(åpnes i ny fane)» to a screen
    reader.
 6. **A bottom strip.** A white/20 hairline, then «© 2026 Stavanger Brettspillklubb» and the legal
-   links on the left, the settings on the right. On a phone the settings come first.
+   links on the left, the settings on the right. On a phone the settings come first, and they
+   are first in the DOM too, so the focus order matches what the reader sees.
 7. **One button size.** Both settings are `outline` `sm` buttons in one row. `outline` reads as a
-   setting, not a call to action. «Reduser animasjoner» keeps `aria-pressed`, its icon change
-   and the `shadow-1` it rests on when pressed.
+   setting, not a call to action. On hover they turn white with navy ink in both themes:
+   `outline`'s own light-mode hover fill (darkestblue) hardly shows on the navy band.
+   «Reduser animasjoner» keeps `aria-pressed`, its icon change and the `shadow-1` it rests on
+   when pressed.
 8. **The app button needs the app.** It shows only when `pwaEnabled` (the `app` flag) and the
    site is not already installed. So the MVP shows no app button. Fixes problem 4 on the root.
-9. **Links are 44 px tall.** `navLinkClassesBody` with `leading-8`, so the orange underline and
-   the current-page state stay the same as the header's.
+9. **Only one link shows the current page.** «Kjøp spill med rabatt» and «Bli støttespiller»
+   lead to pages «Klubben» lists, so they are plain links without the current-page underline.
+10. **Links are 44 px tall.** `navLinkClassesBody` with `leading-8`, so the orange underline and
+    the current-page state stay the same as the header's.
 
 Rejected: an orange `Eyebrow` per list title. Three orange chips in a row would be louder than
 the page above the footer. Plain small capitals in `white/70` are enough to name a list.
@@ -76,6 +81,9 @@ footer matches. One change goes with the footer:
 - **No horizontal scroll at 320 px.** The 320 px check of this run found the burger 22 px off
   the screen (on main before this run). The smaller padding, `gap-3` between the groups and
   `gap-2` inside them below `sm` bring it back inside.
+
+These two header changes are not behind `redesignEnabled`: the 320 px scroll is a bug in both
+builds, and the old footer is a framed box with no edge to line up with.
 
 ## 5. States
 
