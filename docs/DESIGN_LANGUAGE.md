@@ -777,8 +777,9 @@ coloured `Tag` again: `success` «Betalt», `orange` «Ikke betalt», `danger` �
 «Styret». «Ingen konto» stays `quiet`, so orange keeps one meaning on the list: not paid.
 Colour on a work page is for state, never for effects.
 
-The footer (Dec 2026, docs/plans/redesign-footer.md, the first shell run): one navy band with
-`dot-pattern`, like `PageTitleBand`, no inner panel. Brand, then three lists titled in small
+The footer (Dec 2026, docs/plans/redesign-footer.md, the first shell run): one `darkestblue`
+band under a 4 px orange rule, no dots and no inner panel, so it never runs into a page that ends
+on a dotted navy band. Brand, then three lists titled in small
 `white/70` capitals («Klubben», «Partnere», «Kontakt»), then a hairline strip with the
 copyright, the legal links and the settings as `outline` `sm` buttons. Footer links are
 `navLinkClassesBody` with `leading-8`, 44 px tall. The header and the footer share the

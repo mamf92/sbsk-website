@@ -52,7 +52,7 @@ function ExternalFooterLink({ href, children }: { href: string; children: ReactN
 }
 
 /**
- * The footer in the new design: one navy band like `PageTitleBand`, the brand and three titled
+ * The footer in the new design: one darkest-navy band under an orange rule, the brand and three titled
  * lists, then a strip with the copyright, the legal links and the two settings. See
  * docs/plans/redesign-footer.md. Every link of the old footer is here, behind the same flags.
  */
@@ -65,9 +65,13 @@ export default function FooterRedesign() {
   const showInstall = pwaEnabled && installMode !== 'installed';
 
   return (
+    // Darkest navy, no dots, and an orange rule on top: many pages end on a dotted darkblue
+    // band (sign-in, Bli medlem, title bands), and a footer in that same fill ran into them.
+    // The rule is the edge in every case, including dark mode, where the page itself is
+    // darkestblue.
     <footer
       lang="nb"
-      className="bg-darkblue surface-dark dot-pattern font-body w-full text-white print:hidden"
+      className="bg-darkestblue surface-dark border-orange font-body w-full border-t-4 text-white print:hidden"
     >
       <div className="max-w-shell mx-auto grid grid-cols-2 gap-x-6 gap-y-8 px-4 py-8 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-10">
         <div className="col-span-2 flex items-center gap-2.5 self-start lg:col-span-1">
