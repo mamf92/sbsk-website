@@ -208,7 +208,11 @@ export async function disablePush(): Promise<void> {
 }
 
 export async function sendTestNotification(): Promise<'ok' | 'rate_limited' | 'failed'> {
-  const { error, response } = await supabase.functions.invoke('push-test', { body: {} });
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 20_000);
+  const { error, response } = await supabase.functions
+    .invoke('push-test', { body: {}, signal: controller.signal })
+    .finally(() => clearTimeout(timer));
   if (!error) return 'ok';
   return (error as { context?: Response }).context?.status === 429 || response?.status === 429
     ? 'rate_limited'

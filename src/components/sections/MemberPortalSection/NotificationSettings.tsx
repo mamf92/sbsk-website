@@ -29,6 +29,8 @@ const ADMIN_CHOICES: { kind: NotificationKind; label: string }[] = [
   { kind: 'admin_contact_message', label: 'Ny melding fra kontaktskjemaet' },
 ];
 
+type Action = 'enable' | 'choice' | 'test' | 'disable';
+
 function errorText(error: unknown): string {
   if (error instanceof EnablePushError) {
     const detail = error.detail
@@ -88,7 +90,7 @@ export function NotificationSettings({
   ];
   const [state, setState] = useState<PushState | null>(null);
   const [choices, setChoices] = useState<NotificationChoices>({});
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<Action | null>(null);
   const [message, setMessage] = useState<{ tone: 'info' | 'error'; text: string } | null>(null);
 
   useEffect(() => {
@@ -106,15 +108,15 @@ export function NotificationSettings({
     };
   }, [userId]);
 
-  const run = async (work: () => Promise<void>) => {
-    setBusy(true);
+  const run = async (action: Action, work: () => Promise<void>) => {
+    setBusy(action);
     setMessage(null);
     try {
       await work();
     } catch (error) {
       setMessage({ tone: 'error', text: errorText(error) });
     } finally {
-      setBusy(false);
+      setBusy(null);
     }
   };
 
@@ -162,9 +164,10 @@ export function NotificationSettings({
         </p>
         <Button
           size="sm"
-          loading={busy}
+          loading={busy === 'enable'}
+          disabled={busy !== null}
           onClick={() =>
-            void run(async () => {
+            void run('enable', async () => {
               setState(await enablePush());
             })
           }
@@ -180,7 +183,7 @@ export function NotificationSettings({
   const toggle = (kind: NotificationKind, value: boolean) => {
     const next = { ...choices, [kind]: value };
     setChoices(next);
-    void run(() => saveNotificationChoices(userId, next));
+    void run('choice', () => saveNotificationChoices(userId, next));
   };
 
   return (
@@ -190,7 +193,7 @@ export function NotificationSettings({
         <label key={kind} className="flex items-start gap-3">
           <Checkbox
             checked={choices[kind] ?? true}
-            disabled={busy}
+            disabled={busy !== null}
             onChange={(e) => toggle(kind, e.target.checked)}
             className="mt-1"
           />
@@ -201,9 +204,10 @@ export function NotificationSettings({
         <Button
           size="sm"
           variant="secondary"
-          loading={busy}
+          loading={busy === 'test'}
+          disabled={busy !== null}
           onClick={() =>
-            void run(async () => {
+            void run('test', async () => {
               const result = await sendTestNotification();
               setMessage(
                 result === 'ok'
@@ -224,9 +228,10 @@ export function NotificationSettings({
         <Button
           size="sm"
           variant="secondary"
-          loading={busy}
+          loading={busy === 'disable'}
+          disabled={busy !== null}
           onClick={() =>
-            void run(async () => {
+            void run('disable', async () => {
               await disablePush();
               setState('off');
             })
