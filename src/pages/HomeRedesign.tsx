@@ -128,7 +128,13 @@ export default function HomeRedesign() {
             : undefined
         }
       />
-      {member ? <MemberCorner name={fullName} home={home} /> : !v1 && <NewcomerPath />}
+      {/* «Tre trekk» ends in «Bli medlem» and belongs with the member features: /v2/ only
+          (Martin, 15 Dec 2026). */}
+      {member ? (
+        <MemberCorner name={fullName} home={home} />
+      ) : (
+        memberPortalEnabled && !v1 && <NewcomerPath />
+      )}
       {/* With one post, it stands in the hero and the board would be an empty band. */}
       {(boardPosts.length > 0 || postsFailed) && (
         <NoticeBoard posts={boardPosts} failed={postsFailed} isNew={isNew} />
