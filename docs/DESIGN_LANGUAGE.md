@@ -776,3 +776,10 @@ Member list colour (Dec 2026): Martin found the quiet list bland, so a member's 
 coloured `Tag` again: `success` «Betalt», `orange` «Ikke betalt», `danger` «Deaktivert», `blue`
 «Styret». «Ingen konto» stays `quiet`, so orange keeps one meaning on the list: not paid.
 Colour on a work page is for state, never for effects.
+
+The footer (Dec 2026, docs/plans/redesign-footer.md, the first shell run): one navy band with
+`dot-pattern`, like `PageTitleBand`, no inner panel. Brand, then three lists titled in small
+`white/70` capitals («Klubben», «Partnere», «Kontakt»), then a hairline strip with the
+copyright, the legal links and the settings as `outline` `sm` buttons. Footer links are
+`navLinkClassesBody` with `leading-8`, 44 px tall. The header and the footer share the
+`px-4 sm:px-6` side padding of the bands between them.

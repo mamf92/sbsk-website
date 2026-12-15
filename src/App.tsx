@@ -2,6 +2,8 @@ import { Suspense } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import FooterRedesign from './components/layout/FooterRedesign';
+import { redesignEnabled } from './utils/featureFlags';
 import RouteFallback from './components/sections/RouteFallback';
 import { UpdateToast } from './components/ui/UpdateToast';
 import { applyUpdate, useUpdateReady } from './utils/pwa';
@@ -36,7 +38,7 @@ export default function App() {
           <Outlet />
         </Suspense>
       </main>
-      <Footer />
+      {redesignEnabled ? <FooterRedesign /> : <Footer />}
       {updateReady && <UpdateToast onUpdate={applyUpdate} />}
     </div>
   );

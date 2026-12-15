@@ -4,10 +4,27 @@ How a page set moves into the new design (the `/redesign/` preview, behind `rede
 Run it unchanged on every set, so each gets the same review, the same reflection and the same
 look. Distilled from the runs that shipped: front page and calendar (#359–#376), Innlegg (#379),
 Brettspill (#382), Om oss (#383), Kontakt oss and «Meldinger» (#384/#385), and the member
-portal (this file's first run).
+portal (this file's first run), the board portal (#394) and the footer (the first shell run,
+`redesign-footer.md`).
 
 A **page set** is the pages one reader moves between in one sitting (Min side and its tabs;
 Kontakt oss and its receipt). One run = one plan file, one PR, one screenshot folder.
+
+## 0. Run types
+
+- **Page run.** A page set, as above. It sits behind `redesignEnabled` until the flag flips.
+- **Shell run.** The pieces every page wears: `Header`, `Footer`, and the error and 404 pages
+  (`RouteError`, `NotFound`). Differences from a page run:
+  - Screenshot the piece on one host page (`/om-oss` works), on both builds: the MVP at the root
+    (`live` column) and `/v2/` (`v2` column). Every flag that hides a link in the piece shows up
+    as the difference between the two.
+  - Keep every link and its target. A shell run changes the look, not the site map. If a link
+    looks wrong, name it in the plan as a question for Martin.
+  - Keep the MVP rule: the root shows no sign-in, member or app links. Gate each by its flag
+    in `src/utils/featureFlags.ts`, never by path.
+  - Decide in the plan whether the header and footer must change together. Change only the one
+    the review finds wrong, and say so.
+  - The e2e smoke suite renders the shell on every spec, so run `npm run test:e2e`.
 
 ## 1. Inputs — read these before drawing anything
 
@@ -44,7 +61,8 @@ Kontakt oss and its receipt). One run = one plan file, one PR, one screenshot fo
    state worth seeing (empty, error, signed in and out). Use the e2e stubs
    (`e2e/fixtures/sanity.ts`, `e2e/fixtures/supabase.ts`) in a throwaway spec, never committed.
    Save them to the project files under `<set>-redesign/`, before and after.
-7. **Check.** Look at every screenshot against section 3 and fix before going on. Then:
+7. **Check.** Run the two designer runthroughs (section 2b) on every screenshot, and check
+   it against section 3. Fix before going on. Then:
    axe (`e2e/redesign/a11y.spec.ts` gets the new routes), keyboard path, focus visible, one
    `h1`, touch targets ≥ 44 px, no horizontal scroll at 320 px, hover only under a real pointer.
 8. **Languages.** If the pages have no CMS text, translate them in their own i18n namespace,
@@ -63,6 +81,34 @@ Kontakt oss and its receipt). One run = one plan file, one PR, one screenshot fo
     named in the body. Merge on green per the steward skill; read bot review findings first.
     Then update `docs/DESIGN_LANGUAGE.md` with any new shared piece and save the run's
     decisions to project memory.
+
+## 2b. Designer runthroughs
+
+Two passes over the after screenshots, in this order, at step 7. Write what each pass found in
+the plan's «Runthroughs» section, and fix it before you ship. A pass with no findings says so.
+
+**UX pass — readers, flow, copy.**
+
+- [ ] Each reader in the step 1 table finds what they want first within one screen.
+- [ ] The order on the page follows the order the readers need it.
+- [ ] Each fact appears once. A link points to the page that owns the fact.
+- [ ] Each link and button says where it goes or what it does. No «Klikk her».
+- [ ] Copy is plain Norwegian: short sentences, the club's own words, the same word for the
+      same thing. No English left on a Norwegian page.
+- [ ] Nothing the reader cannot use is shown (a hidden feature's button, an empty heading).
+- [ ] Empty, error and signed-out states have honest copy.
+
+**UI pass — tokens, spacing, dark mode, accessibility, one button size.**
+
+- [ ] Colours, shadows and sizes come from `@theme` tokens. No hex value in a class.
+- [ ] Spacing comes from the scale. No gap larger than the band's own padding.
+- [ ] No box inside a box of the same colour family. No lone half-width box.
+- [ ] Dark mode: every text and control is readable, set by `dark:` or `surface-*` only.
+- [ ] One button size per row, on the control scale. Icon buttons are `IconButton`.
+- [ ] Hover only under a real pointer. Nothing important appears on hover alone.
+- [ ] One `h1` per page. Headings in order. Every control has a name.
+- [ ] Focus is visible on every control. Touch targets are at least 44 px.
+- [ ] No horizontal scroll at 320 px.
 
 ## 3. Design rules (Martin's taste, from the earlier runs)
 
@@ -90,6 +136,7 @@ Kontakt oss and its receipt). One run = one plan file, one PR, one screenshot fo
 - [ ] Built behind `redesignEnabled`; live pages unchanged
 - [ ] Shared pieces in `src/components/ui/` with tests; tokens only
 - [ ] Before/after screenshots, light/dark, desktop/phone, in project files `<set>-redesign/`
+- [ ] UX and UI runthroughs done (section 2b), findings in the plan
 - [ ] Every screenshot checked against section 3
 - [ ] a11y: axe scan, one `h1`, names, focus, 44 px targets, 320 px width
 - [ ] NO/EN done, or the reason it stays Norwegian written in the plan
