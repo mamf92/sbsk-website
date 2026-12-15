@@ -60,7 +60,7 @@ export function OptionTerningen({
       : thinking
         ? 'Terningen tenker …'
         : board.every((c) => !c) && turn === 'a'
-          ? 'Du mot terningen. Legg en hvit prikk.'
+          ? 'Du mot terningen. Din tur.'
           : 'Din tur. Du er hvit.';
 
   return (

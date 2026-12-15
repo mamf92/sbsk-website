@@ -1,0 +1,4 @@
+/* The site's stylesheet, plus the site's sources for Tailwind to scan when this mockup is built
+   on its own (root = this folder), so the shared components keep their utilities. */
+@import '../../src/index.css';
+@source '../../src';

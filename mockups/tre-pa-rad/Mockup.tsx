@@ -88,7 +88,8 @@ export function Mockup() {
           <p>{INFO[option].line} Spill gjerne et parti i bunnteksten under.</p>
         </div>
       )}
-      <div className="flex-1" />
+      {/* Screenshots put the footer at the bottom; the toolbar view keeps it close. */}
+      {shot && <div className="flex-1" />}
       <MockFooter diceRef={diceRef} game={game} gameClassName="lg:pt-1" />
     </div>
   );

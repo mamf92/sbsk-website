@@ -1,6 +1,6 @@
 import { createRoot } from 'react-dom/client';
 import { MemoryRouter } from 'react-router-dom';
-import '../../src/index.css';
+import './mockup.css';
 import { MotionProvider } from '../../src/hooks/motion/MotionProvider';
 import { Mockup } from './Mockup';
 

@@ -26,7 +26,7 @@ Screenshots: project files `footer-tre-pa-rad/`.
 - **Brand.** A diagonal win is the die's real «3» face: «Du vant – med en treer!» The losing
   pips shrink away, so the die shows the face. The logo die rolls to cheer when you win.
 - **Phone.** After the lists, die left, status right (+184 px).
-- Copy: «Tre på rad», «Du mot terningen. Legg en hvit prikk.», «Terningen tenker …»,
+- Copy: «Tre på rad», «Du mot terningen. Din tur.», «Terningen tenker …»,
   «Nytt kast».
 
 ## Valg B — «Kveldens parti»
