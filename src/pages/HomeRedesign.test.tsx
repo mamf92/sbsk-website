@@ -9,8 +9,16 @@ import HomeRedesign from './HomeRedesign';
 let loaderData: HomeRedesignData;
 let auth: { isAuthenticated: boolean; user: Record<string, unknown> | null };
 let v1 = false;
+let memberPortal = true;
 
 vi.mock('../hooks/useFrontPageV1', () => ({ useFrontPageV1: () => v1 }));
+// The MVP builds with the member portal off (src/config/features.ts); a getter lets a test flip it.
+vi.mock('../utils/featureFlags', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../utils/featureFlags')>()),
+  get memberPortalEnabled() {
+    return memberPortal;
+  },
+}));
 
 vi.mock('../hooks/authContext/authContext', async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -71,6 +79,7 @@ const post = (id: string): PostTypes => ({
 beforeEach(() => {
   auth = { isAuthenticated: false, user: null };
   v1 = false;
+  memberPortal = true;
   vi.useFakeTimers({ toFake: ['Date'] });
   vi.setSystemTime(new Date('2026-11-27T12:00:00Z'));
   loaderData = {
@@ -144,6 +153,14 @@ describe('HomeRedesign', () => {
     // Oppslagstavla shows the others, never the hero's post a second time.
     expect(screen.getAllByRole('link', { name: /Innlegg a/ })).toHaveLength(1);
     expect(screen.getByRole('link', { name: /Innlegg b/ })).toBeInTheDocument();
+  });
+
+  // Martin, 15 Dec 2026: «Tre trekk» ends in «Bli medlem» and belongs with the member features
+  // in /v2/, not on the MVP at the main address.
+  it('drops the newcomer path when the member portal is off', () => {
+    memberPortal = false;
+    renderPage();
+    expect(screen.queryByRole('heading', { name: 'Tre trekk, så er du i gang' })).toBeNull();
   });
 
   it('v1: drops the newcomer path', () => {
