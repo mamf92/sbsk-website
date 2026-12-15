@@ -72,6 +72,21 @@ describe('NotificationSettings', () => {
     expect(await screen.findByRole('button', { name: 'Slå på varsler' })).toBeInTheDocument();
   });
 
+  it('shows loading only on the pressed button while a test is sent', async () => {
+    push.currentPushState.mockResolvedValue('on');
+    let finish: (v: 'ok') => void = () => {};
+    push.sendTestNotification.mockReturnValue(new Promise((r) => (finish = r)));
+    render(<NotificationSettings userId="u1" isAdmin />);
+    const test = await screen.findByRole('button', { name: 'Send en testvarsling' });
+    const off = screen.getByRole('button', { name: 'Slå av varsler på denne enheten' });
+    await userEvent.click(test);
+    expect(test).toHaveAttribute('aria-busy', 'true');
+    expect(off).not.toHaveAttribute('aria-busy', 'true');
+    finish('ok');
+    expect(await screen.findByText(/Testvarsel er sendt/)).toBeInTheDocument();
+    expect(test).not.toHaveAttribute('aria-busy', 'true');
+  });
+
   it('shows an error and frees the button when switching on fails', async () => {
     const { EnablePushError } = await import('../../../supabase/queryHelpers/push');
     push.currentPushState.mockResolvedValue('off');
