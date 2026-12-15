@@ -53,7 +53,7 @@ at `<site>/v2/`. To move a feature into the MVP, set `live: true`.
 | `badges`       | Merker                                          | «Merker» tab, «Neste merke», badge stats on Min side and the member front page |
 | `contactForm`  | Kontaktskjema                                   | The form on «Kontakt oss» (off shows the club email)                           |
 | `english`      | Engelsk                                         | The NO/EN toggle                                                               |
-| `installApp`   | «Lagre siden som app» for medlemmer             | The install card on Min side (the board card always shows)                     |
+| `installApp`   | «Lagre siden som app» for medlemmer             | The install card on Min side (the board card needs only `app`)                 |
 | `app`          | App: installering, frakoblet visning og varsler | The service worker, manifest, «Oppdater» prompt, install cards and push        |
 | `boardPush`    | Varsler til styret                              | «Varsler» in Styreportal                                                       |
 | `memberPush`   | Varsler til medlemmer                           | Member push (reminders, club news)                                             |

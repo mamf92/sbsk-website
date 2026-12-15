@@ -114,7 +114,7 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     env: 'VITE_ENABLE_INSTALL_APP',
     name: '«Lagre siden som app» for medlemmer',
     description:
-      'The card on Min side that shows members how to add the site to the home screen. The board card in Styreportal is always shown.',
+      'The card on Min side that shows members how to add the site to the home screen. The board card in Styreportal needs only the app.',
     live: false,
     v2: true,
   },

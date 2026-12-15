@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { POSTS, UPCOMING_TOURNAMENT, stubSanityWithContent } from '../fixtures/sanity';
 
-// The new front page, as the /redesign/ preview builds it (VITE_ENABLE_REDESIGN on).
+// The new front page, as the new-design build shows it (VITE_ENABLE_REDESIGN on).
 
 test.beforeEach(async ({ page }) => {
   await page.route('**://*.supabase.co/**', (route) =>

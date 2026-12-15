@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { DROP_IN_DATASET, UPCOMING_TOURNAMENT, stubSanityWithContent } from '../fixtures/sanity';
 import { stubSupabase } from '../fixtures/supabase';
 
-// The new calendar overview, as the /redesign/ preview builds it (VITE_ENABLE_REDESIGN on).
+// The new calendar overview, as the new-design build shows it (VITE_ENABLE_REDESIGN on).
 
 test.describe('visitor', () => {
   test.beforeEach(async ({ page }) => {

@@ -19,7 +19,7 @@ self.addEventListener('activate', (event) => {
       );
       await self.registration.unregister();
       const pages = await self.clients.matchAll({ type: 'window' });
-      pages.forEach((page) => page.navigate(page.url));
+      await Promise.all(pages.map((page) => page.navigate(page.url).catch(() => {})));
     })(),
   );
 });

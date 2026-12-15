@@ -728,7 +728,7 @@ Shared pieces: `Eyebrow`, `StepStrip`, `MembershipCardFace` in `src/components/u
 
 ## The new front page and calendar (Nov 2026)
 
-Built behind `VITE_ENABLE_REDESIGN` and shown in the `/redesign/` preview. Adds to the paper look:
+Built behind `VITE_ENABLE_REDESIGN`, on in the MVP and in `/v2/`. Adds to the paper look:
 
 - Noto Sans now ships real Bold (700) and ExtraBold (800) files, so `font-bold` and
   `font-extrabold` headings are no longer the browser's synthetic bold.

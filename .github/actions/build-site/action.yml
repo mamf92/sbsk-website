@@ -73,3 +73,5 @@ runs:
         # root 404.html sends old /redesign/ links on to /v2/. Remove after March 2027.
         mkdir -p dist/redesign
         cp src/pwa/retired-sw.js dist/redesign/sw.js
+        # Calendar apps subscribed to the old feed address do not follow 404.html's script.
+        if [ -f dist/v2/kalender.ics ]; then cp dist/v2/kalender.ics dist/redesign/kalender.ics; fi

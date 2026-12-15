@@ -10,7 +10,7 @@ const source = readFileSync(resolve(__dirname, 'retired-sw.js'), 'utf8');
 function runWorker(scope: string, cacheNames: string[]) {
   const listeners: Record<string, (event: unknown) => void> = {};
   const deleted: string[] = [];
-  const navigate = vi.fn();
+  const navigate = vi.fn(async () => undefined);
   const self = {
     addEventListener: (type: string, fn: (event: unknown) => void) => (listeners[type] = fn),
     skipWaiting: vi.fn(),
