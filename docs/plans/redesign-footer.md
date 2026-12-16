@@ -170,5 +170,5 @@ Martin asked to keep the four-column footer of the MVP, put «Tre på rad» unde
   (`darkestblue`, orange rule); the game sits in the empty brand column, after every link in the
   DOM. On a phone it comes after the lists.
 - «Kontakt oss» moved from «Klubben» to «Kontakt» in every layout (no duplicated info).
-- «Midtbordet» is kept behind the new `footerMiddle` flag (`v2: true`, `live: false`) until Martin
-  says whether to delete it.
+- «Midtbordet» (§9) was deleted the same day at Martin's word, on /v2/ too: one layout, no
+  `footerMiddle` flag. It lives on in git history (#424) and mockups/footer-runde-2/.

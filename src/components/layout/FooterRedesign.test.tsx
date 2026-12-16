@@ -10,7 +10,6 @@ const flags = vi.hoisted(() => ({
   memberPortalEnabled: true,
   pwaEnabled: true,
   footerGameEnabled: false,
-  footerMiddleEnabled: false,
 }));
 vi.mock('../../utils/featureFlags', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/featureFlags')>()),
@@ -22,9 +21,6 @@ vi.mock('../../utils/featureFlags', async (importOriginal) => ({
   },
   get footerGameEnabled() {
     return flags.footerGameEnabled;
-  },
-  get footerMiddleEnabled() {
-    return flags.footerMiddleEnabled;
   },
 }));
 
@@ -56,21 +52,18 @@ afterEach(() => {
   flags.memberPortalEnabled = true;
   flags.pwaEnabled = true;
   flags.footerGameEnabled = false;
-  flags.footerMiddleEnabled = false;
   localStorage.clear();
 });
 
 const link = (name: string | RegExp) => screen.getByRole('link', { name });
 
-// Every layout carries the same links behind the same flags.
+// Both layouts carry the same links behind the same flags.
 describe.each([
-  { layout: 'without the game', game: false, middle: false },
-  { layout: 'with «Tre på rad» under the logo', game: true, middle: false },
-  { layout: 'with «Tre på rad» in the middle', game: true, middle: true },
-])('FooterRedesign $layout', ({ game, middle }) => {
+  { layout: 'without the game', game: false },
+  { layout: 'with «Tre på rad» under the logo', game: true },
+])('FooterRedesign $layout', ({ game }) => {
   beforeEach(() => {
     flags.footerGameEnabled = game;
-    flags.footerMiddleEnabled = middle;
   });
 
   describe('links', () => {
@@ -231,15 +224,5 @@ describe('FooterRedesign — «Tre på rad» under the logo', () => {
     expect(screen.getByRole('navigation', { name: 'Kontakt' })).not.toContainElement(game);
     // The third list's heading still reads «Kontakt», not «Tre på rad».
     expect(screen.getAllByRole('region', { name: 'Tre på rad' })).toHaveLength(1);
-  });
-
-  it('shows «Midtbordet» instead only when that flag is on too', () => {
-    flags.footerGameEnabled = true;
-    const { container, unmount } = renderFooter();
-    expect(container.querySelector('footer')?.className).toContain('bg-darkestblue');
-    unmount();
-    flags.footerMiddleEnabled = true;
-    const middle = renderFooter();
-    expect(middle.container.querySelector('footer')?.className).toContain('bg-darkblue');
   });
 });

@@ -43,7 +43,6 @@ const SERVER_ENV = {
   VITE_ENABLE_PUSH: 'true',
   VITE_ENABLE_MEMBER_PUSH: 'false',
   VITE_ENABLE_FOOTER_GAME: 'false',
-  VITE_ENABLE_FOOTER_MIDDLE: 'false',
 };
 
 export default defineConfig({
