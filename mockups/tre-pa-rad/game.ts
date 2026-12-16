@@ -89,3 +89,21 @@ export function perfectMove(board: Board, me: Mark, random = Math.random): numbe
     random,
   );
 }
+
+/**
+ * How often the computer in the footer (round 2) slips and plays a random free square instead
+ * of its best move. Perfect play never loses tre på rad, so without slips a game can at best be
+ * drawn. 0 = perfect, 1 = random. One place to tune it.
+ */
+export const MISTAKE_CHANCE = 0.3;
+
+/** `perfectMove`, except that with `MISTAKE_CHANCE` it plays a random free square. */
+export function fallibleMove(
+  board: Board,
+  me: Mark,
+  random = Math.random,
+  mistakeChance = MISTAKE_CHANCE,
+): number {
+  if (random() < mistakeChance) return pick(free(board), random);
+  return perfectMove(board, me, random);
+}
