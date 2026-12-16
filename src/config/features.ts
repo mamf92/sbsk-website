@@ -30,7 +30,8 @@ export type FeatureKey =
   | 'installApp'
   | 'app'
   | 'boardPush'
-  | 'memberPush';
+  | 'memberPush'
+  | 'footerGame';
 
 export type Feature = {
   /** The environment variable that overrides the value below ('true' or 'false'). */
@@ -141,6 +142,14 @@ export const FEATURES: Record<FeatureKey, Feature> = {
       'Push notifications for members (event reminders, club news). Needs English texts and a board phone test first.',
     live: false,
     v2: false,
+  },
+  footerGame: {
+    env: 'VITE_ENABLE_FOOTER_GAME',
+    name: 'Tre på rad i bunnteksten',
+    description:
+      'The «Midtbordet» footer: navy in both themes, with a playable «Tre på rad» against the computer on a note in the middle. Off keeps the footer without the game. New design only.',
+    live: false,
+    v2: true,
   },
 };
 
