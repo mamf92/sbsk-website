@@ -1,10 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMode, isTouchDevice, registerServiceWorker } from './pwa';
+import { applyUpdate, installMode, isTouchDevice, registerServiceWorker } from './pwa';
 
 const registerSW = vi.fn();
 vi.mock('virtual:pwa-register', () => ({ registerSW: (o: unknown) => registerSW(o) }));
 
 afterEach(() => {
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   registerSW.mockClear();
 });
@@ -55,5 +56,40 @@ describe('isTouchDevice', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     vi.stubGlobal('navigator', { maxTouchPoints: 0 });
     expect(isTouchDevice()).toBe(false);
+  });
+});
+
+describe('applyUpdate', () => {
+  function setup() {
+    vi.useFakeTimers();
+    const reload = vi.fn();
+    let controllerChange: (() => void) | undefined;
+    vi.stubGlobal('location', { reload });
+    vi.stubGlobal('navigator', {
+      serviceWorker: {
+        addEventListener: (_type: string, listener: () => void) => {
+          controllerChange = listener;
+        },
+      },
+    });
+    return { reload, fire: () => controllerChange?.() };
+  }
+
+  // Regression: a tab opened without a controlling worker never got the plugin's reload, so the
+  // «Oppdater» button did nothing on desktop.
+  it('reloads once when the new worker takes control', () => {
+    const { reload, fire } = setup();
+    applyUpdate();
+    expect(reload).not.toHaveBeenCalled();
+    fire();
+    vi.advanceTimersByTime(5000);
+    expect(reload).toHaveBeenCalledTimes(1);
+  });
+
+  it('reloads anyway when no worker takes control in time', () => {
+    const { reload } = setup();
+    applyUpdate();
+    vi.advanceTimersByTime(3000);
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 });
