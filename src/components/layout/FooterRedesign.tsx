@@ -11,7 +11,12 @@ import { PUBLIC_INSTALL_COPY } from '../../content/installCopy';
 import { useInstallMode, useTouchDevice } from '../../utils/pwa';
 import { useMotion } from '../../hooks/motion/MotionContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import { footerGameEnabled, memberPortalEnabled, pwaEnabled } from '../../utils/featureFlags';
+import {
+  footerGameEnabled,
+  footerMiddleEnabled,
+  memberPortalEnabled,
+  pwaEnabled,
+} from '../../utils/featureFlags';
 import { CLUB_EMAIL, CLUB_EMAIL_HREF, CLUB_FACEBOOK_URL } from '../../utils/contact';
 
 // `leading-8` on top of the nav link's own `py-1.5` makes each link 44px tall, the touch
@@ -101,11 +106,6 @@ function ClubList({ link }: { link: string }) {
           Om oss
         </NavLink>
       </li>
-      <li>
-        <NavLink to="/kontakt-oss" className={link}>
-          Kontakt oss
-        </NavLink>
-      </li>
       {/* Only with the member portal: the MVP root shows no sign-in link. */}
       {memberPortalEnabled && (
         <li>
@@ -150,6 +150,11 @@ function PartnerList({ link }: { link: string }) {
 function ContactList({ link }: { link: string }) {
   return (
     <FooterList id="footer-contact-heading" title="Kontakt">
+      <li>
+        <NavLink to="/kontakt-oss" className={link}>
+          Kontakt oss
+        </NavLink>
+      </li>
       <li>
         <a href={CLUB_EMAIL_HREF} className={link}>
           {CLUB_EMAIL}
@@ -266,10 +271,11 @@ function FooterWithGame() {
  * The footer in the new design: one darkest-navy band under an orange rule, the brand and three titled
  * lists, then a strip with the copyright, the legal links and the two settings. See
  * docs/plans/redesign-footer.md. Every link of the old footer is here, behind the same flags.
- * With the `footerGame` flag on, the «Midtbordet» layout with «Tre på rad» replaces it.
+ * With the `footerGame` flag on, «Tre på rad» sits under the logo. With `footerMiddle` also on
+ * (/v2/ only), the «Midtbordet» layout replaces it.
  */
 export default function FooterRedesign() {
-  if (footerGameEnabled) return <FooterWithGame />;
+  if (footerMiddleEnabled) return <FooterWithGame />;
 
   return (
     // Darkest navy, no dots, and an orange rule on top: many pages end on a dotted darkblue
@@ -280,15 +286,29 @@ export default function FooterRedesign() {
       lang="nb"
       className="bg-darkestblue surface-dark border-orange font-body w-full border-t-4 text-white print:hidden"
     >
-      <div className="max-w-shell mx-auto grid grid-cols-2 gap-x-6 gap-y-8 px-4 py-8 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:py-10">
-        <div className="col-span-2 lg:col-span-1">
+      <div className="max-w-shell mx-auto grid grid-cols-2 gap-x-6 gap-y-8 px-4 py-8 sm:px-6 lg:grid-cols-[1.4fr_1fr_1fr_1fr] lg:gap-y-6 lg:py-10">
+        <div className="col-span-2 lg:col-span-1 lg:col-start-1 lg:row-start-1">
           <Brand />
         </div>
-        <ClubList link={footerLink} />
-        <PartnerList link={footerLink} />
-        <div className="col-span-2 lg:col-span-1">
+        <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <ClubList link={footerLink} />
+        </div>
+        <div className="lg:col-start-3 lg:row-span-2 lg:row-start-1">
+          <PartnerList link={footerLink} />
+        </div>
+        <div className="col-span-2 lg:col-span-1 lg:col-start-4 lg:row-span-2 lg:row-start-1">
           <ContactList link={footerLink} />
         </div>
+        {/* After the links in the DOM, so a keyboard reaches every link first; on a computer the
+            grid puts it under the logo, in the column that was empty. */}
+        {footerGameEnabled && (
+          <div className="col-span-2 flex justify-center lg:col-span-1 lg:col-start-1 lg:row-start-2 lg:justify-start">
+            <TrePaRadNote
+              headingId="footer-game-heading"
+              className="bg-cream tilt-right shadow-[var(--shadow-accent-2)]"
+            />
+          </div>
+        )}
       </div>
       <BottomStrip band={false} />
     </footer>

@@ -785,7 +785,9 @@ copyright, the legal links and the settings as `outline` `sm` buttons. Footer li
 `navLinkClassesBody` with `leading-8`, 44 px tall. The header and the footer share the
 `px-4 sm:px-6` side padding of the bands between them.
 
-On /v2/ the `footerGame` flag swaps in «Midtbordet» (16 Dec 2026, plan §9): a `darkblue` band,
+With `footerGame` (on at the root and /v2/) `TrePaRadNote` sits on a cream note under the logo in
+the brand column, with the footer otherwise as above; «Kontakt oss» lives in «Kontakt». On /v2/ the
+`footerMiddle` flag also swaps in «Midtbordet» (16 Dec 2026, plan §9): a `darkblue` band,
 navy in both themes, under the same orange rule, with a `darkestblue` strip below. Brand and
 «Kontakt» sit left, «Klubben» and «Partnere» right, and `TrePaRadNote` (`src/components/ui/`)
 sits in the middle on a cream note, `tilt-right`, with the orange accent shadow. The note is

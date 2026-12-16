@@ -160,3 +160,15 @@ Runthroughs:
 
 Shots: project files `footer-midtbordet/` (v2 on /om-oss, /bli-medlem, /login; live /om-oss
 unchanged; desktop and phone, light and dark).
+
+### 9b. Game under the logo, in the MVP (16 Dec 2026)
+
+Martin asked to keep the four-column footer of the MVP, put «Tre på rad» under the logo and put
+«Kontakt oss» under «Kontakt» with the email and Facebook.
+
+- `footerGame` is now on at the root too (`live: true`). The footer keeps §3's four columns
+  (`darkestblue`, orange rule); the game sits in the empty brand column, after every link in the
+  DOM. On a phone it comes after the lists.
+- «Kontakt oss» moved from «Klubben» to «Kontakt» in every layout (no duplicated info).
+- «Midtbordet» is kept behind the new `footerMiddle` flag (`v2: true`, `live: false`) until Martin
+  says whether to delete it.

@@ -5,11 +5,12 @@ import { MemoryRouter } from 'react-router-dom';
 import FooterRedesign from './FooterRedesign';
 import { MotionProvider } from '../../hooks/motion/MotionProvider';
 
-// The MVP (`live`) and /v2/ differ only by these three flags in the footer.
+// The MVP (`live`) and /v2/ differ only by these flags in the footer.
 const flags = vi.hoisted(() => ({
   memberPortalEnabled: true,
   pwaEnabled: true,
   footerGameEnabled: false,
+  footerMiddleEnabled: false,
 }));
 vi.mock('../../utils/featureFlags', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../utils/featureFlags')>()),
@@ -21,6 +22,9 @@ vi.mock('../../utils/featureFlags', async (importOriginal) => ({
   },
   get footerGameEnabled() {
     return flags.footerGameEnabled;
+  },
+  get footerMiddleEnabled() {
+    return flags.footerMiddleEnabled;
   },
 }));
 
@@ -52,18 +56,21 @@ afterEach(() => {
   flags.memberPortalEnabled = true;
   flags.pwaEnabled = true;
   flags.footerGameEnabled = false;
+  flags.footerMiddleEnabled = false;
   localStorage.clear();
 });
 
 const link = (name: string | RegExp) => screen.getByRole('link', { name });
 
-// Both layouts carry the same links behind the same flags.
+// Every layout carries the same links behind the same flags.
 describe.each([
-  { layout: 'without the game', game: false },
-  { layout: 'with «Tre på rad»', game: true },
-])('FooterRedesign $layout', ({ game }) => {
+  { layout: 'without the game', game: false, middle: false },
+  { layout: 'with «Tre på rad» under the logo', game: true, middle: false },
+  { layout: 'with «Tre på rad» in the middle', game: true, middle: true },
+])('FooterRedesign $layout', ({ game, middle }) => {
   beforeEach(() => {
     flags.footerGameEnabled = game;
+    flags.footerMiddleEnabled = middle;
   });
 
   describe('links', () => {
@@ -87,6 +94,18 @@ describe.each([
       );
       expect(link('Personvern')).toHaveAttribute('href', '/personvern');
       expect(link('Vilkår')).toHaveAttribute('href', '/vilkår');
+    });
+
+    it('lists «Kontakt oss» under «Kontakt», next to the email and Facebook, and only there', () => {
+      renderFooter();
+      const contact = screen.getByRole('navigation', { name: 'Kontakt' });
+      expect(within(contact).getByRole('link', { name: 'Kontakt oss' })).toHaveAttribute(
+        'href',
+        '/kontakt-oss',
+      );
+      expect(within(contact).getByRole('link', { name: 'sbsklubb@hotmail.com' })).toBeVisible();
+      const club = screen.getByRole('navigation', { name: 'Klubben' });
+      expect(within(club).queryByRole('link', { name: 'Kontakt oss' })).toBeNull();
     });
 
     it('tells a screen reader which links open a new tab', () => {
@@ -199,5 +218,28 @@ describe('FooterRedesign — «Tre på rad»', () => {
         link(name).compareDocumentPosition(game) & Node.DOCUMENT_POSITION_FOLLOWING,
       ).toBeTruthy();
     }
+  });
+});
+
+describe('FooterRedesign — «Tre på rad» under the logo', () => {
+  it('puts the game in the brand column, below the logo, and not in the Kontakt list', () => {
+    flags.footerGameEnabled = true;
+    renderFooter();
+    const game = screen.getByRole('region', { name: 'Tre på rad' });
+    const logo = link('Stavanger Brettspillklubb');
+    expect(logo.compareDocumentPosition(game) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(screen.getByRole('navigation', { name: 'Kontakt' })).not.toContainElement(game);
+    // The third list's heading still reads «Kontakt», not «Tre på rad».
+    expect(screen.getAllByRole('region', { name: 'Tre på rad' })).toHaveLength(1);
+  });
+
+  it('shows «Midtbordet» instead only when that flag is on too', () => {
+    flags.footerGameEnabled = true;
+    const { container, unmount } = renderFooter();
+    expect(container.querySelector('footer')?.className).toContain('bg-darkestblue');
+    unmount();
+    flags.footerMiddleEnabled = true;
+    const middle = renderFooter();
+    expect(middle.container.querySelector('footer')?.className).toContain('bg-darkblue');
   });
 });

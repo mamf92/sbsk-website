@@ -43,6 +43,7 @@ const SERVER_ENV = {
   VITE_ENABLE_PUSH: 'true',
   VITE_ENABLE_MEMBER_PUSH: 'false',
   VITE_ENABLE_FOOTER_GAME: 'false',
+  VITE_ENABLE_FOOTER_MIDDLE: 'false',
 };
 
 export default defineConfig({
@@ -101,7 +102,7 @@ export default defineConfig({
       url: `http://localhost:${REDESIGN_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
-      // The footer game is on here, as on /v2/; the unit tests cover the footer without it.
+      // The footer game is on here, under the logo as on the MVP; the unit tests cover the rest.
       env: { ...SERVER_ENV, VITE_ENABLE_REDESIGN: 'true', VITE_ENABLE_FOOTER_GAME: 'true' },
     },
   ],
