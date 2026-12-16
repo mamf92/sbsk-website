@@ -34,7 +34,21 @@ function renderFooter(path = '/kalender') {
   );
 }
 
+// The footer's app button is for touch devices only; most tests run as a phone.
+function setInput(touch: boolean) {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: touch && query.includes('coarse'),
+    media: query,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  vi.stubGlobal('navigator', { ...navigator, maxTouchPoints: touch ? 5 : 0 });
+}
+
+beforeEach(() => setInput(true));
+
 afterEach(() => {
+  vi.unstubAllGlobals();
   flags.memberPortalEnabled = true;
   flags.pwaEnabled = true;
   flags.footerGameEnabled = false;
@@ -123,6 +137,12 @@ describe.each([
       expect(screen.queryByRole('button', { name: 'Lagre siden som app' })).toBeNull();
       // The motion setting is not a feature: it stays.
       expect(screen.getByRole('button', { name: 'Reduser animasjoner' })).toBeInTheDocument();
+    });
+
+    it('hides the app button on a computer with a mouse', () => {
+      setInput(false);
+      renderFooter();
+      expect(screen.queryByRole('button', { name: 'Lagre siden som app' })).toBeNull();
     });
 
     it('shows the app button only where the app exists', () => {

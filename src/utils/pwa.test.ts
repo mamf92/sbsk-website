@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { installMode, registerServiceWorker } from './pwa';
+import { installMode, isTouchDevice, registerServiceWorker } from './pwa';
 
 const registerSW = vi.fn();
 vi.mock('virtual:pwa-register', () => ({ registerSW: (o: unknown) => registerSW(o) }));
@@ -35,5 +35,25 @@ describe('installMode', () => {
   it('offers nothing on a desktop browser without an install prompt', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     expect(installMode()).toBe('none');
+  });
+});
+
+describe('isTouchDevice', () => {
+  it('is true for a coarse pointer', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true }));
+    vi.stubGlobal('navigator', { maxTouchPoints: 0 });
+    expect(isTouchDevice()).toBe(true);
+  });
+
+  it('is true for an iPad that reports as a Mac but has touch points', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('navigator', { platform: 'MacIntel', maxTouchPoints: 5 });
+    expect(isTouchDevice()).toBe(true);
+  });
+
+  it('is false on a computer with only a mouse', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false }));
+    vi.stubGlobal('navigator', { maxTouchPoints: 0 });
+    expect(isTouchDevice()).toBe(false);
   });
 });

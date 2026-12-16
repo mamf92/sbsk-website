@@ -8,7 +8,7 @@ import { Button } from '../ui/Buttons';
 import { InstallGuideDialog } from '../ui/InstallGuideDialog';
 import ExternalLink from '../../assets/icons/symbols/external-link.svg?react';
 import { PUBLIC_INSTALL_COPY } from '../../content/installCopy';
-import { useInstallMode } from '../../utils/pwa';
+import { useInstallMode, useTouchDevice } from '../../utils/pwa';
 import { useMotion } from '../../hooks/motion/MotionContext';
 import { useGoHome } from '../../hooks/useGoHome';
 import { footerGameEnabled, memberPortalEnabled, pwaEnabled } from '../../utils/featureFlags';
@@ -169,8 +169,10 @@ function BottomStrip({ band }: { band: boolean }) {
   const { reduced, toggleReducedMotion } = useMotion();
   const [guideOpen, setGuideOpen] = useState(false);
   const installMode = useInstallMode();
+  const touch = useTouchDevice();
   // The MVP has no app (the `app` flag is off and its worker removes one), so no install button.
-  const showInstall = pwaEnabled && installMode !== 'installed';
+  // Only touch devices get it: on a computer with a mouse the button is noise.
+  const showInstall = pwaEnabled && touch && installMode !== 'installed';
 
   return (
     <div className={band ? 'bg-darkestblue surface-dark' : 'border-t border-white/20'}>
