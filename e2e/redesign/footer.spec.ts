@@ -52,3 +52,14 @@ test('the footer stays below the fold while a page loads on a phone', async ({ p
   const footerTop = await page.locator('footer').evaluate((el) => el.getBoundingClientRect().top);
   expect(footerTop).toBeGreaterThanOrEqual(844);
 });
+
+test('«Tre på rad» in the footer: a move, then the computer answers', async ({ page }) => {
+  await page.goto('/om-oss');
+  const game = page.locator('footer').getByRole('region', { name: 'Tre på rad' });
+  await expect(game.getByText('Din tur')).toBeVisible();
+  await game.getByRole('button', { name: 'Rute 5: tom' }).click();
+  await expect(game.getByRole('button', { name: 'Rute 5: Du' })).toBeVisible();
+  // One square goes to the computer after its pause, and it is the visitor's turn again.
+  await expect(game.getByRole('button', { name: /: Datamaskin$/ })).toHaveCount(1);
+  await expect(game.getByText('Din tur')).toBeVisible();
+});

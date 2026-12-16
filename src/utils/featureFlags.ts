@@ -50,3 +50,6 @@ export const pushEnabled = pwaEnabled && features.boardPush;
 
 /** Push notifications for members. Off until the board has tested on a phone. Needs the app. */
 export const memberPushEnabled = pwaEnabled && features.memberPush;
+
+/** The «Midtbordet» footer with «Tre på rad» against the computer. New design only. */
+export const footerGameEnabled = redesignEnabled && features.footerGame;

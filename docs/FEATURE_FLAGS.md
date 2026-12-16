@@ -57,8 +57,9 @@ at `<site>/v2/`. To move a feature into the MVP, set `live: true`.
 | `app`          | App: installering, frakoblet visning og varsler | The service worker, manifest, «Oppdater» prompt, install cards and push                |
 | `boardPush`    | Varsler til styret                              | «Varsler» in Styreportal                                                               |
 | `memberPush`   | Varsler til medlemmer                           | Member push (reminders, club news)                                                     |
+| `footerGame`   | Tre på rad i bunnteksten                        | The «Midtbordet» footer with «Tre på rad» (off keeps the footer without the game)      |
 
 `eventSignup`, `gameTables` and `badges` need `memberPortal`. `installApp`, `boardPush` and
 `memberPush` need `app`. With `app` off, the build's `sw.js` removes any app installed from that
 address (`src/pwa/retired-sw.js`). `gameTables` also needs `newDesign`
-for its pages.
+for its pages. `footerGame` needs `newDesign`.

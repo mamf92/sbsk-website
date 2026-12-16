@@ -130,3 +130,33 @@ down, so the footer is always below the fold while a page loads. Only the shell'
 (`bg-white`, `dark:bg-darkestblue`). Rejected: a full-page spinner that hides the header too.
 It would feel slower, and the header is useful while the page loads. Content still shows as
 soon as it arrives. Shots: project files `footer-redesign/loading/`.
+
+## 9. «Tre på rad» in the footer (16 Dec 2026)
+
+Martin asked for a playable «Tre på rad» in the empty space under the dice logo, then for three
+footer layouts with the game built in (mockups/tre-pa-rad/, mockups/footer-runde-2/). He picked
+layout 3, «Midtbordet», and asked to keep it dark in light mode too.
+
+Decisions:
+
+- Behind the `footerGame` flag: on at /v2/, off in the MVP. Off keeps the footer of §3.
+- Navy in both themes: a `darkblue` band, the 4 px orange rule as the edge, a `darkestblue`
+  bottom strip. Checked against the dotted navy bands of «Bli medlem» and sign-in: the orange
+  rule keeps them apart.
+- Three columns on desktop: brand and «Kontakt», the game, «Klubben» and «Partnere». On a phone
+  the game comes after the lists. Height at 1440 px: 448 px with the member portal on (§3: 449).
+- The game: «Du» (orange meeple) plays against «Datamaskin» (navy meeple). The computer plays
+  perfectly, except for a 30 % chance per move of a random move (`MISTAKE_CHANCE` in
+  `src/utils/ticTacToe.ts`), so it can be beaten. Score and the opener live in memory only.
+- The game comes after every link in the DOM, so a keyboard reaches the links first. The status
+  line is `aria-live`; each square is a button named «Rute N: Du | Datamaskin | tom».
+
+Runthroughs:
+
+- UX: every link, label and target is unchanged (unit test runs both layouts). The game needs
+  no instructions: «Din tur» shows the visitor's piece. No horizontal scroll at 320 px.
+- UI: ink on the cream note is `darkestblue`; the link lists keep white on navy and 44 px rows.
+  When a line wins, every piece outside it fades.
+
+Shots: project files `footer-midtbordet/` (v2 on /om-oss, /bli-medlem, /login; live /om-oss
+unchanged; desktop and phone, light and dark).
