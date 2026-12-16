@@ -63,9 +63,28 @@ async function removeOwnServiceWorker(): Promise<void> {
   }
 }
 
-/** Tells the waiting worker to take over and reloads the page. */
+/** How long to wait for the new worker to take over before reloading anyway. */
+const UPDATE_FALLBACK_MS = 3000;
+
+/**
+ * Tells the waiting worker to take over and reloads the page.
+ *
+ * The reload is ours, not the plugin's: workbox-window only reloads when the page was already
+ * controlled by a worker at the moment it registered. A tab opened without one (first visit, or a
+ * hard reload) is claimed later and stays open for days on a desktop, so the plugin's reload never
+ * came and the button did nothing. A timeout reloads too, so a missed message is never a dead button.
+ */
 export function applyUpdate(): void {
-  void applyUpdateFn?.(true);
+  let reloaded = false;
+  const reload = () => {
+    if (reloaded) return;
+    reloaded = true;
+    window.location.reload();
+  };
+  navigator.serviceWorker?.addEventListener('controllerchange', reload, { once: true });
+  window.setTimeout(reload, UPDATE_FALLBACK_MS);
+  // `false`: the plugin does not reload; `reload` above does, once.
+  void applyUpdateFn?.(false);
 }
 
 export function useUpdateReady(): boolean {
