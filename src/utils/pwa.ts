@@ -162,3 +162,32 @@ export async function promptInstall(): Promise<void> {
   installEvent = null;
   notifyInstall();
 }
+
+// ---- Touch devices -------------------------------------------------------------------------
+
+const COARSE_POINTER = '(any-pointer: coarse)';
+
+/**
+ * True when the device has a touch screen. Judged by input capability, never by screen width or
+ * user agent: iPad Safari reports itself as a Mac, but it still reports touch points.
+ */
+export function isTouchDevice(): boolean {
+  if (typeof window === 'undefined') return false;
+  return (
+    window.matchMedia?.(COARSE_POINTER).matches === true ||
+    (typeof navigator !== 'undefined' && navigator.maxTouchPoints > 0)
+  );
+}
+
+/** Follows `isTouchDevice()`, so a tablet docked to a keyboard and mouse updates live. */
+export function useTouchDevice(): boolean {
+  return useSyncExternalStore(
+    (listener) => {
+      const query = window.matchMedia?.(COARSE_POINTER);
+      query?.addEventListener?.('change', listener);
+      return () => query?.removeEventListener?.('change', listener);
+    },
+    isTouchDevice,
+    () => false,
+  );
+}
