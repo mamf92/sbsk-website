@@ -31,8 +31,7 @@ export type FeatureKey =
   | 'app'
   | 'boardPush'
   | 'memberPush'
-  | 'footerGame'
-  | 'footerMiddle';
+  | 'footerGame';
 
 export type Feature = {
   /** The environment variable that overrides the value below ('true' or 'false'). */
@@ -150,14 +149,6 @@ export const FEATURES: Record<FeatureKey, Feature> = {
     description:
       'A playable «Tre på rad» against the computer on a note under the logo in the footer. Off keeps the footer without the game. New design only.',
     live: true,
-    v2: true,
-  },
-  footerMiddle: {
-    env: 'VITE_ENABLE_FOOTER_MIDDLE',
-    name: 'Bunnteksten «Midtbordet»',
-    description:
-      'The «Midtbordet» footer layout: the game on a note in the middle instead of under the logo. Needs «Tre på rad i bunnteksten». Off keeps the game under the logo.',
-    live: false,
     v2: true,
   },
 };

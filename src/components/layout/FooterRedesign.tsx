@@ -11,12 +11,7 @@ import { PUBLIC_INSTALL_COPY } from '../../content/installCopy';
 import { useInstallMode, useTouchDevice } from '../../utils/pwa';
 import { useMotion } from '../../hooks/motion/MotionContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import {
-  footerGameEnabled,
-  footerMiddleEnabled,
-  memberPortalEnabled,
-  pwaEnabled,
-} from '../../utils/featureFlags';
+import { footerGameEnabled, memberPortalEnabled, pwaEnabled } from '../../utils/featureFlags';
 import { CLUB_EMAIL, CLUB_EMAIL_HREF, CLUB_FACEBOOK_URL } from '../../utils/contact';
 
 // `leading-8` on top of the nav link's own `py-1.5` makes each link 44px tall, the touch
@@ -233,50 +228,12 @@ function BottomStrip({ band }: { band: boolean }) {
 }
 
 /**
- * «Midtbordet», the footer with «Tre på rad» (the `footerGame` flag, /v2/ only). Navy in both
- * themes, as Martin picked on 16 Dec 2026: contact on the left, the page lists on the right
- * and the game on a cream note in the middle, under the orange rule. In the DOM the game comes
- * after the links, so a keyboard reaches every link first. See docs/plans/redesign-footer.md §9.
- */
-function FooterWithGame() {
-  // `lg:whitespace-nowrap`: the middle column takes the room, so a link must not break in two.
-  const link = `${footerLink} lg:whitespace-nowrap`;
-  return (
-    <footer
-      lang="nb"
-      className="bg-darkblue surface-dark border-orange font-body w-full overflow-x-clip border-t-4 text-white print:hidden"
-    >
-      <div className="max-w-shell mx-auto grid grid-cols-1 gap-8 px-4 py-8 sm:px-6 lg:grid-cols-[1fr_minmax(0,22rem)_1fr] lg:items-start lg:gap-10 lg:py-10">
-        <div className="flex min-w-0 flex-col gap-6">
-          <Brand />
-          <ContactList link={link} />
-        </div>
-        <div className="grid grid-cols-2 gap-x-6 lg:order-3 lg:justify-self-end">
-          <ClubList link={link} />
-          <PartnerList link={link} />
-        </div>
-        <div className="flex justify-center lg:order-2">
-          <TrePaRadNote
-            headingId="footer-game-heading"
-            className="bg-cream tilt-right shadow-[var(--shadow-accent-2)]"
-          />
-        </div>
-      </div>
-      <BottomStrip band />
-    </footer>
-  );
-}
-
-/**
  * The footer in the new design: one darkest-navy band under an orange rule, the brand and three titled
  * lists, then a strip with the copyright, the legal links and the two settings. See
  * docs/plans/redesign-footer.md. Every link of the old footer is here, behind the same flags.
- * With the `footerGame` flag on, «Tre på rad» sits under the logo. With `footerMiddle` also on
- * (/v2/ only), the «Midtbordet» layout replaces it.
+ * With the `footerGame` flag on, «Tre på rad» sits under the logo.
  */
 export default function FooterRedesign() {
-  if (footerMiddleEnabled) return <FooterWithGame />;
-
   return (
     // Darkest navy, no dots, and an orange rule on top: many pages end on a dotted darkblue
     // band (sign-in, Bli medlem, title bands), and a footer in that same fill ran into them.

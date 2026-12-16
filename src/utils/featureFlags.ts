@@ -53,6 +53,3 @@ export const memberPushEnabled = pwaEnabled && features.memberPush;
 
 /** «Tre på rad» against the computer, under the logo in the footer. New design only. */
 export const footerGameEnabled = redesignEnabled && features.footerGame;
-
-/** The «Midtbordet» footer layout (game in the middle) instead of the game under the logo. */
-export const footerMiddleEnabled = footerGameEnabled && features.footerMiddle;

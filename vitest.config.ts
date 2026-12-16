@@ -39,7 +39,6 @@ export default defineConfig({
       VITE_ENABLE_PUSH: 'true',
       VITE_ENABLE_MEMBER_PUSH: 'false',
       VITE_ENABLE_FOOTER_GAME: 'true',
-      VITE_ENABLE_FOOTER_MIDDLE: 'false',
     },
     setupFiles: ['./src/test/setup.ts'],
     // Setting `exclude` replaces vitest's defaults rather than extending them,
