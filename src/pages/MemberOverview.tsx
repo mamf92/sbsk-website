@@ -1,6 +1,8 @@
 import { useLoaderData, useRouteLoaderData } from 'react-router-dom';
 import BadgeGrid from '../components/sections/MemberPortalSection/BadgeGrid';
+import { badgesEnabled, eventSignupEnabled } from '../utils/featureFlags';
 import MemberEventsSection from '../components/sections/MemberPortalSection/MemberEventsSection';
+import { MemberInstallCard } from '../components/sections/MemberPortalSection/MemberInstallCard';
 import type { MemberOverviewData } from '../loaders/member-overview-loader';
 import type { MemberPortalData } from '../loaders/member-portal-loader';
 
@@ -11,8 +13,9 @@ export default function MemberOverview() {
   const portal = useRouteLoaderData('member-portal') as MemberPortalData | undefined;
   return (
     <>
-      <MemberEventsSection {...data} />
-      <BadgeGrid badges={portal?.badges ?? null} />
+      {eventSignupEnabled && <MemberEventsSection {...data} />}
+      {badgesEnabled && <BadgeGrid badges={portal?.badges ?? null} />}
+      <MemberInstallCard />
     </>
   );
 }

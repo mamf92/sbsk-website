@@ -1,3 +1,5 @@
+import { InstallAppCard } from '../../InstallAppCard';
+import { BOARD_INSTALL_COPY } from '../../../../content/installCopy';
 import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '../../../ui/Alert';
@@ -84,6 +86,7 @@ export function BoardOverview({
       <div className="flex min-w-0 flex-col gap-8">
         <MessagesNote messages={messages} />
         <GiveBadgeCard members={members} />
+        <InstallAppCard copy={BOARD_INSTALL_COPY} />
       </div>
     </div>
   );

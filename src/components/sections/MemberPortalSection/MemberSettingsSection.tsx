@@ -13,11 +13,10 @@ import { errorMessage } from '../../../utils/errorMessage';
 import { dateLocale } from '../../../utils/eventDateFormat';
 import { MIN_PASSWORD_LENGTH } from '../RegisterSection';
 import { useAuth } from '../../../hooks/authContext/authContext';
-import { memberPortalEnabled } from '../../../utils/featureFlags';
+import { memberPortalEnabled, memberPushEnabled, pushEnabled } from '../../../utils/featureFlags';
 import { useMemberT } from '../../../i18n';
 import MyDataPanel from './MyDataPanel';
-import { InstallApp } from './InstallApp';
-import { useCanInstallApp } from '../../../utils/pwa';
+import { NotificationSettings } from './NotificationSettings';
 
 /**
  * `/medlemsportal/innstillinger`: password, sign-in sessions, visibility and privacy, with
@@ -28,7 +27,7 @@ import { useCanInstallApp } from '../../../utils/pwa';
  */
 export default function MemberSettingsSection({ profile }: { profile: Profile }) {
   const { t } = useMemberT();
-  const canInstall = useCanInstallApp();
+  const { isAdmin } = useAuth();
   return (
     <div className="grid gap-4 md:grid-cols-2">
       <Panel title={t('settings.password.title')}>
@@ -51,9 +50,9 @@ export default function MemberSettingsSection({ profile }: { profile: Profile })
         </Panel>
       )}
       {memberPortalEnabled && <MyDataPanel profile={profile} />}
-      {canInstall && (
-        <Panel title={t('settings.app.title')} className="md:col-span-2">
-          <InstallApp />
+      {(memberPushEnabled || (pushEnabled && isAdmin)) && (
+        <Panel title="Varsler" lang="nb" className="md:col-span-2">
+          <NotificationSettings userId={profile.supabase_id} isAdmin={isAdmin} />
         </Panel>
       )}
     </div>

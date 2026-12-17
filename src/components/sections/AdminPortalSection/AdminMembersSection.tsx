@@ -378,8 +378,10 @@ function PanelRow({ member, season, paymentsKnown, paid, open }: RowProps) {
 
 /**
  * The new design's row (docs/plans/redesign-board-portal.md, polish pass): a face, the name and
- * how to reach them, one quiet line for payment, and at most one button beside «Mer». Unpaid is
- * the normal state early in a season, so it is plain text, not an orange tag on every row.
+ * how to reach them, the member's state as a coloured tag, and at most one button beside «Mer».
+ * Martin asked for the colour back (Dec 2026): green «Betalt», orange «Ikke betalt», red
+ * «Deaktivert» and navy «Styret» let the board scan the list. «Ingen konto» stays a hairline,
+ * because it is a fact, not something to act on, and orange already means «not paid».
  */
 function PaperRow({ member, season, paymentsKnown, paid, open }: RowProps) {
   const active = member.status === 'active';
@@ -403,8 +405,7 @@ function PaperRow({ member, season, paymentsKnown, paid, open }: RowProps) {
       <div className="flex min-w-0 flex-col gap-0.5">
         <p className="font-heading flex flex-wrap items-center gap-x-2 gap-y-1 font-bold break-words capitalize">
           <span className={active ? '' : 'line-through decoration-1'}>{fullName}</span>
-          {member.is_admin && <Tag tone="quiet">Styret</Tag>}
-          {!active && <Tag tone="quiet">Deaktivert</Tag>}
+          {member.is_admin && <Tag tone="blue">Styret</Tag>}
           {!member.supabase_id && <Tag tone="quiet">Ingen konto</Tag>}
         </p>
         <p className="font-body text-darkestblue/75 text-sm break-all dark:text-white/75">
@@ -415,15 +416,11 @@ function PaperRow({ member, season, paymentsKnown, paid, open }: RowProps) {
           <p className="font-body text-sm">Årsak: {member.disabled_reason}</p>
         )}
       </div>
-      <p className="font-body col-start-2 text-sm md:col-start-auto">
-        {active && paymentsKnown ? (
-          paid ? (
-            <span className="text-success font-bold dark:text-white">
-              <span aria-hidden="true">✓ </span>Betalt {season}
-            </span>
-          ) : (
-            <span className="text-darkestblue/75 dark:text-white/75">Ikke betalt</span>
-          )
+      <p className="col-start-2 md:col-start-auto">
+        {!active ? (
+          <Tag tone="danger">Deaktivert</Tag>
+        ) : paymentsKnown ? (
+          <Tag tone={paid ? 'success' : 'orange'}>{paid ? `Betalt ${season}` : 'Ikke betalt'}</Tag>
         ) : null}
       </p>
       <div className="col-start-2 flex flex-wrap gap-2 md:col-start-auto md:justify-end">

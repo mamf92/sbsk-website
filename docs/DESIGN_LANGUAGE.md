@@ -728,7 +728,7 @@ Shared pieces: `Eyebrow`, `StepStrip`, `MembershipCardFace` in `src/components/u
 
 ## The new front page and calendar (Nov 2026)
 
-Built behind `VITE_ENABLE_REDESIGN` and shown in the `/redesign/` preview. Adds to the paper look:
+Built behind `VITE_ENABLE_REDESIGN`, on in the MVP and in `/v2/`. Adds to the paper look:
 
 - Noto Sans now ships real Bold (700) and ExtraBold (800) files, so `font-bold` and
   `font-extrabold` headings are no longer the browser's synthetic bold.
@@ -771,3 +771,21 @@ lights the numbers that wait on someone and dims an idle zero. `SectionHeading c
 title at `h2`. `ActionMenu` is a row's quiet actions behind one outline «Mer» button, so a list
 shows at most one button plus «Mer» per row. `Tag tone="quiet"` is a hairline label in the
 surface's ink for facts on dense rows.
+
+Member list colour (Dec 2026): Martin found the quiet list bland, so a member's state is a
+coloured `Tag` again: `success` «Betalt», `orange` «Ikke betalt», `danger` «Deaktivert», `blue`
+«Styret». «Ingen konto» stays `quiet`, so orange keeps one meaning on the list: not paid.
+Colour on a work page is for state, never for effects.
+
+The footer (Dec 2026, docs/plans/redesign-footer.md, the first shell run): one `darkestblue`
+band under a 4 px orange rule, no dots and no inner panel, so it never runs into a page that ends
+on a dotted navy band. Brand, then three lists titled in small
+`white/70` capitals («Klubben», «Partnere», «Kontakt»), then a hairline strip with the
+copyright, the legal links and the settings as `outline` `sm` buttons. Footer links are
+`navLinkClassesBody` with `leading-8`, 44 px tall. The header and the footer share the
+`px-4 sm:px-6` side padding of the bands between them.
+
+With `footerGame` (on at the root and /v2/) `TrePaRadNote` (`src/components/ui/`) sits on a cream
+note under the logo in the brand column, `tilt-right`, with the orange accent shadow. The note is
+paper, so its ink is `darkestblue` in both themes. The game comes after every link in the DOM; on
+a phone it follows the lists. «Kontakt oss» lives in «Kontakt».
