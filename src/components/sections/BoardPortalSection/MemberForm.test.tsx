@@ -9,13 +9,16 @@ const member: Member = {
   name: 'Trygve',
   surname: 'Dahl',
   phone: '40000001',
-  address: 'Madlaveien 12',
-  postcode: '4009',
-  city: 'Stavanger',
+  status: 'active',
+  member_since: '2026-02-01',
+  disabled_at: null,
+  disabled_reason: null,
+  birth_year: null,
   email: 'trygve@example.test',
   is_admin: false,
   supabase_id: 'aaaaaaaa-0000-4000-8000-000000000001',
   created_at: '2026-02-01T09:00:00Z',
+  member_card_token: '0'.repeat(32),
 };
 
 async function submit() {
@@ -24,13 +27,13 @@ async function submit() {
 
 describe('MemberForm', () => {
   it('awaits the save before closing, and stays open on failure (#169)', async () => {
-    const onSubmitMember = vi.fn().mockRejectedValue(new Error('tilgang nektet'));
+    const onSubmitMember = vi.fn().mockRejectedValue(new Error('Permission denied'));
     const onClose = vi.fn();
     render(<MemberForm member={member} onSubmitMember={onSubmitMember} onClose={onClose} />);
 
     await submit();
 
-    expect(await screen.findByRole('alert')).toHaveTextContent('tilgang nektet');
+    expect(await screen.findByRole('alert')).toHaveTextContent('Kunne ikke lagre medlemmet.');
     expect(onSubmitMember).toHaveBeenCalledTimes(1);
     // The old bug: onClose ran unconditionally, synchronously, before the save even resolved.
     expect(onClose).not.toHaveBeenCalled();

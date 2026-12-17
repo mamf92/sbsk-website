@@ -3,8 +3,11 @@ import { useLocation } from 'react-router-dom';
 import {
   DEFAULT_LOCALE,
   getLocale,
+  isTranslatedContentShown,
   isTranslatedPath,
+  markTranslatedContent,
   setLocale,
+  subscribeTranslatedContent,
   subscribeLocale,
   type Locale,
 } from '../../utils/locale';
@@ -19,10 +22,28 @@ export function useLocale(): { locale: Locale; setLocale: (next: Locale) => void
   return { locale, setLocale };
 }
 
-/** Whether the current route exists in English, so the toggle has something to switch. */
+/** Whether this page is shown in English when chosen, so the toggle has something to switch. */
 export function useIsTranslatedRoute(): boolean {
   const { pathname } = useLocation();
-  return i18nEnabled && isTranslatedPath(safeDecode(pathname));
+  return useIsTranslatedPathname(pathname);
+}
+
+/**
+ * `useIsTranslatedRoute` for a known pathname, or null outside a router (a form rendered on its
+ * own in a unit test), which is never translated.
+ */
+export function useIsTranslatedPathname(pathname: string | null): boolean {
+  const shown = useSyncExternalStore(
+    subscribeTranslatedContent,
+    isTranslatedContentShown,
+    isTranslatedContentShown,
+  );
+  return i18nEnabled && shown && pathname !== null && isTranslatedPath(safeDecode(pathname));
+}
+
+/** Mount in a translated page's real content, never in its error or placeholder states. */
+export function useTranslatedContent() {
+  useEffect(() => markTranslatedContent(), []);
 }
 
 /**

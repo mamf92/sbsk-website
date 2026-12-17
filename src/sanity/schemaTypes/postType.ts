@@ -32,6 +32,16 @@ export const postType = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      title: 'Forsidenyhet',
+      name: 'frontPageNews',
+      type: 'boolean',
+      description:
+        'Kryss av for å vise dette innlegget øverst på forsiden, ved siden av neste arrangement, ' +
+        'selv om det finnes nyere innlegg. Uten kryss vises det nyeste innlegget. ' +
+        'Har flere innlegg kryss, vises det nyeste av dem.',
+      initialValue: false,
+    }),
+    defineField({
       title: 'Kategori',
       name: 'category',
       type: 'string',
@@ -63,7 +73,7 @@ export const postType = defineType({
             defineField({
               name: 'url',
               type: 'url',
-              description: 'URL for lenken.',
+              description: 'Nettadressen lenken skal gå til.',
               validation: (rule) => rule.uri({ scheme: ['http', 'https'] }),
             }),
           ],
@@ -79,18 +89,18 @@ export const postType = defineType({
           type: 'block',
           styles: [
             { title: 'Normal', value: 'normal' },
-            { title: 'Heading 1', value: 'h2' },
-            { title: 'Heading 2', value: 'h3' },
+            { title: 'Overskrift', value: 'h2' },
+            { title: 'Underoverskrift', value: 'h3' },
           ],
           lists: [
-            { title: 'Bullet', value: 'bullet' },
-            { title: 'Numbered', value: 'number' },
+            { title: 'Punktliste', value: 'bullet' },
+            { title: 'Nummerert liste', value: 'number' },
           ],
           marks: {
             decorators: [
-              { title: 'Strong', value: 'strong' },
-              { title: 'Underline', value: 'underline' },
-              { title: 'Emphasis', value: 'em' },
+              { title: 'Fet', value: 'strong' },
+              { title: 'Understreket', value: 'underline' },
+              { title: 'Kursiv', value: 'em' },
             ],
             annotations: [
               {

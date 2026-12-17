@@ -28,7 +28,7 @@ test('home page renders the hero fallback copy', async ({ page }) => {
 test('header navigates to a Norwegian non-ASCII route', async ({ page }) => {
   await page.goto('/');
 
-  await page.getByRole('link', { name: 'Våre spill' }).first().click();
+  await page.getByRole('link', { name: 'Brettspill', exact: true }).first().click();
 
   // Guards the encoded-path round-trip between the router and the links.
   await expect(page).toHaveURL(/(v%C3%A5re-spill|våre-spill)/);
@@ -78,9 +78,10 @@ for (const route of singleMainRoutes) {
 // and `/om-oss` left this list once they got a real page, and `/kontakt-oss` left it in #180 —
 // see e2e/content.spec.ts and the dedicated Kontakt oss test below for their own coverage.
 const placeholderRoutes = [
-  { route: '/bli-medlem', heading: 'Bli medlem' },
   { route: '/våre-partnere', heading: 'Våre partnere' },
   { route: '/board-game-masters', heading: 'Board Game Masters' },
+  // Where "Slett kontoen min" lands; a goodbye rather than a placeholder, but the same shape.
+  { route: '/konto-slettet', heading: 'Kontoen din er slettet' },
 ];
 
 for (const { route, heading } of placeholderRoutes) {
@@ -93,6 +94,21 @@ for (const { route, heading } of placeholderRoutes) {
     await expect(page.getByRole('button', { name: /Se kalender/ })).toBeVisible();
   });
 }
+
+// `/bli-medlem` left the placeholder list once the application form landed (phase 3). The suite
+// runs with the member portal on, so it is the form; production keeps the placeholder until then.
+test('/bli-medlem is the application form, with one h1', async ({ page }) => {
+  await page.goto('/bli-medlem');
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Få din plass ved bordet' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Meld meg inn' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'personvernerklæringen' })).toHaveAttribute(
+    'href',
+    /\/personvern$/,
+  );
+});
 
 // Every other test here stubs Sanity with an empty result, which means the list bodies never
 // run: `events.map(...)` over `[]` renders nothing and cannot throw. That blind spot hid a crash
@@ -192,12 +208,10 @@ test('theme toggle flips the dark class and survives a reload', async ({ page })
   const html = page.locator('html');
   const startedDark = await html.evaluate((el) => el.classList.contains('dark'));
 
-  // The accessible name leads with the visible "DM"/"LM" — WCAG 2.5.3 Label in Name, see the
-  // comment on the toggle in Header.tsx (#222).
-  await page
-    .getByRole('button', { name: /^(DM|LM) – bytt til (lys|mørk) modus$/ })
-    .first()
-    .click();
+  // Icon only, with a stable name and the state in aria-pressed — see Header.tsx.
+  const toggle = page.getByRole('button', { name: 'Mørk modus', exact: true }).first();
+  await expect(toggle).toHaveAttribute('aria-pressed', startedDark ? 'true' : 'false');
+  await toggle.click();
   await expect(html).toHaveClass(startedDark ? /^(?!.*\bdark\b).*$/ : /\bdark\b/);
 
   await page.reload();
@@ -268,43 +282,43 @@ test('reduced motion keeps the shadow and drops only the travel', async ({ page 
 // bundle has run, so `index.html` preloads it. That preload hardcodes the URLs `heroImage.ts`
 // builds, and nothing but this test connects the two — get the ladder, the extension or the base
 // path out of step and the preload silently 404s while the page still looks fine.
-/**
- * The scroll reveal starts items at `opacity: 0`, so anything that fails to reveal is content
- * the visitor simply never sees. The first build used an IntersectionObserver and had exactly
- * that bug: an observer reports threshold crossings, so an item that goes from below the fold
- * to above it inside one frame never reports anything. One Cmd+End on this grid left twelve of
- * seventeen cards blank for the rest of the session.
- *
- * This is the assertion that has to hold no matter how the reveal is implemented: after
- * scrolling, nothing is invisible.
- */
-test('a single jump to the bottom leaves no revealed content invisible', async ({ page }) => {
-  await page.goto('/våre-spill');
-  await expect(page.locator('.sbsk-reveal').first()).toBeAttached();
-
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
-
-  await expect
-    .poll(() =>
-      page
-        .locator('.sbsk-reveal')
-        .evaluateAll((els) => els.filter((el) => getComputedStyle(el).opacity === '0').length),
-    )
-    .toBe(0);
-});
-
-test('reduced motion shows revealed content straight away, with no reveal to wait for', async ({
+// Cards arriving one by one made the games grid feel like it was still loading.
+test('cards are on screen at once, with nothing held back for a scroll reveal', async ({
   page,
 }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/våre-spill');
+  await expect(page.getByRole('article').first()).toBeVisible();
+  await page.goto('/om-oss');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const hidden = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('main *')].filter((el) => getComputedStyle(el).opacity === '0')
+        .length,
+  );
+  expect(hidden).toBe(0);
+});
 
-  const first = page.locator('.sbsk-reveal').first();
-  await expect(first).toBeAttached();
+// On a touchscreen `:hover` sticks to the last thing tapped, so a lift fired on tap and left the
+// element offset. Hover effects are for a fine pointer only; see the `hover` variant in index.css.
+// The desktop half proves the touch half is not passing for some other reason.
+const transformAfterHover = async (page: Page) => {
+  await page.goto('/våre-spill');
+  const chip = page.getByRole('button', { name: 'Lett' });
+  await chip.hover();
+  await page.waitForTimeout(400);
+  return chip.evaluate((el) => getComputedStyle(el).transform);
+};
 
-  // Not a shortened transition — the finished state, before any scroll at all.
-  await expect.poll(() => first.evaluate((el) => getComputedStyle(el).opacity)).toBe('1');
-  expect(await first.evaluate((el) => getComputedStyle(el).transitionDuration)).toBe('0s');
+test('a chip still lifts under a mouse', async ({ page }) => {
+  expect(await transformAfterHover(page)).not.toBe('none');
+});
+
+test.describe('on a touchscreen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('a chip does not lift on hover', async ({ page }) => {
+    expect(await transformAfterHover(page)).toBe('none');
+  });
 });
 
 test('the hero preload names a file that exists, and the page picks a modern format', async ({

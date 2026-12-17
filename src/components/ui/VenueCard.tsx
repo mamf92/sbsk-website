@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { PortableText } from '@portabletext/react';
 import { Link } from './Link';
+import { Panel } from './Panel';
 import { useEventsT } from '../../i18n';
 import { pickLocale } from '../../i18n/pickLocale';
 import { useLocale } from '../../hooks/locale/useLocale';
@@ -13,6 +14,12 @@ type VenueCardProps = Omit<React.HTMLAttributes<HTMLElement>, 'children'> & {
   /** Overrides the heading, e.g. for a festival day held somewhere else. */
   title?: React.ReactNode;
   headingLevel?: 'h2' | 'h3';
+  /**
+   * The page already shows the place and the doors-open time in its key facts
+   * (`EventKeyInfo`). The card then leaves out the doors line, and renders nothing at all when
+   * it would only repeat the place's name.
+   */
+  inKeyFacts?: boolean;
 };
 
 /**
@@ -20,28 +27,28 @@ type VenueCardProps = Omit<React.HTMLAttributes<HTMLElement>, 'children'> & {
  * a venue without one renders nothing.
  */
 export const VenueCard = React.forwardRef<HTMLElement, VenueCardProps>(
-  ({ venue, title, headingLevel = 'h2', className = '', ...props }, ref) => {
+  ({ venue, title, headingLevel = 'h2', inKeyFacts = false, className = '', ...props }, ref) => {
     const t = useEventsT();
     const { locale } = useLocale();
     if (!venue?.name) return null;
 
-    const Heading = headingLevel;
     const SubHeading = headingLevel === 'h2' ? 'h3' : 'h4';
     const langOf = (lang: string) => (lang !== locale ? lang : undefined);
     const meetingPoint = pickLocale(venue.meetingPoint, locale);
     const directions = pickLocale(venue.directions, locale);
     const accessibility = pickLocale(venue.accessibility, locale);
+    const hasMore =
+      !!venue.address || !!meetingPoint || !!directions || !!accessibility || !!venue.contact;
+    if (inKeyFacts && !hasMore) return null;
 
     return (
-      <section
+      <Panel
         ref={ref}
-        className={[
-          'bg-darkblue font-body flex flex-col gap-4 p-6 text-white sm:p-8',
-          className,
-        ].join(' ')}
+        title={title ?? t('venue.title')}
+        headingLevel={headingLevel}
+        className={className}
         {...props}
       >
-        <Heading className="font-heading text-h3 font-bold">{title ?? t('venue.title')}</Heading>
         <div className="flex flex-col gap-1">
           <p className="font-bold">{venue.name}</p>
           {venue.address && (
@@ -59,7 +66,13 @@ export const VenueCard = React.forwardRef<HTMLElement, VenueCardProps>(
               </Link>
             </p>
           )}
-          {venue.doorsOpen && <p>{t('venue.doorsOpen', { time: venue.doorsOpen })}</p>}
+          {/* Beside key facts the sidebar shows the doors time, but the sidebar is
+              `print:hidden`, so a printed page keeps it here. */}
+          {venue.doorsOpen && (
+            <p className={inKeyFacts ? 'hidden print:block' : undefined}>
+              {t('venue.doorsOpen', { time: venue.doorsOpen })}
+            </p>
+          )}
         </div>
         {meetingPoint && (
           <div className="flex flex-col gap-1">
@@ -82,7 +95,7 @@ export const VenueCard = React.forwardRef<HTMLElement, VenueCardProps>(
           </div>
         )}
         {venue.contact && <p>{t('venue.contact', { name: venue.contact })}</p>}
-      </section>
+      </Panel>
     );
   },
 );

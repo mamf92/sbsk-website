@@ -1,11 +1,44 @@
 # Plan — Phase 3: Members — sign-up, sign-in, Min side, events, badges
 
-Status: planned · Owner: unassigned · Depends on: [phase 2](phase-2-admin-page.md) (register,
+Status: in progress (from 2026-11-22) · Owner: Claude thread "Build phase 3 member system" · Depends on: [phase 2](phase-2-admin-page.md) (register,
 payments, attendance, `member_directory`, shared dashboard components), the security plan
 (`docs/plans/SECURITY_AND_RELIABILITY.md`: Turnstile, CORS/auth shared modules, pgTAP job),
 [i18n](i18n.md) · Ships together with: [gdpr.md](gdpr.md) (export, deletion, privacy policy and
 terms must be live before the first member signs up) · Later: Vipps (`phase-6-vipps-payments.md`)
 plugs into the sign-up built here.
+
+## Build notes (2026-11-22)
+
+Changes to the plan made while building, so later steps follow them:
+
+- **No new edge functions.** Threads cannot deploy edge functions, and migrations reach
+  production through `migrate.yml`. GDPR export and deletion become SECURITY DEFINER RPCs
+  (`export_my_data()`, `erase_my_account()`), reading the fresh-sign-in time from
+  `auth.jwt() -> 'amr'`. The member removes their own photo through the storage API first.
+- **Turnstile is deferred** (decision 5). It needs a Cloudflare site key and the Supabase
+  captcha secret. Rate limits cover the gap until then. See `docs/MEMBER_SIGN_IN.md`.
+- **"Glemt passord?" keeps the existing reset link** (`/glemt-passord`), next to the code
+  option. It already works and is tested.
+- **Legal texts are in `src/content/legal.ts`**, shaped `{ nb, en? }` for translation. The
+  `/personvern` and `/vilkår` routes sit behind the portal flag until the board approves the text.
+- **Badges without pg_cron.** pg_cron is not enabled, so `my_badges()` re-checks the
+  member's automatic badges each time Min side loads; that covers `membership_years`.
+  `months_in_a_row` reads check-ins, so the `attendance` trigger covers it. "Allsidig" needs
+  three categories, not five: the site has four (`spillkveld`, `turnering`, `annet`,
+  `festival`). "Masters-deltaker" is a check-in with category `festival`, so no mapping
+  table. Badge names live in `src/content/badges.ts`.
+- **GDPR (step 8) as built.** `export_my_data()`, `erase_my_account()`, `admin_export_member_data()`,
+  `admin_erase_member()` and `run_retention()` in `20261122060000_gdpr_export_and_erasure.sql`.
+  Differences from gdpr.md: no confirmation email (no mail provider yet; the goodbye page
+  `/konto-slettet` says it instead); the ledger hash uses built-in `sha256()` (same value as
+  pgcrypto's `digest`); retention runs when the board opens the member list, like the
+  application purge; the payments purge waits (nothing is five years old before 2032, and it
+  would take back the supporter badge); the export holds event ids, not titles. Photos: the
+  member's page removes its own before erasing (after `erase_my_account_check()`); for the
+  board's erasures the RPCs return the erased login ids and the board's browser removes the
+  folders. The board's export and erasure have RPCs but no buttons yet (#353).
+- **UI copy is Norwegian inline**, like the phase 2 admin pages. Moving it to i18n namespaces
+  is one pass over `auth`/`member` strings when English is wanted.
 
 ## Goal
 
@@ -313,8 +346,9 @@ resizeImage.ts` (canvas `toBlob('image/webp', 0.85)`), reject non-images before 
 
 - Members tab: "Søknader" tab listing pending applications with Godkjenn (→ approve RPC →
   invite) and Avslå.
-- Check-in: "Skann medlemskort" button using the `BarcodeDetector` API where available (Chrome
-  Android, Safari 17+), falling back to the search list. Needs `getUserMedia` only — no new
+- Check-in: "Skann medlemskort" button using the camera: `BarcodeDetector` where available (Chrome
+  Android), otherwise jsQR, lazy-loaded (Safari has no `BarcodeDetector`), plus a typed-code
+  field and the search list. Needs `getUserMedia` only — no new
   host; add `Permissions-Policy` note to `docs/HOSTING.md` (cannot be set on Pages).
 - Member detail: award/revoke manual badges.
 

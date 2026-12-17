@@ -1,4 +1,5 @@
 import aboutPlaceholderImage from '../../../assets/images/about-placeholder.jpg';
+import { GAME_NIGHT } from '../../../utils/clubFacts';
 
 export interface FallbackBoardMember {
   _id: string;
@@ -38,6 +39,20 @@ export const FALLBACK_ABOUT = {
     'brettspill. De jobber hardt for å skape et inkluderende og aktivt fellesskap for alle ' +
     'brettspillentusiaster i regionen.',
 };
+
+/**
+ * The story the new Om oss tells until the Studio has a «Brødtekst - Om klubben». Built only from
+ * facts the site already states elsewhere (the game nights, Board Game Masters, the Outland
+ * discount), so it never claims anything the board has not said. The live page still shows
+ * `FALLBACK_ABOUT.clubBody` until the redesign replaces it.
+ */
+export const FALLBACK_CLUB_STORY = [
+  `${GAME_NIGHT.rhythm} møtes vi på ${GAME_NIGHT.venue} fra ${GAME_NIGHT.from} for å spille ` +
+    'brettspill. Du trenger ikke melde deg på, og du trenger ikke kunne spillene fra før: noen ' +
+    'ved bordet forklarer gjerne reglene. Ta med et eget spill om du vil.',
+  'Klubben arrangerer også turneringer og festivalen Board Game Masters. Medlemmer får rabatt ' +
+    'hos partnerne våre.',
+];
 
 /** The club's own board, shown until members are entered in the Studio. No portraits — a
  * member with no `image` renders initials, and the fallback set never claims a stock photo. */

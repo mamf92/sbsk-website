@@ -73,9 +73,10 @@ test('FAQ answers open from their question', async ({ page }) => {
 
 test('the programme can be downloaded as one calendar file', async ({ page }) => {
   await page.goto('/board-game-masters');
+  await page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click();
   const [download] = await Promise.all([
     page.waitForEvent('download'),
-    page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click(),
+    page.getByRole('menuitem', { name: 'Last ned .ics-fil' }).click(),
   ]);
   expect(download.suggestedFilename()).toBe(`${FESTIVAL_BGM.slug.current}.ics`);
   const text = await (await download.createReadStream()).toArray();
@@ -153,4 +154,40 @@ test("a one-day festival still shows its day, with the day's own sign-up", async
   await page.goto('/board-game-masters');
   await expect(page.getByRole('heading', { level: 2, name: 'Dagene' })).toBeVisible();
   await expect(page.getByRole('button', { name: 'Meld deg på dagen' })).toBeVisible();
+
+  // At 320px the day card's fixed date block and calendar button leave too little room beside
+  // them for a sign-up button that never wraps; it drops to its own line instead of overlapping.
+  await page.setViewportSize({ width: 320, height: 800 });
+  const signup = await page.getByRole('button', { name: 'Meld deg på dagen' }).boundingBox();
+  const calendar = await page
+    .getByRole('button', { name: /^Legg til .* i kalenderen$/ })
+    .first()
+    .boundingBox();
+  expect(signup!.y).toBeGreaterThanOrEqual(calendar!.y + calendar!.height);
+});
+
+test('an announced festival with only its dates says the programme is coming', async ({ page }) => {
+  const announced = {
+    ...FESTIVAL_BGM,
+    signup: undefined,
+    venue: undefined,
+    faq: undefined,
+    days: FESTIVAL_BGM.days.map(({ _key, date }) => ({ _key, date })),
+  };
+  await stubSanityWithContent(page, [announced]);
+  await page.goto('/board-game-masters');
+  await expect(page.getByRole('heading', { level: 1, name: 'Board Game Masters' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 2, name: 'Dagene' })).toBeVisible();
+  await expect(
+    page.locator('#program').getByText('Programmet for denne dagen kommer snart'),
+  ).toBeVisible();
+  // Nothing to print yet, but the dates already go in a calendar, as all-day entries.
+  await expect(page.getByRole('button', { name: 'Skriv ut' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Legg programmet i kalenderen' }).click();
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: 'Last ned .ics-fil' }).click(),
+  ]);
+  const ics = Buffer.concat(await (await download.createReadStream()).toArray()).toString('utf8');
+  expect(ics.match(/DTSTART;VALUE=DATE:/g)).toHaveLength(3);
 });

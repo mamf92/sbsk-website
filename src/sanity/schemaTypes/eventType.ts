@@ -4,7 +4,7 @@ import { isUniqueAcrossEvents } from './slugAcrossEvents';
 
 export const eventType = defineType({
   name: 'event',
-  title: 'Arrangement',
+  title: 'Kalender - Arrangement',
   type: 'document',
   fields: [
     defineField({
@@ -66,6 +66,14 @@ export const eventType = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      title: 'Beskjed på forsiden',
+      name: 'frontPageNotice',
+      type: 'string',
+      description:
+        'Vises først etter redesign. Kort beskjed på forsiden, for eksempel «Avlyst» eller «Nytt lokale».',
+      validation: (rule) => rule.max(60),
+    }),
+    defineField({
       title: 'Bilde',
       name: 'image',
       type: 'image',
@@ -116,7 +124,7 @@ export const eventType = defineType({
         defineField({
           name: 'url',
           type: 'url',
-          title: 'URL',
+          title: 'Nettadresse',
           validation: (rule) => rule.uri({ scheme: ['http', 'https'] }),
         }),
       ],
@@ -212,7 +220,7 @@ export const eventType = defineType({
             defineField({
               name: 'url',
               type: 'url',
-              description: 'URL for lenken.',
+              description: 'Nettadressen lenken skal gå til.',
               validation: (rule) => rule.uri({ scheme: ['http', 'https'] }),
             }),
           ],

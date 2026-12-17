@@ -4,6 +4,12 @@ import svgr from 'vite-plugin-svgr';
 
 export default defineConfig({
   plugins: [react(), svgr()],
+  // Supplied by vite-plugin-pwa at build time; tests never register a worker.
+  resolve: {
+    alias: {
+      'virtual:pwa-register': new URL('./src/test/pwaRegisterStub.ts', import.meta.url).pathname,
+    },
+  },
   test: {
     environment: 'jsdom',
     globals: true,
@@ -19,8 +25,20 @@ export default defineConfig({
       // and its validation stay covered. `ContactSection.test.tsx` mocks the flag off to
       // cover the email-only state the site actually ships.
       VITE_ENABLE_CONTACT_FORM: 'true',
-      // The language toggle is hidden in production until the event pages are translated.
+      // On in production too, since the event pages were translated (#185).
       VITE_ENABLE_I18N: 'true',
+      // Every other flag pinned too, so the suite does not change when a `live` value in
+      // src/config/features.ts is flipped. Tests that need the new design render it directly.
+      VITE_ENABLE_REDESIGN: 'false',
+      VITE_ENABLE_PORTAL_ROUTES: 'true',
+      VITE_ENABLE_EVENT_SIGNUP: 'true',
+      VITE_ENABLE_GAME_TABLES: 'true',
+      VITE_ENABLE_BADGES: 'true',
+      VITE_ENABLE_INSTALL_APP: 'true',
+      VITE_ENABLE_PWA: 'true',
+      VITE_ENABLE_PUSH: 'true',
+      VITE_ENABLE_MEMBER_PUSH: 'false',
+      VITE_ENABLE_FOOTER_GAME: 'true',
     },
     setupFiles: ['./src/test/setup.ts'],
     // Setting `exclude` replaces vitest's defaults rather than extending them,

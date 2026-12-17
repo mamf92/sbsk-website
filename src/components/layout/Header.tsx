@@ -1,13 +1,17 @@
 import { NavLink, useNavigate } from 'react-router-dom';
 import { Button } from '../ui/Buttons';
 import { NavMenuButton } from '../ui/NavMenuButton';
+import { IconButton } from '../ui/IconButton';
+import { ProfileMenu } from '../ui/ProfileMenu';
 import { DiceLogo } from '../ui/DiceLogo';
 import { navLinkClasses } from '../ui/Link';
+import { buttonClasses } from '../ui/buttonClasses';
 import { useTheme } from '../../hooks/theme/ThemeContext';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/authContext/authContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import { memberPortalEnabled } from '../../utils/featureFlags';
+import { memberPortalEnabled, portalRoutesEnabled } from '../../utils/featureFlags';
+import { useFrontPageV1 } from '../../hooks/useFrontPageV1';
 import { LanguageToggle } from '../ui/LanguageToggle';
 import { useIsTranslatedRoute, useLocale } from '../../hooks/locale/useLocale';
 
@@ -32,9 +36,17 @@ export default function Header() {
   const navigate = useNavigate();
   const { goHome, handleHomeLinkClick } = useGoHome();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isDropdownOpen, setIsDropdownOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  const { logout, isAuthenticated, isAdmin, user } = useAuth();
+  const { logout, isAuthenticated, isAdmin, user, pendingSignInPath } = useAuth();
+  // Password right, authenticator code still owed: a way to finish or leave, and nothing that
+  // says who the person is or what they can reach.
+  const pendingSignIn = portalRoutesEnabled && !isAuthenticated && !!pendingSignInPath;
+  // Front page v1 has no «Logg inn»: the members' way in is not advertised there yet.
+  const frontPageV1 = useFrontPageV1();
+  // The board-only portal (`boardPortal` without `memberPortal`) answers by URL, unlinked.
+  const showLogin = memberPortalEnabled && !frontPageV1;
+  // Greeting uses the first name only: the full name ("Martin Andreas Michael") made the button
+  // the widest control in the header.
+  const firstName = user?.name?.trim().split(/\s+/)[0];
 
   const closeMobileMenu = () => setIsMobileMenuOpen(false);
 
@@ -56,36 +68,34 @@ export default function Header() {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileMenuOpen]);
 
-  useEffect(() => {
-    if (!isDropdownOpen) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') setIsDropdownOpen(false);
-    };
-    const handlePointerDown = (event: PointerEvent) => {
-      if (!dropdownRef.current?.contains(event.target as Node)) setIsDropdownOpen(false);
-    };
-    document.addEventListener('keydown', handleKeyDown);
-    document.addEventListener('pointerdown', handlePointerDown);
-    return () => {
-      document.removeEventListener('keydown', handleKeyDown);
-      document.removeEventListener('pointerdown', handlePointerDown);
-    };
-  }, [isDropdownOpen]);
-
   return (
-    <header className="bg-darkblue surface-dark font-heading relative z-1100 w-full text-white print:hidden">
-      <div className="max-w-shell mx-auto flex items-center justify-between gap-5 px-6 py-3.5">
+    <header
+      lang="nb"
+      className="bg-darkblue surface-dark font-heading relative z-1100 w-full text-white print:hidden"
+    >
+      <div className="max-w-shell mx-auto flex items-center justify-between gap-2 px-4 py-3.5 sm:gap-5 sm:px-6">
         {/* Logo group — dice + wordmark, both navigate home. Clicking either while already on
             home scrolls back to the top instead of re-navigating; see `useGoHome`. */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <DiceLogo size={40} onClick={goHome} />
           <NavLink
             to="/"
             end
             onClick={handleHomeLinkClick}
-            className="font-heading tracking-heading focus-visible:outline-focus-ring text-h4 font-bold text-white no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+            className="font-heading tracking-heading focus-visible:outline-focus-ring font-bold text-white no-underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
           >
-            SBSK
+            {/* Below `xl` the bar is tight (the signed-in profile button joins the six links at `lg`), so only the acronym shows. The full name stays the
+                link's accessible name at every width: the visible text is aria-hidden and a
+                screen-reader-only copy carries the name, which also contains what a voice user
+                sees on desktop. The two-line stack is the height of the 40px dice. */}
+            <span className="sr-only">Stavanger Brettspillklubb</span>
+            <span aria-hidden="true" className="text-h4 xl:hidden">
+              SBSK
+            </span>
+            <span aria-hidden="true" className="hidden text-base leading-tight xl:flex xl:flex-col">
+              <span>Stavanger</span>
+              <span>Brettspillklubb</span>
+            </span>
           </NavLink>
         </div>
 
@@ -101,7 +111,7 @@ export default function Header() {
             Board Game Masters
           </NavLink>
           <NavLink to="/våre-spill" className={desktopNavLink}>
-            Våre spill
+            Brettspill
           </NavLink>
           <NavLink to="/om-oss" className={desktopNavLink}>
             Om oss
@@ -112,20 +122,20 @@ export default function Header() {
         </nav>
 
         {/* Right controls */}
-        <div className="flex items-center gap-2.5">
-          {/* The accessible name has to start with the visible "LM"/"DM", not replace it. WCAG
-              2.5.3 Label in Name: someone driving the page by voice says what they can see —
-              "click DM" — and a name of only "Bytt til mørk modus" leaves nothing for that to
-              match. Lighthouse flags the same thing as label-content-name-mismatch (#222). */}
-          <Button
+        <div className="flex items-center gap-2 sm:gap-2.5">
+          {/* Icon only. The name stays "Mørk modus" and `aria-pressed` carries the state, so a
+              screen reader hears "Mørk modus, toggle button, pressed" rather than a name that
+              changes under it. `title` gives pointer users the same words as a tooltip. With no
+              visible text there is nothing for WCAG 2.5.3 Label in Name to match against, which
+              is what forced the old "DM"/"LM" lettering (#222). */}
+          <IconButton
             onClick={toggleDarkMode}
             variant="toggle"
-            size="xs"
             icon={isDarkMode ? 'sun' : 'moon'}
-            aria-label={isDarkMode ? 'LM – bytt til lys modus' : 'DM – bytt til mørk modus'}
-          >
-            {isDarkMode ? 'LM' : 'DM'}
-          </Button>
+            label="Mørk modus"
+            aria-pressed={isDarkMode}
+            title={isDarkMode ? 'Bytt til lys modus' : 'Bytt til mørk modus'}
+          />
 
           {/* Only on pages that exist in English, and only with VITE_ENABLE_I18N on: a toggle
               that changes nothing on the page would read as broken. Below `sm` the bar has no
@@ -138,63 +148,49 @@ export default function Header() {
 
           {/* Login / profile — desktop only. Gated behind #213: no member/board portal for the
               MVP launch, so there is no login option to show at all. */}
-          {memberPortalEnabled &&
-            (isAuthenticated ? (
-              <div ref={dropdownRef} className="relative z-50 hidden lg:block">
-                <Button
-                  variant="primary"
-                  size="sm"
-                  icon="expand"
-                  onClick={() => setIsDropdownOpen(!isDropdownOpen)}
-                >
-                  {(user?.name && 'Hi, ' + user.name) || 'Min profil'}
-                </Button>
-                <div
-                  className={`bg-darkestblue absolute top-11 right-0 z-50 flex w-40 flex-col items-start gap-2 p-4 ${isDropdownOpen ? '' : 'hidden'}`}
-                >
-                  {isAdmin && (
-                    <Button
-                      variant="primary"
-                      size="sm"
-                      icon="right"
-                      onClick={() => {
-                        navigate('/styreportal');
-                        setIsDropdownOpen(false);
-                      }}
-                    >
-                      Styreportal
-                    </Button>
-                  )}
-                  <Button
-                    variant="primary"
-                    size="sm"
-                    icon="right"
-                    onClick={() => {
-                      navigate('/medlemsportal');
-                      setIsDropdownOpen(false);
-                    }}
-                  >
-                    Profil
-                  </Button>
-                  <Button
-                    variant="secondary"
-                    size="sm"
-                    icon="right"
-                    onClick={() => {
-                      logout();
-                      setIsDropdownOpen(false);
-                      navigate('/');
-                    }}
-                  >
-                    Logg ut
-                  </Button>
-                </div>
-              </div>
-            ) : (
-              <Button variant="primary" size="sm" icon="right" onClick={() => navigate('/login')}>
-                Logg inn
+          {portalRoutesEnabled && isAuthenticated ? (
+            <ProfileMenu
+              className="hidden lg:block"
+              label={firstName ? `Hei, ${firstName}` : 'Min profil'}
+              isAdmin={isAdmin}
+              onLogout={() => {
+                logout();
+                navigate('/');
+              }}
+            />
+          ) : pendingSignIn ? (
+            <div className="hidden gap-2 lg:flex">
+              <NavLink
+                to={pendingSignInPath}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Fullfør innlogging
+              </NavLink>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  logout();
+                  navigate('/');
+                }}
+              >
+                Logg ut
               </Button>
-            ))}
+            </div>
+          ) : (
+            showLogin && (
+              <NavLink
+                to="/login"
+                className={buttonClasses({
+                  variant: 'primary',
+                  size: 'md',
+                  className: 'hidden lg:inline-flex',
+                })}
+              >
+                Logg inn
+              </NavLink>
+            )
+          )}
 
           <NavMenuButton
             open={isMobileMenuOpen}
@@ -220,12 +216,12 @@ export default function Header() {
         aria-label="Mobilmeny"
       >
         <div className="flex flex-col overflow-hidden">
-          {memberPortalEnabled && isAuthenticated && (
-            <div className="flex gap-2 border-t border-white/12 px-6 py-[15px]">
+          {portalRoutesEnabled && isAuthenticated && (
+            <div className="flex flex-wrap gap-2 border-t border-white/12 px-6 py-[15px]">
               {isAdmin && (
                 <Button
                   variant="primary"
-                  size="xs"
+                  size="md"
                   icon="right"
                   onClick={() => {
                     closeMobileMenu();
@@ -237,18 +233,18 @@ export default function Header() {
               )}
               <Button
                 variant="primary"
-                size="xs"
+                size="md"
                 icon="right"
                 onClick={() => {
                   closeMobileMenu();
                   navigate('/medlemsportal');
                 }}
               >
-                Profil
+                Min side
               </Button>
               <Button
                 variant="secondary"
-                size="xs"
+                size="md"
                 icon="right"
                 onClick={() => {
                   logout();
@@ -258,6 +254,39 @@ export default function Header() {
               >
                 Logg ut
               </Button>
+            </div>
+          )}
+          {pendingSignIn && (
+            <div className="flex flex-wrap gap-2 border-t border-white/12 px-6 py-[15px]">
+              <NavLink
+                to={pendingSignInPath}
+                onClick={closeMobileMenu}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Fullfør innlogging
+              </NavLink>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  logout();
+                  closeMobileMenu();
+                  navigate('/');
+                }}
+              >
+                Logg ut
+              </Button>
+            </div>
+          )}
+          {showLogin && !isAuthenticated && !pendingSignIn && (
+            <div className="flex border-t border-white/12 px-6 py-[15px]">
+              <NavLink
+                to="/login"
+                onClick={closeMobileMenu}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Logg inn
+              </NavLink>
             </div>
           )}
           {showLanguageToggle && (
@@ -275,7 +304,7 @@ export default function Header() {
             Board Game Masters
           </NavLink>
           <NavLink to="/våre-spill" className={mobileNavLink} onClick={closeMobileMenu}>
-            Våre spill
+            Brettspill
           </NavLink>
           <NavLink to="/om-oss" className={mobileNavLink} onClick={closeMobileMenu}>
             Om oss

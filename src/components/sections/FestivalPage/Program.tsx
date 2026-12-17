@@ -5,7 +5,7 @@ import { Chip } from '../../ui/Chip';
 import EmptyState from '../../ui/EmptyState';
 import { Segmented } from '../../ui/Segmented';
 import { SessionCard } from '../../ui/SessionCard';
-import { useEventsT } from '../../../i18n';
+import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { useLocale } from '../../../hooks/locale/useLocale';
 import type { FestivalTypes, SessionFormat } from '../../../sanity/queryHelpers/festivals';
 import { formatDayShort } from '../../../utils/eventDateFormat';
@@ -13,12 +13,14 @@ import {
   defaultDayIndex,
   festivalDate,
   festivalIcs,
+  festivalSpan,
   formatsOf,
   groupByStart,
   nowAndNext,
+  scheduledSessions,
   sessionDateTimes,
 } from '../../../utils/festival';
-import { downloadIcs } from '../../../utils/ics';
+import { AddToCalendar } from '../../ui/AddToCalendar';
 
 /** `?dag=2` is the second day, counted from 1 so the URL reads like the page. */
 export const DAY_PARAM = 'dag';
@@ -42,6 +44,7 @@ function useMinuteClock(): Date {
  */
 export function Program({ festival }: { festival: FestivalTypes }) {
   const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
   const { locale } = useLocale();
   const now = useMinuteClock();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -68,7 +71,7 @@ export function Program({ festival }: { festival: FestivalTypes }) {
 
   if (!day) return null;
 
-  const sessions = (day.sessions ?? []).filter((session) => session.start && session.end);
+  const sessions = scheduledSessions(day);
   const available = formatsOf(sessions);
   const shown =
     formats.size === 0
@@ -77,6 +80,9 @@ export function Program({ festival }: { festival: FestivalTypes }) {
   const groups = groupByStart(shown);
   const { nowKeys, nextKey } = nowAndNext(day, now);
   const sponsorByName = new Map((festival.sponsors ?? []).map((s) => [s.altText, s]));
+  // Before the programme is out there is nothing to print. The calendar file is always there:
+  // `festivalIcs` gives every day an entry, all day when only its date is known.
+  const hasProgramme = days.some((d) => scheduledSessions(d).length > 0);
 
   const chooseDay = (value: string) => {
     const next = new URLSearchParams(searchParams);
@@ -95,7 +101,7 @@ export function Program({ festival }: { festival: FestivalTypes }) {
     <section
       id="program"
       aria-labelledby="program-heading"
-      className="flex scroll-mt-4 flex-col gap-6"
+      className="flex scroll-mt-4 flex-col gap-4"
     >
       <h2 id="program-heading" className="font-heading text-h2 font-bold">
         {t('program.title')}
@@ -143,26 +149,24 @@ export function Program({ festival }: { festival: FestivalTypes }) {
         </p>
 
         <div className="flex flex-wrap gap-2">
-          <Button
+          <AddToCalendar
             variant="secondary"
             size="sm"
-            icon="add"
-            onClick={() =>
-              downloadIcs(
-                festivalIcs(festival, locale, window.location.href),
-                `${festival.slug}.ics`,
-              )
-            }
-          >
-            {t('program.addToCalendar')}
-          </Button>
-          <Button variant="tertiary" size="sm" onClick={() => window.print()}>
-            {t('program.print')}
-          </Button>
+            event={festivalIcs(festival, locale, window.location.href)}
+            span={festivalSpan(festival, locale, window.location.href)}
+            filename={`${festival.slug}.ics`}
+            label={t('program.addToCalendar')}
+            labels={calendarLabels}
+          />
+          {hasProgramme && (
+            <Button variant="tertiary" size="sm" onClick={() => window.print()}>
+              {t('program.print')}
+            </Button>
+          )}
         </div>
       </div>
 
-      <div className="flex flex-col gap-6 print:hidden">
+      <div className="flex flex-col gap-4 print:hidden">
         {sessions.length === 0 ? (
           <EmptyState variant="inline" headingLevel={3} title={t('program.emptyDay')} />
         ) : (

@@ -1,21 +1,25 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { eventDetailPath } from '../../utils/eventLinks';
 import { Link, useNavigate } from 'react-router-dom';
 import { PortableText, toPlainText } from '@portabletext/react';
-import { Reveal } from '../ui/Reveal';
 // Aliased: this module already imports React Router's `Link` for in-app navigation.
-import { Link as ExternalTextLink } from '../ui/Link';
+import { Link as ExternalTextLink, linkClassesInherit } from '../ui/Link';
+import { eventSignupEnabled } from '../../utils/featureFlags';
 import { Button } from '../ui/Buttons';
+import { RsvpButton } from '../ui/RsvpButton';
 import { Chip, type ChipCategory } from '../ui/Chip';
 import { Input } from '../ui/Input';
 import { Segmented } from '../ui/Segmented';
 import { Dropdown } from '../ui/Dropdown';
 import { Divider } from '../ui/Divider';
 import EmptyState from '../ui/EmptyState';
-import { AvatarStack, type AvatarStackPerson } from '../ui/AvatarStack';
+import { AvatarStack } from '../ui/AvatarStack';
+import { AddToCalendar } from '../ui/AddToCalendar';
+import { calendarEventIcs } from '../../utils/eventIcs';
+import { siteUrl } from '../../utils/siteUrl';
 import { groupByMonth } from '../../utils/groupByMonth';
 import { urlFor } from '../../sanity/sanityImageUrl';
-import calendarPlaceholderImage from '../../assets/images/calendar-placeholder.png';
+import calendarDefaultImage from '../../assets/images/calendar-default.webp';
 import ExpandIcon from '../../assets/icons/arrows/expand.svg?react';
 import ArrowRight from '../../assets/icons/arrows/arrowright.svg?react';
 import type { CalendarEventTypes } from '../../sanity/queryHelpers/events';
@@ -25,18 +29,13 @@ import {
   dayOfMonth,
   monthAbbreviation,
   osloDaysBetween,
+  shortTimeText,
   timeRange,
+  weekdayAbbreviation,
 } from '../../utils/eventDateFormat';
 import { isInternalLink, internalLinkPath } from '../../utils/internalLinks';
 import { openExternal, safeExternalUrl } from '../../utils/safeUrl';
-import { useAuth } from '../../hooks/authContext/authContext';
-import {
-  createParticipantFromProfile,
-  addParticipantToEvent,
-  removeParticipantFromEvent,
-  getEventParticipants,
-  type EventParticipant,
-} from '../../supabase/queryHelpers/eventParticipants';
+import { toAvatarPeople, useRsvp } from '../../hooks/useRsvp';
 
 interface CalendarSectionProps {
   calendarHero?: CalendarHeroTypes;
@@ -51,9 +50,7 @@ const FALLBACK_CALENDAR = {
   title: 'Kalender',
   subtitle:
     'Her vil du finne oversikt over alle våre arrangementer fra ukentlige spillkvelder, til turneringer og andre events. ',
-  imageUrl: calendarPlaceholderImage,
-  imageSourceName: 'Designed by Freepik',
-  imageSourceUrl: 'https://www.freepik.com',
+  imageUrl: calendarDefaultImage,
 };
 
 // How many events past the featured one to render before "Last inn flere".
@@ -150,100 +147,6 @@ function countdown(start: Date, now: Date): string {
 }
 
 /* -------------------------------------------------------------------------- */
-/* RSVP                                                                        */
-/* -------------------------------------------------------------------------- */
-
-/**
- * Attendance for every event on the page, held in one place rather than per card, because the
- * "Mine kommende" filter has to see the same optimistic state the cards do.
- */
-function useRsvp(events: CalendarEventTypes[]) {
-  const { isAuthenticated, user } = useAuth();
-  const [participants, setParticipants] = useState<Record<string, EventParticipant[]>>({});
-  const [pending, setPending] = useState<Record<string, boolean>>({});
-  const [errors, setErrors] = useState<Record<string, string | null>>({});
-
-  // `event._id` values, joined into a string so the effect's dependency is stable across
-  // re-renders that pass an equal-but-new `events` array — an array itself would never satisfy
-  // `Object.is` and would re-fetch on every render.
-  // Festival days are not event documents and have no participants to fetch.
-  const eventIdsKey = events
-    .filter((event) => !event.festivalDay)
-    .map((event) => event._id)
-    .join(',');
-
-  useEffect(() => {
-    if (!isAuthenticated) {
-      setParticipants({});
-      return;
-    }
-    let cancelled = false;
-    const eventIds = eventIdsKey ? eventIdsKey.split(',') : [];
-    getEventParticipants(eventIds)
-      .then((byEvent) => {
-        if (!cancelled) setParticipants(byEvent);
-      })
-      .catch((err) => {
-        console.error('Error loading event participants:', err);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [eventIdsKey, isAuthenticated]);
-
-  const attendeesOf = (eventId: string): EventParticipant[] => participants[eventId] ?? [];
-
-  const isAttending = (eventId: string) =>
-    !!user && attendeesOf(eventId).some((p) => p.supabase_id === user.supabase_id);
-
-  async function toggle(eventId: string) {
-    const supabaseId = user?.supabase_id;
-    if (!user || !supabaseId || pending[eventId]) return;
-
-    const previous = attendeesOf(eventId);
-    const leaving = previous.some((p) => p.supabase_id === supabaseId);
-    const participant = createParticipantFromProfile(user);
-
-    setErrors((current) => ({ ...current, [eventId]: null }));
-    setPending((current) => ({ ...current, [eventId]: true }));
-    setParticipants((current) => ({
-      ...current,
-      [eventId]: leaving
-        ? previous.filter((p) => p.supabase_id !== supabaseId)
-        : [...previous, participant],
-    }));
-
-    try {
-      if (leaving) {
-        await removeParticipantFromEvent(eventId);
-      } else {
-        await addParticipantToEvent(eventId);
-      }
-    } catch (err) {
-      console.error('Error updating event participation:', err);
-      setParticipants((current) => ({ ...current, [eventId]: previous }));
-      setErrors((current) => ({
-        ...current,
-        [eventId]: leaving
-          ? 'Kunne ikke melde deg av arrangementet. Prøv igjen senere.'
-          : 'Kunne ikke melde deg på arrangementet. Prøv igjen senere.',
-      }));
-    } finally {
-      setPending((current) => ({ ...current, [eventId]: false }));
-    }
-  }
-
-  return { loggedIn: isAuthenticated, attendeesOf, isAttending, toggle, pending, errors };
-}
-
-function toAvatarPeople(participants: EventParticipant[]): AvatarStackPerson[] {
-  return participants.map((participant) => ({
-    name: [participant.name, participant.surname].filter(Boolean).join(' ').trim() || 'Medlem',
-    src: participant.photo_url || undefined,
-  }));
-}
-
-/* -------------------------------------------------------------------------- */
 /* Section                                                                     */
 /* -------------------------------------------------------------------------- */
 
@@ -321,10 +224,10 @@ function CalendarHero({
 }: CalendarHeroTypes = {}) {
   const resolvedTitle = title || FALLBACK_CALENDAR.title;
   const resolvedSubtitle = subtitle || FALLBACK_CALENDAR.subtitle;
-  const resolvedImageSource = imageSourceName || FALLBACK_CALENDAR.imageSourceName;
-  const resolvedImageSourceUrl = safeExternalUrl(
-    imageSourceUrl || FALLBACK_CALENDAR.imageSourceUrl,
-  );
+  // The default image is the club's own (docs/IMAGE_DESIGN_LANGUAGE.md), so it carries no
+  // credit; only a credit an editor entered for their own image is shown.
+  const resolvedImageSource = imageSourceName;
+  const resolvedImageSourceUrl = safeExternalUrl(imageSourceUrl);
   return (
     <div className="max-w-content content-gutter:px-0 flex w-full flex-col px-3">
       <div className="relative aspect-2/1 max-h-[40svh]">
@@ -339,8 +242,8 @@ function CalendarHero({
         ) : (
           <img
             src={FALLBACK_CALENDAR.imageUrl}
-            width={1024}
-            height={500}
+            width={1600}
+            height={800}
             alt=""
             className="h-full w-full object-cover"
           />
@@ -462,7 +365,17 @@ function EventList({ events, failed }: { events: CalendarEventTypes[]; failed?: 
 
   return (
     <div className="max-w-content content-gutter:px-0 flex w-full flex-col gap-4 px-2">
-      <div className="flex justify-end">
+      <div className="flex flex-wrap items-center justify-end gap-3">
+        {/* One line for the whole list rather than a button on every card. Only once member
+            sign-up is open: until then there is nobody a sign-in would help. */}
+        {eventSignupEnabled && rsvp.authResolved && !rsvp.loggedIn && (
+          <Link
+            to={`/login?neste=${encodeURIComponent('/kalender')}`}
+            className={`${linkClassesInherit} text-darkestblue mr-auto underline dark:text-white`}
+          >
+            Logg inn for å melde deg på
+          </Link>
+        )}
         <Segmented
           label="Vis arrangementer"
           options={SCOPE_OPTIONS}
@@ -539,30 +452,28 @@ function EventList({ events, failed }: { events: CalendarEventTypes[]; failed?: 
       )}
 
       {sort === 'title-asc'
-        ? visible.map((event, index) => (
-            <Reveal key={event._id} index={index}>
-              <EventRow
-                event={event}
-                rsvp={rsvp}
-                expanded={expandedId === event._id}
-                onToggle={() => setExpandedId(expandedId === event._id ? null : event._id)}
-              />
-            </Reveal>
+        ? visible.map((event) => (
+            <EventRow
+              key={event._id}
+              event={event}
+              rsvp={rsvp}
+              expanded={expandedId === event._id}
+              onToggle={() => setExpandedId(expandedId === event._id ? null : event._id)}
+            />
           ))
         : groups.map((group) => (
             <div key={group.key} className="flex flex-col gap-3">
               <Divider>
                 <span>{group.label}</span>
               </Divider>
-              {group.items.map((event, index) => (
-                <Reveal key={event._id} index={index}>
-                  <EventRow
-                    event={event}
-                    rsvp={rsvp}
-                    expanded={expandedId === event._id}
-                    onToggle={() => setExpandedId(expandedId === event._id ? null : event._id)}
-                  />
-                </Reveal>
+              {group.items.map((event) => (
+                <EventRow
+                  key={event._id}
+                  event={event}
+                  rsvp={rsvp}
+                  expanded={expandedId === event._id}
+                  onToggle={() => setExpandedId(expandedId === event._id ? null : event._id)}
+                />
               ))}
             </div>
           ))}
@@ -606,17 +517,59 @@ function EventList({ events, failed }: { events: CalendarEventTypes[]; failed?: 
 /* Row                                                                         */
 /* -------------------------------------------------------------------------- */
 
-function EventRow({
+/** Wraps each match of `query` in a `<mark>`, case-insensitively. */
+function Highlighted({ text, query }: { text: string; query?: string }) {
+  const q = query?.trim().toLowerCase();
+  if (!q) return <>{text}</>;
+  const parts: ReactNode[] = [];
+  let from = 0;
+  let at = text.toLowerCase().indexOf(q);
+  while (at >= 0) {
+    parts.push(text.slice(from, at));
+    parts.push(
+      <mark key={at} className="bg-orange text-darkestblue">
+        {text.slice(at, at + q.length)}
+      </mark>,
+    );
+    from = at + q.length;
+    at = text.toLowerCase().indexOf(q, from);
+  }
+  parts.push(text.slice(from));
+  return <>{parts}</>;
+}
+
+const AGENDA_LABEL: Record<Category, string> = {
+  spillkveld: 'Spillkveld',
+  turnering: 'Turnering',
+  annet: 'Annet',
+};
+
+/**
+ * One event in a calendar list: the date block, time and place, title, the member's sign-up,
+ * and a panel that opens with the description, image and links.
+ *
+ * `variant="agenda"` is the tighter row of the new «Alle arrangementer» page (behind
+ * `redesignEnabled`): a white row where only the date block carries the category colour, a small
+ * category label, the search term highlighted, and past events greyed with «Har vært».
+ */
+export function EventRow({
   event,
   rsvp,
   expanded,
   onToggle,
+  variant = 'card',
+  highlight,
+  past = false,
 }: {
   event: CalendarEventTypes;
   rsvp: ReturnType<typeof useRsvp>;
   expanded: boolean;
   onToggle: () => void;
+  variant?: 'card' | 'agenda';
+  highlight?: string;
+  past?: boolean;
 }) {
+  const agenda = variant === 'agenda';
   const navigate = useNavigate();
   const styles = categoryStyles(event.category);
   const start = new Date(event.eventStartTime);
@@ -641,6 +594,9 @@ function EventRow({
   const attending = rsvp.isAttending(event._id);
   const error = rsvp.errors[event._id];
   const panelId = `event-panel-${event._id}`;
+  // Past events are not worth putting in a calendar.
+  const canAdd = !past && end.getTime() >= Date.now();
+  const hasTrailing = expandable || linksOut || canAdd;
 
   return (
     <div
@@ -648,7 +604,8 @@ function EventRow({
       data-expanded={expanded}
       className={[
         'w-full border border-black dark:border-white',
-        styles.surface,
+        agenda ? 'dark:bg-darkestblue text-darkestblue bg-white dark:text-white' : styles.surface,
+        agenda && past ? 'opacity-75' : '',
         expandable || linksOut ? 'lift-card' : '',
       ].join(' ')}
     >
@@ -657,87 +614,153 @@ function EventRow({
           expandable ? onToggle : linksOut && detailPath ? () => navigate(detailPath) : undefined
         }
         className={[
-          'flex min-h-27 items-stretch',
-          styles.surfaceTone,
+          agenda ? 'flex min-h-20 items-stretch' : 'flex min-h-27 items-stretch',
+          agenda ? '' : styles.surfaceTone,
           expandable || linksOut ? 'cursor-pointer select-none' : '',
         ].join(' ')}
       >
-        {/* Full-bleed date block — the number runs to the edges of its column. */}
-        <div
-          className={[
-            'flex w-20 flex-none flex-col items-center justify-center p-1 sm:w-25',
-            styles.accent,
-          ].join(' ')}
-        >
-          <span className="font-heading sm:text-daymark text-5xl leading-[0.78] font-extrabold">
-            {dayOfMonth(start)}
-          </span>
-          <span className="font-heading text-base font-bold tracking-[0.18em] uppercase">
-            {monthAbbreviation(start)}
-          </span>
-        </div>
-
-        <div className="relative flex flex-1 flex-wrap items-center gap-4 p-4 pr-12 sm:flex-nowrap sm:gap-5">
-          <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-1 sm:flex-1">
-            <span className="font-body text-xs opacity-85">
-              {timeRange(start, end)}
-              {event.location ? ` · ${event.location}` : ''}
+        {agenda ? (
+          <div
+            className={[
+              'flex w-16 flex-none flex-col items-center justify-center py-2 sm:w-20',
+              past
+                ? 'bg-gray-300 text-gray-800 dark:bg-white/15 dark:text-white'
+                : `${styles.surface} ${styles.surfaceTone}`,
+            ].join(' ')}
+          >
+            <span className="font-heading text-xs font-extrabold tracking-[0.16em] uppercase">
+              {weekdayAbbreviation(start)}
             </span>
-            <h3 className="font-heading text-h3 font-bold">{event.title}</h3>
+            <span className="font-heading text-4xl leading-none font-extrabold">
+              {dayOfMonth(start)}
+            </span>
+            <span className="font-heading text-xs font-bold tracking-[0.16em] uppercase">
+              {monthAbbreviation(start)}
+            </span>
           </div>
+        ) : (
+          /* Full-bleed date block — the number runs to the edges of its column. */
+          <div
+            className={[
+              'flex w-20 flex-none flex-col items-center justify-center p-1 sm:w-25',
+              styles.accent,
+            ].join(' ')}
+          >
+            <span className="font-heading sm:text-daymark text-5xl leading-[0.78] font-extrabold">
+              {dayOfMonth(start)}
+            </span>
+            <span className="font-heading text-base font-bold tracking-[0.18em] uppercase">
+              {monthAbbreviation(start)}
+            </span>
+          </div>
+        )}
+
+        <div
+          className={`relative flex flex-1 flex-wrap items-center ${
+            canAdd ? 'pr-24 sm:pr-4' : 'pr-12'
+          } sm:flex-nowrap ${agenda ? 'gap-3 p-3 sm:gap-4 sm:px-4' : 'gap-4 p-4 sm:gap-5'}`}
+        >
+          {agenda ? (
+            <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-0.5 sm:flex-1">
+              <span className="text-darkestorange dark:text-orange text-xs font-bold tracking-[0.06em] uppercase">
+                {past ? 'Har vært · ' : ''}
+                {event.festivalDay ? 'Festival' : AGENDA_LABEL[event.category]}
+              </span>
+              <h3 className="font-heading text-base leading-snug font-bold sm:text-lg">
+                <Highlighted text={event.title} query={highlight} />
+              </h3>
+              <span className="font-body text-sm opacity-85">
+                {shortTimeText(start, end, event.allDay)}
+                {event.location ? ' · ' : ''}
+                {event.location && <Highlighted text={event.location} query={highlight} />}
+              </span>
+            </div>
+          ) : (
+            <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-1 sm:flex-1">
+              <span className="font-body text-xs opacity-85">
+                {event.allDay ? weekdayAbbreviation(start) : timeRange(start, end)}
+                {event.location ? ` · ${event.location}` : ''}
+              </span>
+              <h3 className="font-heading text-h3 font-bold">{event.title}</h3>
+            </div>
+          )}
 
           {/* Members-only. Kept as one block so avatars and the RSVP wrap together. */}
-          {rsvp.loggedIn && !event.festivalDay && (
+          {rsvp.loggedIn && !event.festivalDay && !past && (
             <div
               className="flex flex-[1_1_100%] flex-wrap items-center gap-3 sm:flex-none"
               onClick={(clickEvent) => clickEvent.stopPropagation()}
             >
               {attendees.length > 0 && (
-                <AvatarStack people={toAvatarPeople(attendees)} max={3} size="sm" />
+                <AvatarStack
+                  people={toAvatarPeople(attendees)}
+                  hiddenCount={attendees.filter((a) => a.hidden).length}
+                  max={3}
+                  size="sm"
+                />
               )}
-              <Button
-                variant={attending ? 'toggle' : styles.surfaceButtonVariant}
-                size="sm"
+              <RsvpButton
+                attending={attending}
+                joinLabel="Bli med"
+                attendingLabel="Påmeldt!"
+                leaveLabel="Meld av"
+                joinVariant={agenda ? 'primary' : styles.surfaceButtonVariant}
                 disabled={rsvp.pending[event._id]}
-                aria-label={attending ? `Meld deg av ${event.title}` : `Meld deg på ${event.title}`}
+                ariaLabel={attending ? `Meld deg av ${event.title}` : `Meld deg på ${event.title}`}
                 onClick={() => rsvp.toggle(event._id)}
-              >
-                {attending ? 'Påmeldt!' : 'Bli med'}
-              </Button>
+              />
             </div>
           )}
 
           {/* Absolute so it never claims a row of its own once the actions wrap. */}
-          {expandable && (
-            <button
-              type="button"
-              aria-expanded={expanded}
-              aria-controls={panelId}
-              aria-label={expanded ? `Skjul ${event.title}` : `Vis mer om ${event.title}`}
-              onClick={(clickEvent) => {
-                clickEvent.stopPropagation();
-                onToggle();
-              }}
-              className="focus-visible:outline-focus-ring absolute top-4 right-3 flex h-7 w-7 cursor-pointer items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:static sm:top-auto sm:right-auto"
-            >
-              <ExpandIcon
-                className={[
-                  'h-5 w-5 fill-current transition-transform duration-(--duration-base) ease-out',
-                  'motion-reduce:transition-none',
-                  expanded ? 'rotate-180' : 'rotate-0',
-                ].join(' ')}
-              />
-            </button>
-          )}
+          {hasTrailing && (
+            <div className="absolute top-3 right-2 flex items-center gap-1 sm:static">
+              {canAdd && (
+                // The whole row toggles on click, and React bubbles the portalled menu's clicks
+                // through here too, so stop them at this wrapper.
+                <span onClick={(clickEvent) => clickEvent.stopPropagation()}>
+                  <AddToCalendar
+                    iconOnly
+                    event={calendarEventIcs(event, siteUrl())}
+                    filename={`${event.title}.ics`}
+                    label="Legg i kalenderen"
+                    ariaLabel={`Legg ${event.title} i kalenderen`}
+                    size="sm"
+                  />
+                </span>
+              )}
+              {expandable && (
+                <button
+                  type="button"
+                  aria-expanded={expanded}
+                  aria-controls={panelId}
+                  aria-label={expanded ? `Skjul ${event.title}` : `Vis mer om ${event.title}`}
+                  onClick={(clickEvent) => {
+                    clickEvent.stopPropagation();
+                    onToggle();
+                  }}
+                  className="focus-visible:outline-focus-ring flex h-7 w-7 cursor-pointer items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <ExpandIcon
+                    className={[
+                      'h-5 w-5 fill-current transition-transform duration-(--duration-base) ease-out',
+                      'motion-reduce:transition-none',
+                      expanded ? 'rotate-180' : 'rotate-0',
+                    ].join(' ')}
+                  />
+                </button>
+              )}
 
-          {linksOut && detailPath && (
-            <Link
-              to={detailPath}
-              aria-label={`Les mer om ${event.title}`}
-              className="focus-visible:outline-focus-ring absolute top-4 right-3 flex h-7 w-7 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 sm:static sm:top-auto sm:right-auto"
-            >
-              <ArrowRight className="h-5 w-5 fill-current" />
-            </Link>
+              {linksOut && detailPath && (
+                <Link
+                  to={detailPath}
+                  aria-label={`Les mer om ${event.title}`}
+                  className="focus-visible:outline-focus-ring flex h-7 w-7 items-center justify-center focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2"
+                >
+                  <ArrowRight className="h-5 w-5 fill-current" />
+                </Link>
+              )}
+            </div>
           )}
         </div>
       </div>

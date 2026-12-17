@@ -14,12 +14,14 @@ import {
   defaultDayIndex,
   festivalDayRows,
   festivalIcs,
+  festivalSpan,
   festivalScopeId,
   groupByStart,
   nowAndNext,
   osloTime,
   parseFestivalScopeId,
   sessionDateTimes,
+  festivalDayIcs,
 } from './festival';
 
 const session = (
@@ -217,12 +219,24 @@ describe('festivalIcs', () => {
     ],
   };
 
+  it('spans the whole festival as one all-day entry for Google and Outlook', () => {
+    expect(festivalSpan(festival, 'en', 'https://example.org/bgm')).toMatchObject({
+      title: 'Board Game Masters 2027',
+      allDayDate: '2027-01-29',
+      allDayEndDate: '2027-01-31',
+      location: 'Tasta bydelshus, Tastaveden 2',
+      url: 'https://example.org/bgm',
+    });
+    expect(festivalSpan({ ...festival, days: [] }, 'en')).toBeUndefined();
+  });
+
   it('makes one entry per session, with stable ids from the Sanity keys', () => {
     const entries = festivalIcs(festival, 'en', 'https://example.org/bgm');
     expect(entries.map((entry) => entry.uid)).toEqual([
       'bgm-2027-fre-s1',
       'bgm-2027-fre-s2',
       'bgm-2027-lor',
+      'bgm-2027-son',
     ]);
     expect(entries[0]).toMatchObject({
       title: 'Opening tournament · Board Game Masters 2027',
@@ -241,16 +255,47 @@ describe('festivalIcs', () => {
     expect(festivalIcs(untitled, 'nb')[0].title).toBe('Board Game Masters 2027');
   });
 
-  it('makes a day without sessions one entry for its opening hours, and skips a day with neither', () => {
+  it('makes a day without sessions one entry: timed by its hours, or all day with only a date', () => {
     const entries = festivalIcs(festival, 'nb');
     expect(entries[2]).toMatchObject({ title: 'Board Game Masters 2027', uid: 'bgm-2027-lor' });
-    expect(entries).toHaveLength(3);
+    expect(entries[2].allDayDate).toBeUndefined();
+    expect(entries[3]).toMatchObject({ uid: 'bgm-2027-son', allDayDate: '2027-01-31' });
+    expect(entries).toHaveLength(4);
   });
 
   it('builds one calendar holding every entry', () => {
     const ics = buildIcsCalendar(festivalIcs(festival, 'nb'));
-    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(3);
+    expect(ics.match(/BEGIN:VEVENT/g)).toHaveLength(4);
     expect(ics).toContain('UID:bgm-2027-fre-s1@sbsk.no');
+    // The date-only day is an all-day entry; DTEND is the exclusive next day.
+    expect(ics).toContain('DTSTART;VALUE=DATE:20270131\r\nDTEND;VALUE=DATE:20270201');
+  });
+});
+
+describe('dayDateTimes without opening hours', () => {
+  it('runs from the first session to the last, past midnight included', () => {
+    const hours = dayDateTimes({
+      date: '2027-01-29',
+      sessions: [session('a', '18:00', '20:00'), session('b', '22:00', '02:00')],
+    });
+    expect(hours?.start.toISOString()).toBe('2027-01-29T17:00:00.000Z');
+    expect(hours?.end.toISOString()).toBe('2027-01-30T01:00:00.000Z');
+  });
+
+  it('is null for a day known only by its date', () => {
+    expect(dayDateTimes({ date: '2027-01-29' })).toBeNull();
+  });
+
+  it('keeps a session past midnight «Nå» on its own day', () => {
+    const day = { _key: 'fre', date: '2027-01-29', sessions: [session('late', '22:00', '02:00')] };
+    // 00:30 on Saturday in Oslo.
+    expect(nowAndNext(day, new Date('2027-01-29T23:30:00Z')).nowKeys).toEqual(['late']);
+    expect(
+      defaultDayIndex(
+        { days: [day, { _key: 'lor', date: '2027-01-30' }] },
+        new Date('2027-01-29T23:30:00Z'),
+      ),
+    ).toBe(0);
   });
 });
 
@@ -288,6 +333,9 @@ describe('festivalDayRows', () => {
       location: 'Tasta bydelshus',
       festivalDay: true,
     });
+    expect(rows[0].allDay).toBeUndefined();
+    // Sunday has neither hours nor sessions: the calendar shows its date without times.
+    expect(rows[2].allDay).toBe(true);
   });
 
   it('keeps ?dag=N pointing at the right day when an earlier day is skipped', () => {
@@ -322,5 +370,27 @@ describe('festivalDayRows', () => {
     expect(new Date(saturday.eventEndTime).toISOString()).toBe('2027-01-31T01:00:00.000Z');
     // No hours: the whole day.
     expect(new Date(sunday.eventStartTime).toISOString()).toBe('2027-01-30T23:00:00.000Z');
+  });
+});
+
+describe('festivalDayIcs', () => {
+  const festival = { _id: 'f1', venue: { name: 'Tasta bydelshus', address: 'Tastaveden 2' } };
+
+  it('times a day by its hours, at the festival venue, with a stable uid', () => {
+    const entry = festivalDayIcs(
+      festival,
+      { _key: 'd1', date: '2027-01-28', opens: '17:00', closes: '23:00' },
+      'BGM · Dag 1',
+    );
+    expect(entry.start.toISOString()).toBe('2027-01-28T16:00:00.000Z');
+    expect(entry.end.toISOString()).toBe('2027-01-28T22:00:00.000Z');
+    expect(entry.allDayDate).toBeUndefined();
+    expect(entry.location).toBe('Tasta bydelshus, Tastaveden 2');
+    expect(entry.uid).toBe('f1-d1');
+  });
+
+  it('makes a date-only day an all-day entry', () => {
+    const entry = festivalDayIcs(festival, { _key: 'd2', date: '2027-01-29' }, 'BGM');
+    expect(entry.allDayDate).toBe('2027-01-29');
   });
 });

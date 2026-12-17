@@ -9,3 +9,6 @@
  */
 export const CLUB_EMAIL = 'sbsklubb@hotmail.com';
 export const CLUB_EMAIL_HREF = `mailto:${CLUB_EMAIL}`;
+
+/** The club's Facebook group, where most members talk between game nights. */
+export const CLUB_FACEBOOK_URL = 'https://www.facebook.com/groups/1699569943629396';

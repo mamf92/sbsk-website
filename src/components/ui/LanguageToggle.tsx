@@ -1,4 +1,5 @@
 import { Button } from './Buttons';
+import type { ButtonSize } from './buttonClasses';
 import type { Locale } from '../../utils/locale';
 
 const TARGET: Record<Locale, { next: Locale; label: string; ariaLabel: string }> = {
@@ -10,25 +11,27 @@ const TARGET: Record<Locale, { next: Locale; label: string; ariaLabel: string }>
 
 /**
  * Switches between Norwegian and English. Sits beside the theme toggle and wears the same
- * `toggle` button. Controlled: the caller owns the locale (`useLocale()` in the header).
+ * `toggle` fill. Controlled: the caller owns the locale (`useLocale()` in the header).
  *
- * The accessible name starts with the visible text (WCAG 2.5.3 Label in Name), as the theme
- * toggle's does.
+ * The accessible name starts with the visible text (WCAG 2.5.3 Label in Name).
  */
 export function LanguageToggle({
   locale,
   onChange,
+  size = 'md',
   className,
 }: {
   locale: Locale;
   onChange: (next: Locale) => void;
+  /** Defaults to `md`, the height of the header controls it sits among. */
+  size?: ButtonSize;
   className?: string;
 }) {
   const target = TARGET[locale];
   return (
     <Button
       variant="toggle"
-      size="xs"
+      size={size}
       lang={target.next}
       aria-label={target.ariaLabel}
       onClick={() => onChange(target.next)}

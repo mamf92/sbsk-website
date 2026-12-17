@@ -2,17 +2,27 @@ import { NavLink } from 'react-router-dom';
 import { SocialIcon } from 'react-social-icons';
 import { DiceLogo } from '../ui/DiceLogo';
 import { Link, navLinkClassesBody } from '../ui/Link';
+import { useState } from 'react';
 import { Button } from '../ui/Buttons';
+import { InstallGuideDialog } from '../ui/InstallGuideDialog';
+import { PUBLIC_INSTALL_COPY } from '../../content/installCopy';
+import { useInstallMode } from '../../utils/pwa';
 import { useMotion } from '../../hooks/motion/MotionContext';
 import { useGoHome } from '../../hooks/useGoHome';
+import { memberPortalEnabled } from '../../utils/featureFlags';
 import { CLUB_EMAIL, CLUB_EMAIL_HREF } from '../../utils/contact';
 
 export default function Footer() {
   const { goHome, handleHomeLinkClick } = useGoHome();
   const { reduced, toggleReducedMotion } = useMotion();
+  const [guideOpen, setGuideOpen] = useState(false);
+  const installMode = useInstallMode();
 
   return (
-    <footer className="bg-darkblue surface-dark font-body max-xs:p-4 flex w-full flex-col p-8 text-white print:hidden">
+    <footer
+      lang="nb"
+      className="bg-darkblue surface-dark font-body max-xs:p-4 flex w-full flex-col p-8 text-white print:hidden"
+    >
       <div className="bg-darkestblue max-xs:px-4 flex justify-center px-6 py-16">
         <div className="max-w-shell flex w-full flex-col gap-6">
           <div className="flex flex-col gap-8 md:flex-row md:flex-wrap lg:flex-nowrap lg:gap-10">
@@ -62,7 +72,7 @@ export default function Footer() {
                   Kalender
                 </NavLink>
                 <NavLink to="/våre-spill" className={navLinkClassesBody}>
-                  Våre spill
+                  Brettspill
                 </NavLink>
                 <NavLink to="/om-oss" className={navLinkClassesBody}>
                   Om oss
@@ -70,6 +80,22 @@ export default function Footer() {
                 <NavLink to="/kontakt-oss" className={navLinkClassesBody}>
                   Kontakt oss
                 </NavLink>
+                {/* Only with the member portal: the board-only portal answers by URL, unlinked. */}
+                {memberPortalEnabled && (
+                  <NavLink to="/login" className={navLinkClassesBody}>
+                    Logg inn
+                  </NavLink>
+                )}
+                {memberPortalEnabled && (
+                  <>
+                    <NavLink to="/personvern" className={navLinkClassesBody}>
+                      Personvern
+                    </NavLink>
+                    <NavLink to="/vilkår" className={navLinkClassesBody}>
+                      Vilkår
+                    </NavLink>
+                  </>
+                )}
               </nav>
               <nav
                 aria-labelledby="footer-partner-nav-heading"
@@ -109,10 +135,10 @@ export default function Footer() {
           </div>
           {/* The motion preference lives here rather than beside the theme toggle in the
               header for two reasons. The header's right cluster already carries three controls
-              at 320px, and — the deciding one — WCAG 2.5.3 forces a control there into a
-              two-letter abbreviation the accessible name then has to start with, which is what
-              `Header.tsx`'s LM/DM comment is about. A footer control can say what it does, so
-              its visible label and its accessible name are simply the same string.
+              at 320px, and — the deciding one — a control there has room only for an icon, and
+              motion has no icon anyone would read without a label. A footer control can say
+              what it does, so its visible label and its accessible name are simply the same
+              string.
 
               `secondary` rather than `toggle`: the footer's inner panel is `darkestblue` in
               both themes, and `toggle`'s own fill is `darkestblue` in light mode — the button
@@ -145,6 +171,16 @@ export default function Footer() {
             >
               Reduser animasjoner
             </Button>
+            {/* The guide is the same one the member page and the board portal open. Hidden once
+                the site already runs as an app. */}
+            {installMode !== 'installed' && (
+              <Button variant="secondary" size="sm" onClick={() => setGuideOpen(true)}>
+                {PUBLIC_INSTALL_COPY.button}
+              </Button>
+            )}
+            {guideOpen && (
+              <InstallGuideDialog copy={PUBLIC_INSTALL_COPY} onClose={() => setGuideOpen(false)} />
+            )}
             <p className="text-center text-sm">
               &copy; 2026 Stavanger Brettspillklubb. All rights reserved.
             </p>

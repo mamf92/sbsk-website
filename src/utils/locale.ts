@@ -6,8 +6,10 @@
  * translations are only needed by the (lazy) event pages, so i18next stays out of the entry
  * chunk. `src/i18n/index.ts` subscribes here and follows along.
  *
- * Only some pages are translated (`isTranslatedPath`). Everywhere else the page stays
- * Norwegian and `<html lang>` says so, whatever the visitor chose; see `useDocumentLang`.
+ * Only some pages are translated: a route in `isTranslatedPath` that is showing its real,
+ * translated content (`markTranslatedContent`). Everywhere else, including the 404, error and
+ * placeholder states under those routes, the page stays Norwegian and `<html lang>` says so,
+ * whatever the visitor chose; see `useDocumentLang`.
  */
 import { i18nEnabled } from './featureFlags';
 
@@ -28,7 +30,20 @@ export function isLocale(value: unknown): value is Locale {
  * set `<html lang>` to the visitor's choice. Paths are router paths (no basename), decoded.
  * Grows as pages are translated; the full-site phase replaces it with "everything".
  */
-const TRANSLATED_PATHS = [/^\/board-game-masters\/?$/, /^\/arrangementer\/[^/]+\/?$/];
+const TRANSLATED_PATHS = [
+  /^\/board-game-masters\/?$/,
+  /^\/arrangementer\/[^/]+\/?$/,
+  // Only the new page (redesign) marks its content as translated; the old one stays Norwegian.
+  /^\/kontakt-oss\/?$/,
+  // The member portal and its sign-in: again only the new pages mark their content.
+  /^\/medlemsportal(\/(merker|medlemskort|innstillinger))?\/?$/,
+  // An event's member page (Spillbordet) reuses the translated event page.
+  /^\/medlemsportal\/arrangementer\/[^/]+\/?$/,
+  // The account pages around sign-in (redesign-board-portal.md); again only the new pages.
+  /^\/(glemt-passord|nytt-passord|to-faktor(\/oppsett)?)\/?$/,
+  /^\/login\/?$/,
+  /^\/lag-medlemsprofil\/?$/,
+];
 
 export function isTranslatedPath(pathname: string): boolean {
   return TRANSLATED_PATHS.some((pattern) => pattern.test(pathname));
@@ -53,24 +68,13 @@ function storeLocale(locale: Locale) {
 }
 
 /**
- * English only when the browser clearly prefers a language that is not Norwegian. The club's
- * audience is Norwegian, so anything uncertain (no language, an empty list) means `nb`.
+ * Norwegian unless the visitor has chosen English with the toggle. The club's audience is
+ * Norwegian and the rest of the site (header, footer, portals) has no English, so following
+ * the browser's language put an English event page under a Norwegian header.
  */
-export function detectLocale(languages: readonly string[] | undefined): Locale {
-  const first = languages?.find((language) => typeof language === 'string' && language);
-  if (!first) return DEFAULT_LOCALE;
-  // `nb-NO`, `nb_NO` (some embedded browsers), `no`, `nn`.
-  return /^(nb|nn|no)([-_]|$)/i.test(first) ? 'nb' : 'en';
-}
-
-function browserLanguages(): readonly string[] {
-  // An empty `languages` list is not "no preference": fall back to the single value.
-  return navigator.languages?.length ? navigator.languages : [navigator.language];
-}
-
 export function getInitialLocale(): Locale {
   if (!i18nEnabled) return DEFAULT_LOCALE;
-  return getStoredLocale() ?? detectLocale(browserLanguages());
+  return getStoredLocale() ?? DEFAULT_LOCALE;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -109,4 +113,36 @@ export function resetLocaleForTests(locale?: Locale) {
   current = locale ?? null;
   const next = getLocale();
   listeners.forEach((listener) => listener(next));
+}
+
+/* -------------------------------------------------------------------------- */
+/* Whether translated content is on screen                                    */
+/* -------------------------------------------------------------------------- */
+
+// The path alone is not enough: `/arrangementer/old-slug` renders the Norwegian 404 page, and
+// `/board-game-masters` a Norwegian placeholder until a festival is published. The translated
+// pages say so themselves while they are mounted. A count, not a flag, so the next page
+// mounting before the last one unmounts never clears it early.
+let translatedContent = 0;
+const translatedListeners = new Set<() => void>();
+
+/** Called by a translated page while it is mounted; returns the cleanup that unmarks it. */
+export function markTranslatedContent(): () => void {
+  translatedContent += 1;
+  translatedListeners.forEach((listener) => listener());
+  return () => {
+    translatedContent -= 1;
+    translatedListeners.forEach((listener) => listener());
+  };
+}
+
+export function isTranslatedContentShown(): boolean {
+  return translatedContent > 0;
+}
+
+export function subscribeTranslatedContent(listener: () => void) {
+  translatedListeners.add(listener);
+  return () => {
+    translatedListeners.delete(listener);
+  };
 }

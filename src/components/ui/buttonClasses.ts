@@ -28,6 +28,9 @@ const variants = {
   secondary: 'bg-darkorange text-darkestblue not-disabled:hover:bg-orange',
   tertiary: 'bg-darkblue text-white not-disabled:hover:bg-darkestblue',
   disabled: 'bg-gray-300 text-gray-500 cursor-not-allowed',
+  // Destructive actions (deactivate a member, remove from the board). White on `danger` is
+  // 6.4:1; the hover fill darkens to darkestblue so the colour change never reads as "safe".
+  danger: 'bg-danger text-white not-disabled:hover:bg-darkestblue',
   // No `surface-light` override for the dark-mode fill here, unlike the orange/darkorange
   // fills in `Card.tsx`: those panels are self-contained, so their own fill is what the
   // offset shadow lands on. This button always sits on the header, which is `surface-dark`
@@ -64,22 +67,24 @@ const motion = {
   tertiary: 'lift',
   toggle: 'lift',
   outline: 'lift',
+  danger: 'lift',
   // `--duration-*` is not a Tailwind utility namespace, so this reads the var directly
   // rather than via a `duration-fast` class, which would not compile.
   disabled: 'transition-colors duration-(--duration-fast) ease-standard',
 } as const;
 
-// height · padding-x · font-size/weight, per the design library scale.
+// height · padding-x · font-size/weight. Heights are the `--spacing-control-*` tokens in
+// `src/index.css`, shared with `IconButton`, so an icon button beside a text button matches it.
 //
 // The weights look like they alternate — `sm` and `lg` bold, `xs` and `md` not — and they are
 // not. It is a 2×2: two type sizes, and within each the larger of the pair is the emphatic one.
 // `xs`/`sm` are both `text-xs`, `md`/`lg` both `text-base`. Reading it as an alternation and
 // "fixing" it would put every mid-size button on the page into bold.
 const sizes = {
-  xs: 'h-8 px-2 text-xs gap-1',
-  sm: 'h-9 px-3 text-xs font-bold gap-2',
-  md: 'h-11 px-4 text-base gap-2',
-  lg: 'h-12 px-6 text-base font-bold gap-2',
+  xs: 'h-control-xs px-2 text-xs gap-1',
+  sm: 'h-control-sm px-3 text-xs font-bold gap-2',
+  md: 'h-control-md px-4 text-base gap-2',
+  lg: 'h-control-lg px-6 text-base font-bold gap-2',
 } as const;
 
 export type ButtonVariant = keyof typeof variants;
