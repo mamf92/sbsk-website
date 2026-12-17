@@ -67,6 +67,7 @@ describe('isTranslatedPath', () => {
     '/medlemsportal',
     '/medlemsportal/merker',
     '/medlemsportal/innstillinger',
+    '/medlemsportal/arrangementer/spillkveld',
     '/login',
     '/lag-medlemsprofil',
   ])('%s is translated', (path) => expect(isTranslatedPath(path)).toBe(true));

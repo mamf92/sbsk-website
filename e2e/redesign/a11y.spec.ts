@@ -7,7 +7,7 @@ import { stubSupabase } from '../fixtures/supabase';
 
 // Each route with a landmark that proves the new page rendered.
 const ROUTES: [string, string][] = [
-  ['/', 'Neste spillkveld'],
+  ['/', 'Neste arrangement'],
   ['/kalender', 'Sesongen på ett brett'],
   ['/arrangementer/spillkveld-torsdag', 'Med støtte fra'],
   ['/board-game-masters', 'Program'],
@@ -65,6 +65,43 @@ for (const theme of ['light', 'dark'] as const) {
     }) => {
       await stubSanityWithContent(page);
       await stubSupabase(page, { isAdmin: false, aal: 'aal1', signedIn });
+      await page.addInitScript(
+        (preference) => window.localStorage.setItem('theme-preference', preference),
+        theme,
+      );
+      await page.goto(route);
+      await expect(page.getByRole('heading', { name: heading }).first()).toBeVisible();
+      const { violations } = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const blocking = violations.filter((v) => v.impact === 'serious' || v.impact === 'critical');
+      expect(
+        blocking,
+        blocking
+          .map((v) => `${v.id} (${v.impact}): ${v.nodes.map((n) => n.target.join(' ')).join(', ')}`)
+          .join('\n'),
+      ).toEqual([]);
+    });
+  }
+}
+
+// The board portal and the account pages around sign-in (redesign-board-portal.md).
+const BOARD_ROUTES: [string, string, Parameters<typeof stubSupabase>[1]][] = [
+  ['/styreportal', 'Kommende arrangementer', {}],
+  ['/styreportal/medlemmer', 'Medlemsliste', {}],
+  ['/styreportal/innsjekk', 'Innsjekk', {}],
+  ['/to-faktor', 'Bekreft at det er deg', { aal: 'aal1', hasFactor: true }],
+  ['/glemt-passord', 'Glemt passord?', { signedIn: false }],
+  ['/nytt-passord', 'Nytt passord', { signedIn: false }],
+];
+
+for (const theme of ['light', 'dark'] as const) {
+  for (const [route, heading, options] of BOARD_ROUTES) {
+    test(`${theme} mode: ${route} (board) has no serious accessibility violations`, async ({
+      page,
+    }) => {
+      await stubSanityWithContent(page);
+      await stubSupabase(page, options);
       await page.addInitScript(
         (preference) => window.localStorage.setItem('theme-preference', preference),
         theme,

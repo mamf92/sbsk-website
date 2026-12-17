@@ -2,7 +2,10 @@ import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import ForgotPasswordSection, { RESET_SENT } from './ForgotPasswordSection';
+import ForgotPasswordSection from './ForgotPasswordSection';
+import nbMember from '../../i18n/locales/nb/member.json';
+
+const RESET_SENT = nbMember.forgot.sent;
 
 const requestPasswordReset = vi.fn();
 vi.mock('../../supabase/queryHelpers/passwordReset', () => ({

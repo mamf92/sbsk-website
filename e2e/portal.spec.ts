@@ -80,7 +80,8 @@ test('a member who has not accepted the terms lands on first-time setup', async 
 });
 
 test('a listed member signs in with an emailed code', async ({ page }) => {
-  await stubSupabase(page, { signedIn: false, isAdmin: false });
+  // A member without an authenticator: the emailed code is the whole sign-in.
+  await stubSupabase(page, { signedIn: false, isAdmin: false, aal: 'aal1', hasFactor: false });
   await page.route('**://*.supabase.co/auth/v1/otp**', (route) =>
     route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
   );
@@ -345,6 +346,92 @@ test('an admin who has not entered their code is asked for it', async ({ page })
     page.getByRole('heading', { level: 1, name: 'Bekreft at det er deg' }),
   ).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Sekssifret kode' })).toBeFocused();
+});
+
+// Martin's report (8 Dec): after a correct password, on the code step, the header already greeted
+// him by name as if he were signed in. A password alone is not a sign-in for someone with a
+// second factor, so the header shows only the way to finish it, and nothing about the person,
+// until the code is in.
+test('a password alone shows no name or portal links until the code is entered', async ({
+  page,
+}) => {
+  const errors = collectPageErrors(page);
+  await stubSupabase(page, { signedIn: false, aal: 'aal1', hasFactor: true });
+  const factorId = '22222222-2222-4222-8222-222222222222';
+  const factor = {
+    id: factorId,
+    friendly_name: 'Autentiseringsapp 1',
+    factor_type: 'totp',
+    status: 'verified',
+    created_at: '2026-01-01T09:00:00Z',
+    updated_at: '2026-01-01T09:00:00Z',
+  };
+  await page.route('**://*.supabase.co/auth/v1/token?grant_type=password', (route) => {
+    const session = verifiedSession();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...session, user: { ...session.user, factors: [factor] } }),
+    });
+  });
+  await page.route('**://*.supabase.co/auth/v1/factors/*/challenge', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'c1',
+        type: 'totp',
+        expires_at: Math.floor(Date.now() / 1000) + 300,
+      }),
+    }),
+  );
+  await page.route('**://*.supabase.co/auth/v1/factors/*/verify', async (route) => {
+    const raised = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token'))!;
+      return JSON.parse(localStorage.getItem(key)!);
+    });
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...raised, access_token: AAL2_TOKEN(raised.access_token) }),
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByLabel('E-post').fill(AUTH_USER.email);
+  await page.getByLabel('Passord').fill('riktig-passord');
+  await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/to-faktor\?neste=%2Fstyreportal$/);
+  const banner = page.getByRole('banner');
+  await expect(banner.getByRole('link', { name: 'Fullfør innlogging' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+  await expect(banner.getByText(/Hei, |Ingrid/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Styreportal' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Min side' })).toHaveCount(0);
+
+  await page.getByRole('textbox', { name: 'Sekssifret kode' }).fill('123456');
+  await page.getByRole('button', { name: 'Bekreft' }).click();
+
+  await expect(page).toHaveURL(BOARD_PORTAL);
+  await expect(banner.getByRole('button', { name: 'Hei, Ingrid' })).toBeVisible();
+  await expect(banner.getByRole('link', { name: 'Fullfør innlogging' })).toHaveCount(0);
+  expect(errors, `page threw: ${errors.join(', ')}`).toEqual([]);
+});
+
+test('a session that owes its code shows the way to finish, even on a public page', async ({
+  page,
+}) => {
+  await stubSupabase(page, { aal: 'aal1', hasFactor: true });
+
+  await page.goto('/');
+
+  const banner = page.getByRole('banner');
+  await expect(banner.getByRole('link', { name: 'Fullfør innlogging' })).toHaveAttribute(
+    'href',
+    '/to-faktor',
+  );
+  await expect(banner.getByText(/Hei, /)).toHaveCount(0);
 });
 
 test('a board portal registry failure is a fault, not a fallback', async ({ page }) => {

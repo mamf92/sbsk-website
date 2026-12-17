@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { GAME_HEAVY, GAME_LIGHT, stubSanityWithContent } from '../fixtures/sanity';
 
-// «Brettspill» in the new design, as the /redesign/ preview builds it (VITE_ENABLE_REDESIGN on).
+// «Brettspill» in the new design, as the new-design build shows it (VITE_ENABLE_REDESIGN on).
 // See docs/plans/redesign-brettspill.md.
 
 test.beforeEach(async ({ page }) => {

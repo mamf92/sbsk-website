@@ -31,6 +31,18 @@ const SERVER_ENV = {
   VITE_ENABLE_CONTACT_FORM: 'true',
   // On in production too, since the event pages were translated (#185).
   VITE_ENABLE_I18N: 'true',
+  // Every other flag pinned too, so the suite does not change when a `live` value in
+  // src/config/features.ts is flipped. The `redesign` project below turns the new design on.
+  VITE_ENABLE_REDESIGN: 'false',
+  VITE_ENABLE_PORTAL_ROUTES: 'true',
+  VITE_ENABLE_EVENT_SIGNUP: 'true',
+  VITE_ENABLE_GAME_TABLES: 'true',
+  VITE_ENABLE_BADGES: 'true',
+  VITE_ENABLE_INSTALL_APP: 'true',
+  VITE_ENABLE_PWA: 'true',
+  VITE_ENABLE_PUSH: 'true',
+  VITE_ENABLE_MEMBER_PUSH: 'false',
+  VITE_ENABLE_FOOTER_GAME: 'false',
 };
 
 export default defineConfig({
@@ -42,6 +54,10 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: 'on-first-retry',
+    // The app registers a service worker. Requests a worker makes are invisible to `page.route`,
+    // so with it running the specs that stub or fail a backend would hit the real network.
+    // Only e2e/pwa.spec.ts, which is about the worker, switches it back on.
+    serviceWorkers: 'block',
     // A Norwegian visitor, the club's audience. With VITE_ENABLE_I18N on, the browser language
     // picks the first-visit locale, and Playwright's default (en-US) would make every spec an
     // English visit. Specs about English set it themselves.
@@ -85,7 +101,8 @@ export default defineConfig({
       url: `http://localhost:${REDESIGN_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
-      env: { ...SERVER_ENV, VITE_ENABLE_REDESIGN: 'true' },
+      // The footer game is on here, under the logo as on the MVP; the unit tests cover the rest.
+      env: { ...SERVER_ENV, VITE_ENABLE_REDESIGN: 'true', VITE_ENABLE_FOOTER_GAME: 'true' },
     },
   ],
 });

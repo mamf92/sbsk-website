@@ -3,6 +3,7 @@ import { Link, useRevalidator } from 'react-router-dom';
 import { Avatar } from '../../../ui/Avatar';
 import { Button } from '../../../ui/Buttons';
 import { Eyebrow } from '../../../ui/Eyebrow';
+import { HairlineStats } from '../../../ui/HairlineStats';
 import { MembershipCardFace } from '../../../ui/MembershipCardFace';
 import ProfileForm from '../../MemberPortalSection/ProfileForm';
 import { editProfile } from '../../../../supabase/queryHelpers/editProfile';
@@ -12,6 +13,7 @@ import type { MyActivity } from '../../../../supabase/queryHelpers/getMyActivity
 import { useMemberT } from '../../../../i18n';
 import { dateLocale } from '../../../../utils/eventDateFormat';
 import { currentSeason } from '../../../../utils/membership';
+import { badgesEnabled } from '../../../../utils/featureFlags';
 
 /**
  * The top of Min side in the new design (docs/plans/redesign-member-portal.md, decision 1): the
@@ -47,7 +49,7 @@ export function MemberBand({
   const stats = [
     { key: 'checkIns', value: activity.checkIns, label: t('band.stats.checkIns') },
     { key: 'signups', value: activity.signups, label: t('band.stats.signups') },
-    { key: 'badges', value: earned, label: t('band.stats.badges') },
+    ...(badgesEnabled ? [{ key: 'badges', value: earned, label: t('band.stats.badges') }] : []),
   ];
 
   return (
@@ -88,21 +90,7 @@ export function MemberBand({
           />
         </Link>
       </div>
-      <dl className="max-w-content mx-auto mt-8 grid grid-cols-3 border-t border-white/25 px-4">
-        {stats.map((stat, i) => (
-          <div
-            key={stat.key}
-            className={`flex flex-col-reverse gap-0.5 py-4 ${i ? 'border-l border-white/25 pl-4 sm:pl-6' : ''}`}
-          >
-            <dt className="font-body text-xs tracking-wide text-white/80 uppercase">
-              {stat.label}
-            </dt>
-            <dd className="font-heading text-h2 leading-none font-extrabold">
-              {stat.value ?? '–'}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      <HairlineStats stats={stats} />
       {editing && (
         <ProfileForm
           profile={profile}

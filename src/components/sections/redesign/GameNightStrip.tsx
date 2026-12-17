@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import type { CalendarEventTypes } from '../../../sanity/queryHelpers/events';
 import { Eyebrow } from '../../ui/Eyebrow';
 import { countdownLabel, isSpecialEvent } from '../../../utils/eventHighlights';
-import { eventLink } from '../../../utils/eventLinks';
+import { useEventLink } from '../../../hooks/useEventLink';
 import {
   clockTime,
   dayOfMonth,
@@ -30,6 +30,7 @@ export function GameNightStrip({
   now: Date;
   signUp?: (event: CalendarEventTypes) => ReactNode;
 }) {
+  const eventLink = useEventLink();
   const first = nights[0];
   const time = first
     ? `${clockTime(new Date(first.eventStartTime))}–${clockTime(new Date(first.eventEndTime))}`

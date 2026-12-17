@@ -102,9 +102,10 @@ export const TOPIC_LABELS: Record<ContactTopic, string> = {
  */
 export function replyToMessage(message: ContactMessage): { kind: 'mailto'; href: string } {
   const english = message.locale === 'en';
-  const subject = english
-    ? `Re: ${TOPIC_LABELS[message.topic]} – Stavanger Brettspillklubb`
-    : `Sv: ${TOPIC_LABELS[message.topic]} – Stavanger Brettspillklubb`;
+  // ASCII only. The link itself is correct UTF-8, but some mail programs (classic Outlook on
+  // Windows among them) read a mailto's bytes as Windows-1252, which turned an en dash into
+  // «â€“» in the subject (Dec 2026). A plain hyphen reads the same everywhere.
+  const subject = `${english ? 'Re' : 'Sv'}: ${TOPIC_LABELS[message.topic]} - Stavanger Brettspillklubb`;
   const quoted = message.message
     .split('\n')
     .map((line) => `> ${line}`)
@@ -116,9 +117,10 @@ export function replyToMessage(message: ContactMessage): { kind: 'mailto'; href:
     ? 'Best regards,\nStavanger Brettspillklubb'
     : 'Hilsen\nStavanger Brettspillklubb';
   const body = `${greeting}\n\n\n\n${sign}\n${CLUB_EMAIL}\n\n${quoted}`;
-  const params = new URLSearchParams({ subject, body }).toString().replace(/\+/g, '%20');
+  // RFC 6068: every header value percent-encoded as UTF-8, spaces as %20 (never «+»).
+  const query = `subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
   return {
     kind: 'mailto',
-    href: `mailto:${encodeURIComponent(message.email).replaceAll('%40', '@')}?${params}`,
+    href: `mailto:${encodeURIComponent(message.email).replaceAll('%40', '@')}?${query}`,
   };
 }
