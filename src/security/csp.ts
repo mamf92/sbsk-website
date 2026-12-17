@@ -75,7 +75,9 @@ export function buildContentSecurityPolicy({ supabaseUrl, dev = false }: CspOpti
     'style-src': ["'self'", "'unsafe-inline'"],
 
     // Self-hosted .ttf files out of public/fonts. data: covers fonts inlined into CSS.
-    'font-src': ["'self'", 'data:'],
+    // design-system-static.sanity.io serves the Inter variable font the embedded Studio
+    // (Sanity 7+) loads at runtime; it is only requested on /studio.
+    'font-src': ["'self'", 'data:', 'https://design-system-static.sanity.io'],
 
     // blob: is for object URLs created while previewing an upload; the Supabase origin serves
     // the stored profile images through getPublicUrl.
