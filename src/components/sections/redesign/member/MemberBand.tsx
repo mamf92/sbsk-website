@@ -13,6 +13,7 @@ import type { MyActivity } from '../../../../supabase/queryHelpers/getMyActivity
 import { useMemberT } from '../../../../i18n';
 import { dateLocale } from '../../../../utils/eventDateFormat';
 import { currentSeason } from '../../../../utils/membership';
+import { badgesEnabled } from '../../../../utils/featureFlags';
 
 /**
  * The top of Min side in the new design (docs/plans/redesign-member-portal.md, decision 1): the
@@ -48,7 +49,7 @@ export function MemberBand({
   const stats = [
     { key: 'checkIns', value: activity.checkIns, label: t('band.stats.checkIns') },
     { key: 'signups', value: activity.signups, label: t('band.stats.signups') },
-    { key: 'badges', value: earned, label: t('band.stats.badges') },
+    ...(badgesEnabled ? [{ key: 'badges', value: earned, label: t('band.stats.badges') }] : []),
   ];
 
   return (

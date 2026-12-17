@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createMemoryRouter, RouterProvider, useLocation } from 'react-router-dom';
@@ -86,7 +86,9 @@ describe('GamesRedesign', () => {
   it('puts the level filter in the URL and counts the hits', async () => {
     renderPage();
     await userEvent.click(await screen.findByRole('button', { name: 'Avansert' }));
-    expect(screen.getByTestId('search')).toHaveTextContent('?nivå=avansert');
+    // The filter writes the URL through a router navigation, which React runs as a transition:
+    // on a busy CI runner it can land after the click resolves (red on main after #410).
+    await waitFor(() => expect(screen.getByTestId('search')).toHaveTextContent('?nivå=avansert'));
     expect(screen.getByRole('status')).toHaveTextContent('1 spill');
     expect(screen.queryByText('Tie Break')).not.toBeInTheDocument();
   });
