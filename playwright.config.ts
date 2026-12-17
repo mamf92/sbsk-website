@@ -88,7 +88,7 @@ export default defineConfig({
   webServer: [
     {
       // VITE_BASE=/ so the preview server serves from the root.
-      command: `npm run build && npx vite preview --port ${PORT} --strictPort`,
+      command: `npm run build && npx vite preview --port ${PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
@@ -97,7 +97,7 @@ export default defineConfig({
     {
       // Its own output folder, so the two builds never overwrite each other. Typechecking is
       // left to the first build.
-      command: `npx vite build --outDir dist-redesign && npx vite preview --outDir dist-redesign --port ${REDESIGN_PORT} --strictPort`,
+      command: `npx vite build --outDir dist-redesign && npx vite preview --outDir dist-redesign --port ${REDESIGN_PORT} --strictPort --bypass-lock`,
       url: `http://localhost:${REDESIGN_PORT}`,
       reuseExistingServer: !process.env.CI,
       timeout: 180_000,
