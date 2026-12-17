@@ -95,8 +95,9 @@ export function buildContentSecurityPolicy({ supabaseUrl, dev = false }: CspOpti
       ...(dev ? ['ws://localhost:*', 'ws://127.0.0.1:*'] : []),
     ],
 
-    // No app code creates a worker. blob: is here for the Studio, several megabytes of
-    // minified third-party editor code that this policy cannot audit ahead of time.
+    // 'self' is the service worker (src/sw.ts, the installable app). blob: is here for the
+    // Studio, several megabytes of minified third-party editor code that this policy cannot
+    // audit ahead of time.
     'worker-src': ["'self'", 'blob:'],
 
     // Nothing here embeds or is embedded, and there are no plugins or forms posting off-site.

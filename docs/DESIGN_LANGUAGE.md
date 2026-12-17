@@ -712,3 +712,80 @@ an icon button next to a text button is exactly as tall. Header and toolbar cont
 language toggle, portal link, profile dropdown, burger) are all `md`, the touch-target size.
 `xs`/`sm` are for dense lists and in-card actions, `lg` for form submits and empty-state actions.
 Never write `h-8`/`h-11`/`size-10` on a control; add a step to the scale instead.
+
+## Paper on a band (Bli medlem, Nov 2026)
+
+The first piece of the round 3 look, adopted on `/bli-medlem`. Three tokens, all in `src/index.css`:
+
+- `--color-cream` (`bg-cream`): a form or note that reads as a printed sheet on a dark band.
+  Light in both themes; put `surface-light` on the blocks inside it, not on the sheet itself.
+- `--shadow-4` / `--shadow-accent-4`: a 10px hard offset for a sheet or card that rests on a
+  band. It never lifts, so it is not part of the lift utilities.
+- `dot-pattern`: the faint white dot grid on a dark brand fill.
+
+Shared pieces: `Eyebrow`, `StepStrip`, `MembershipCardFace` in `src/components/ui/`, and the
+`meeple` icon.
+
+## The new front page and calendar (Nov 2026)
+
+Built behind `VITE_ENABLE_REDESIGN`, on in the MVP and in `/v2/`. Adds to the paper look:
+
+- Noto Sans now ships real Bold (700) and ExtraBold (800) files, so `font-bold` and
+  `font-extrabold` headings are no longer the browser's synthetic bold.
+- `text-poster` (the hero date and the calendar title) and `text-section` (a band's title): two
+  fluid sizes above the heading scale, used only on those pages.
+- `tilt-left`, `tilt-right`, `tilt-left-lg`, `tilt-right-lg`: a pinned note, polaroid or date
+  stamp sits slightly crooked. `tilt-straighten` puts a tilted link square under a real pointer
+  or keyboard focus; reduced motion keeps the angle and drops the travel.
+
+Shared pieces in `src/components/ui/`: `SectionHeading` (band title with the divider kicker),
+`TextLink` («Hele kalenderen →»), `FactsStrip` (the hairline facts row, shared with `GameCard`),
+`DateStamp` and `EventPosterCard`. Which events get a poster is decided once, in
+`src/utils/eventHighlights.ts`.
+
+Later pages in the same look (`docs/plans/redesign-*.md`): `PageTitleBand` takes an optional
+`art` image in the house style (docs/IMAGE_DESIGN_LANGUAGE.md), faded into the band on the right
+on a wide screen and a short strip under the text on a phone; `PaperNote` is a short cream note on
+the band (the members' discount on Brettspill); `GameCard` has a `list` layout for the new grid.
+On `/om-oss` (docs/plans/redesign-om-oss.md): `PersonCard` is one person as a row (square
+portrait or initials, name, role, bio) resting on `--shadow-3`; `InfoList columns` lays an
+`InfoCard`'s rows side by side for a card that spans the page.
+
+Min side (docs/plans/redesign-member-portal.md): `BadgeMedal` is a badge as a round medal (house
+style art, `src/content/badgeArt.ts`); earned sits on an orange ring with a hard shadow, locked is
+greyed art with an orange progress arc. `BoardTrack` is progress as spaces on a game board, a
+meeple on the current one, tenths above 12 steps. `MembershipPass` is the scannable card: navy,
+straight, the QR on white. `SettingsRow` is one settings section as a row (title and one line
+left, control right, hairline between rows). `CopyCode` is a code in a dashed box with a copy
+button. On a white page the active `PortalTabs` tab is navy text over the orange underline,
+because orange text on white fails contrast.
+
+Styreportalen and the account pages (docs/plans/redesign-board-portal.md): `HairlineStats` is a
+row of numbers under a navy band, split by hairlines, each optionally a link and flagged with an
+orange bar when something waits (Min side's numbers use it too). `AuthSheet` is paper on a band
+for every account page: title and intro on the navy band, the form on a cream sheet, extras
+after the form on a phone. `IconButton` has `add` and `minus` for steppers (the door's guests).
+
+Board portal polish (Dec 2026): a work page is calmer than a member page. `HairlineStats focus`
+lights the numbers that wait on someone and dims an idle zero. `SectionHeading compact` puts the
+title at `h2`. `ActionMenu` is a row's quiet actions behind one outline «Mer» button, so a list
+shows at most one button plus «Mer» per row. `Tag tone="quiet"` is a hairline label in the
+surface's ink for facts on dense rows.
+
+Member list colour (Dec 2026): Martin found the quiet list bland, so a member's state is a
+coloured `Tag` again: `success` «Betalt», `orange` «Ikke betalt», `danger` «Deaktivert», `blue`
+«Styret». «Ingen konto» stays `quiet`, so orange keeps one meaning on the list: not paid.
+Colour on a work page is for state, never for effects.
+
+The footer (Dec 2026, docs/plans/redesign-footer.md, the first shell run): one `darkestblue`
+band under a 4 px orange rule, no dots and no inner panel, so it never runs into a page that ends
+on a dotted navy band. Brand, then three lists titled in small
+`white/70` capitals («Klubben», «Partnere», «Kontakt»), then a hairline strip with the
+copyright, the legal links and the settings as `outline` `sm` buttons. Footer links are
+`navLinkClassesBody` with `leading-8`, 44 px tall. The header and the footer share the
+`px-4 sm:px-6` side padding of the bands between them.
+
+With `footerGame` (on at the root and /v2/) `TrePaRadNote` (`src/components/ui/`) sits on a cream
+note under the logo in the brand column, `tilt-right`, with the orange accent shadow. The note is
+paper, so its ink is `darkestblue` in both themes. The game comes after every link in the DOM; on
+a phone it follows the lists. «Kontakt oss» lives in «Kontakt».

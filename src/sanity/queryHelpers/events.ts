@@ -30,6 +30,8 @@ export interface CalendarEventTypes {
   category: 'spillkveld' | 'turnering' | 'annet';
   eventSlug?: string;
   location?: string;
+  /** «Beskjed på forsiden»: a short line such as «Avlyst» shown on the new front page's hero. */
+  frontPageNotice?: string;
   links?: { label: string; url: string }[];
   /** Whether the event has its own page at `/arrangementer/:slug` — a content decision, not
    *  something inferred from category or from having inline content. */
@@ -40,9 +42,18 @@ export interface CalendarEventTypes {
   /** A row made from a festival day, not an event document: it has no RSVP of its own, since
    *  the festival's sign-up lives on its page. Set in TypeScript, never by a query. */
   festivalDay?: boolean;
+  /** The festival a festival-day row belongs to, so the new pages can show the whole festival as
+   *  one poster. Set in TypeScript, never by a query. */
+  festival?: {
+    slug: string;
+    name: string;
+    image?: SanityImageSource | null;
+    series?: 'bgm' | 'annet';
+  };
   /** Only the date is known (a festival day announced without hours): show no times. */
   allDay?: boolean;
-  /** Detail page only. Falls back to the deprecated `signupUrl` field in the query. */
+  /** Falls back to the deprecated `signupUrl` field in the query. Rows carry only its method,
+   *  link and dates, for the members' «Bli med» rule (`takesClubSignUp`). */
   signup?: SignupTypes | null;
   venue?: VenueTypes | null;
   showSponsors?: boolean;
@@ -68,7 +79,12 @@ const EVENT_ROW_PROJECTION = `
   "eventSlug": slug.current,
   location,
   links,
-  hasDetailPage
+  hasDetailPage,
+  frontPageNotice,
+  "signup": select(
+    defined(signup.method) => signup{ method, url, opens, closes },
+    defined(signupUrl.url) => { "method": "lenke", "url": signupUrl.url }
+  )
 `;
 
 const EVENTS_LIST_QUERY = `*[
@@ -106,6 +122,7 @@ const EVENT_DETAIL_PROJECTION = `{
   location,
   links,
   hasDetailPage,
+  frontPageNotice,
   "signup": select(
     defined(signup.method) => signup${SIGNUP_PROJECTION},
     defined(signupUrl.url) => {
@@ -129,6 +146,16 @@ export const EVENT_BY_SLUG_QUERY = `*[
   && hasDetailPage == true
 ][0]${EVENT_DETAIL_PROJECTION}`;
 
+/**
+ * The member page of an event (`/medlemsportal/arrangementer/:id`, Spillbordet): every event,
+ * level 1 game nights included, since the page sits behind the member sign-in. Not for the
+ * public route: that keeps the `hasDetailPage` guard above.
+ */
+export const MEMBER_EVENT_BY_SLUG_QUERY = `{
+  "event": *[_type == "event" && slug.current == $slug][0]${EVENT_DETAIL_PROJECTION},
+  "festival": *[_type == "festival" && slug.current == $slug][0]{ _id }
+}`;
+
 export async function eventsListLoader() {
   const events = await client.fetch<CalendarEventTypes[]>(EVENTS_LIST_QUERY);
   if (!events) throw new Response('Events not found', { status: 404 });
@@ -136,9 +163,28 @@ export async function eventsListLoader() {
   return { events };
 }
 
+/** Every event that has not ended, soonest first: the new front page's hero, ticker and posters. */
+export async function upcomingEventsLoader(): Promise<CalendarEventTypes[]> {
+  return (await client.fetch<CalendarEventTypes[] | null>(EVENTS_LIST_QUERY)) ?? [];
+}
+
 export async function calendarEventsLoader() {
   const events = await client.fetch<CalendarEventTypes[]>(CALENDAR_EVENTS_QUERY);
   // An empty archive is a legitimate state — the calendar renders its own empty copy — so
   // this resolves to `[]` rather than throwing the way the upcoming-only list does.
   return { events: events ?? [] };
+}
+
+// Bli medlem's «Mens du venter»: the one next game night that has not started yet (the note
+// says «fra 17:00», so one already under way would be the wrong invitation). Uses the row
+// projection so the result is an ordinary calendar row.
+export const NEXT_GAME_NIGHT_QUERY = `*[
+  _type == "event" && category == "spillkveld" && eventStartTime >= now()
+] | order(eventStartTime asc)[0]{
+  ${EVENT_ROW_PROJECTION}
+}`;
+
+/** The next game night, or `null` when none is in the calendar. */
+export async function nextGameNightLoader(): Promise<CalendarEventTypes | null> {
+  return (await client.fetch<CalendarEventTypes | null>(NEXT_GAME_NIGHT_QUERY)) ?? null;
 }

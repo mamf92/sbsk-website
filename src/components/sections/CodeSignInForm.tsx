@@ -3,7 +3,8 @@ import { Button } from '../ui/Buttons';
 import { Input } from '../ui/Input';
 import { Alert } from '../ui/Alert';
 import { useAuthActions, MemberDisabledError, type SignInResult } from '../../hooks/useAuthActions';
-import { norwegianErrorMessage } from '../../utils/errorMessage';
+import { errorMessage } from '../../utils/errorMessage';
+import { useMemberT } from '../../i18n';
 
 type Step = 'email' | 'code';
 
@@ -28,6 +29,7 @@ export default function CodeSignInForm({
   onSignedIn,
   footer,
 }: CodeSignInFormProps) {
+  const { t, locale } = useMemberT();
   const { requestSignInCode, signInWithCode } = useAuthActions();
   const [step, setStep] = useState<Step>('email');
   const [email, setEmail] = useState(initialEmail);
@@ -44,7 +46,7 @@ export default function CodeSignInForm({
       setCode('');
       setStep('code');
     } catch (err: unknown) {
-      setError(norwegianErrorMessage(err, 'Vi fikk ikke sendt koden. Prøv igjen.'));
+      setError(errorMessage(err, t('code.sendFailed'), locale));
     } finally {
       setLoading(false);
     }
@@ -59,8 +61,8 @@ export default function CodeSignInForm({
     } catch (err: unknown) {
       setError(
         err instanceof MemberDisabledError
-          ? 'Kontoen er deaktivert. Kontakt styret.'
-          : norwegianErrorMessage(err, 'Noe gikk galt. Prøv igjen.'),
+          ? t('login.disabled')
+          : errorMessage(err, t('login.failed'), locale),
       );
     } finally {
       setLoading(false);
@@ -70,9 +72,9 @@ export default function CodeSignInForm({
   if (step === 'code') {
     return (
       <form onSubmit={verify} className="flex flex-col gap-5">
-        <Alert tone="info">{CODE_SENT}</Alert>
+        <Alert tone="info">{t('code.sent')}</Alert>
         <label className="flex w-full flex-col gap-1">
-          <span className="font-body text-white">Kode fra e-posten</span>
+          <span className="font-body">{t('code.label')}</span>
           <Input
             name="code"
             inputMode="numeric"
@@ -88,7 +90,7 @@ export default function CodeSignInForm({
         </label>
         {error && <Alert>{error}</Alert>}
         <Button type="submit" variant="primary" size="md" icon="right" loading={loading}>
-          Logg inn
+          {t('login.submit')}
         </Button>
         <Button
           type="button"
@@ -97,7 +99,7 @@ export default function CodeSignInForm({
           onClick={() => void sendCode()}
           disabled={loading}
         >
-          Send ny kode
+          {t('code.resend')}
         </Button>
         <Button
           type="button"
@@ -108,7 +110,7 @@ export default function CodeSignInForm({
             setError(null);
           }}
         >
-          Bruk en annen e-post
+          {t('code.otherEmail')}
         </Button>
         {footer}
       </form>
@@ -118,12 +120,12 @@ export default function CodeSignInForm({
   return (
     <form onSubmit={sendCode} className="flex flex-col gap-5">
       <label className="flex w-full flex-col gap-1">
-        <span className="font-body text-white">E-post</span>
+        <span className="font-body">{t('login.email')}</span>
         <Input
           type="email"
           name="email"
           autoComplete="email"
-          placeholder="din@epost.no"
+          placeholder={t('login.emailPlaceholder')}
           value={email}
           onChange={(e) => setEmail(e.target.value)}
           required
@@ -131,7 +133,7 @@ export default function CodeSignInForm({
       </label>
       {error && <Alert>{error}</Alert>}
       <Button type="submit" variant="primary" size="md" icon="right" loading={loading}>
-        Send meg en kode
+        {t('code.send')}
       </Button>
       {footer}
     </form>

@@ -46,7 +46,7 @@ describe('EventScheduleCard', () => {
     expect(screen.queryByText('Kveldens hovedøkt.')).not.toBeInTheDocument();
   });
 
-  it('downloads an .ics file for the event when the calendar button is clicked', async () => {
+  it('offers the calendar choices, and downloads the file from the last one', async () => {
     const downloadIcsSpy = vi.spyOn(ics, 'downloadIcs').mockImplementation(() => {});
 
     render(
@@ -63,6 +63,8 @@ describe('EventScheduleCard', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Legg til Dag 1 av BGM i kalenderen' }),
     );
+
+    await userEvent.click(screen.getByRole('menuitem', { name: /ics/ }));
 
     expect(downloadIcsSpy).toHaveBeenCalledWith(ics_event, 'Dag 1 av BGM.ics');
     downloadIcsSpy.mockRestore();

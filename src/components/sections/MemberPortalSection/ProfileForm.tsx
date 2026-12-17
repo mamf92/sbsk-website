@@ -1,4 +1,5 @@
-import { norwegianErrorMessage } from '../../../utils/errorMessage';
+import { errorMessage } from '../../../utils/errorMessage';
+import { useMemberT } from '../../../i18n';
 import type { Profile } from '../../../supabase/queryHelpers/getProfile';
 import { Button } from '../../ui/Buttons';
 import { Dialog } from '../../ui/Dialog';
@@ -25,15 +26,21 @@ type ValidatedField = { id: string; pattern?: string; title?: string; required?:
 /** The reference pattern #169 asks for: real field-level feedback (`invalid`/`aria-invalid`/
  *  `FieldError`) tied to actual validation state, instead of leaving it entirely to the
  *  browser's own constraint-validation bubble. */
-function validateField(field: ValidatedField, value: string): string | null {
-  if (field.required && !value.trim()) return 'Dette feltet er obligatorisk.';
+function validateField(
+  field: ValidatedField,
+  value: string,
+  messages: { required: string; invalid: string },
+): string | null {
+  if (field.required && !value.trim()) return messages.required;
   if (field.pattern && value && !new RegExp(field.pattern).test(value)) {
-    return field.title ?? 'Ugyldig verdi.';
+    return field.title ?? messages.invalid;
   }
   return null;
 }
 
 export default function ProfileForm({ profile, onSubmitProfile, onClose }: ProfileFormProps) {
+  const { t, locale } = useMemberT();
+  const messages = { required: t('profile.required'), invalid: t('profile.invalid') };
   const [imageURL, setImageURL] = useState<string | null>(profile.photo_url);
   const [photoPath, setPhotoPath] = useState<string | null>(profile.photo_path);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string | null>>({});
@@ -89,32 +96,32 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
     {
       id: 'name',
       name: 'name',
-      label: 'Fornavn',
-      placeholder: 'Fornavn',
+      label: t('profile.name'),
+      placeholder: t('profile.name'),
       defaultValue: profile?.name ?? '',
       pattern: NAME_PATTERN,
-      title: "Minimum 2 bokstaver og - eller ' tillatt",
+      title: t('profile.nameTitle'),
       required: true,
     },
     {
       id: 'surname',
       name: 'surname',
-      label: 'Etternavn',
-      placeholder: 'Etternavn',
+      label: t('profile.surname'),
+      placeholder: t('profile.surname'),
       defaultValue: profile?.surname ?? '',
       pattern: NAME_PATTERN,
-      title: "Minimum 2 bokstaver og - eller ' tillatt",
+      title: t('profile.nameTitle'),
       required: false,
     },
     {
       id: 'photo_file',
       name: 'photo_file',
       type: 'file',
-      label: 'Bilde',
-      placeholder: 'Velg et bilde',
+      label: t('profile.photo'),
+      placeholder: t('profile.photoPlaceholder'),
       defaultValue: '',
       accept: PHOTO_TYPES.join(','),
-      title: 'Filen må være et bilde (jpg, png, e.l.)',
+      title: t('profile.photoTitle'),
       required: false,
       onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
         const input = e.target;
@@ -127,7 +134,7 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
           .then(async (path) => {
             if (!path) {
               if (upload === latestUpload.current) {
-                setPhotoError('Vi fikk ikke lastet opp bildet. Prøv igjen.');
+                setPhotoError(t('profile.uploadFailed'));
               }
               return;
             }
@@ -147,11 +154,11 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
             setPhotoError(
               err instanceof PhotoRejectedError
                 ? err.reason === 'size'
-                  ? 'Bildet er for stort. Velg et bilde under 20 MB.'
+                  ? t('profile.photoTooBig')
                   : err.reason === 'type'
-                    ? 'Filen må være et bilde (JPG, PNG, WebP, GIF eller AVIF).'
-                    : 'Vi kunne ikke lese bildet. Prøv et JPG- eller PNG-bilde.'
-                : 'Vi fikk ikke lastet opp bildet. Prøv igjen.',
+                    ? t('profile.photoType')
+                    : t('profile.photoUnreadable')
+                : t('profile.uploadFailed'),
             );
           })
           .finally(() => {
@@ -166,7 +173,10 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
   const validatedFields = fields.filter((field) => field.pattern);
 
   function handleBlur(field: ValidatedField, value: string) {
-    setFieldErrors((current) => ({ ...current, [field.id]: validateField(field, value) }));
+    setFieldErrors((current) => ({
+      ...current,
+      [field.id]: validateField(field, value, messages),
+    }));
   }
 
   const handleSubmit = async (e: React.SubmitEvent<HTMLFormElement>) => {
@@ -178,7 +188,7 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
     const nextFieldErrors = Object.fromEntries(
       validatedFields.map((field) => [
         field.id,
-        validateField(field, field.id === 'name' ? name : surname),
+        validateField(field, field.id === 'name' ? name : surname, messages),
       ]),
     );
     setFieldErrors(nextFieldErrors);
@@ -210,7 +220,7 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
         if (isUnsaved(photoPath)) void removeImage(photoPath);
         return;
       }
-      setSubmitError(norwegianErrorMessage(err, 'Kunne ikke lagre endringene.'));
+      setSubmitError(errorMessage(err, t('profile.saveFailed'), locale));
     } finally {
       saving.current = false;
       if (!closed.current) setSubmitting(false);
@@ -219,7 +229,7 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
 
   return (
     <Dialog
-      title="Rediger profil"
+      title={t('profile.title')}
       onClose={close}
       headerEnd={
         <div className="xs:h-37.5 xs:w-37.5 h-20 w-20 shrink-0">
@@ -276,12 +286,12 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
             htmlFor="bio"
             className="font-body flex w-full flex-col gap-1 text-white max-sm:sr-only"
           >
-            Bio
+            {t('profile.bio')}
           </label>
           <Textarea
             id="bio"
             name="bio"
-            placeholder="Skriv litt om deg selv…"
+            placeholder={t('profile.bioPlaceholder')}
             defaultValue={profile?.bio ?? ''}
           />
         </div>
@@ -295,7 +305,7 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
             size="md"
             className="border border-white/50"
           >
-            Avbryt
+            {t('profile.cancel')}
           </Button>
           <Button
             type="submit"
@@ -304,7 +314,7 @@ export default function ProfileForm({ profile, onSubmitProfile, onClose }: Profi
             icon="right"
             loading={submitting || uploading}
           >
-            Lagre endringer
+            {t('profile.save')}
           </Button>
         </div>
       </form>

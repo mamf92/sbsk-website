@@ -15,10 +15,12 @@ describe('Tag', () => {
         <Tag tone="blue">A</Tag>
         <Tag tone="orange">B</Tag>
         <Tag tone="success">C</Tag>
+        <Tag tone="quiet">D</Tag>
+        <Tag tone="danger">E</Tag>
       </>,
     );
-    const classes = ['A', 'B', 'C'].map((text) => screen.getByText(text).className);
-    expect(new Set(classes).size).toBe(3);
+    const classes = ['A', 'B', 'C', 'D', 'E'].map((text) => screen.getByText(text).className);
+    expect(new Set(classes).size).toBe(5);
   });
 
   it('keeps the caller className, forwards attributes and the ref', () => {

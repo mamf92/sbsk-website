@@ -1,6 +1,8 @@
 import { useMemo, useState } from 'react';
 import { useRevalidator, useSearchParams } from 'react-router-dom';
+import { ActionMenu, type ActionMenuItem } from '../../ui/ActionMenu';
 import { Alert } from '../../ui/Alert';
+import { Avatar } from '../../ui/Avatar';
 import { Button } from '../../ui/Buttons';
 import { buttonClasses } from '../../ui/buttonClasses';
 import { Chip } from '../../ui/Chip';
@@ -38,6 +40,11 @@ type AdminMembersSectionProps = {
   members: Member[];
   /** `null` when the payment view could not be read: payments are then hidden, not guessed. */
   seasonStatus: Record<string, SeasonStatus> | null;
+  /**
+   * `paper`: the new design (docs/plans/redesign-board-portal.md, decision 6). One button size
+   * per row (`sm`, like the toolbar), and only the payment tick in orange.
+   */
+  look?: 'panel' | 'paper';
 };
 
 // The filter lives in the URL (`?status=deaktivert&betalt=nei&styret=ja`) so the overview's
@@ -79,7 +86,9 @@ function downloadCsv(csv: string, filename: string) {
 export default function AdminMembersSection({
   members,
   seasonStatus: seasonStatusOrNull,
+  look = 'panel',
 }: AdminMembersSectionProps) {
+  const paper = look === 'paper';
   const season = currentSeason();
   const paymentsKnown = seasonStatusOrNull !== null;
   const seasonStatus = seasonStatusOrNull ?? NO_STATUS;
@@ -217,80 +226,27 @@ export default function AdminMembersSection({
           aria-label="Medlemmer"
           className="flex flex-col border-t border-gray-300 dark:border-white/20"
         >
-          {visible.map((member) => {
-            const paid = seasonStatus[member.id]?.paid ?? false;
-            const active = member.status === 'active';
-            const fullName = `${member.name} ${member.surname}`.trim();
-            return (
-              <li
+          {visible.map((member) =>
+            paper ? (
+              <PaperRow
                 key={member.id}
-                aria-label={fullName}
-                className="text-darkestblue flex flex-col gap-3 border-b border-gray-300 py-4 md:flex-row md:items-center md:justify-between dark:border-white/20 dark:text-white"
-              >
-                <div className="flex min-w-0 flex-col gap-1">
-                  <p className="font-heading font-bold break-words capitalize">{fullName}</p>
-                  <p className="font-body text-sm break-all">
-                    {member.email}
-                    {member.phone && <span className="whitespace-nowrap"> · {member.phone}</span>}
-                  </p>
-                  <div className="flex flex-wrap gap-1 pt-1">
-                    {active ? (
-                      paymentsKnown && (
-                        <Tag tone={paid ? 'blue' : 'orange'}>
-                          {paid ? `Betalt ${season}` : 'Ikke betalt'}
-                        </Tag>
-                      )
-                    ) : (
-                      <Tag tone="orange">Deaktivert</Tag>
-                    )}
-                    {member.is_admin && <Tag>Styret</Tag>}
-                    {!member.supabase_id && <Tag tone="orange">Ingen konto</Tag>}
-                  </div>
-                  {!active && member.disabled_reason && (
-                    <p className="font-body text-sm">Årsak: {member.disabled_reason}</p>
-                  )}
-                </div>
-                <div className="flex flex-none flex-wrap gap-2">
-                  <Button
-                    variant="tertiary"
-                    size="xs"
-                    aria-label={`Rediger ${fullName}`}
-                    onClick={() => setDialog({ kind: 'edit', member })}
-                  >
-                    Rediger
-                  </Button>
-                  {active && paymentsKnown && !paid && (
-                    <Button
-                      variant="primary"
-                      size="xs"
-                      aria-label={`Marker ${fullName} som betalt`}
-                      onClick={() => setDialog({ kind: 'paid', member })}
-                    >
-                      Marker som betalt
-                    </Button>
-                  )}
-                  {active && (
-                    <Button
-                      variant="tertiary"
-                      size="xs"
-                      aria-label={`Merker for ${fullName}`}
-                      onClick={() => setDialog({ kind: 'badges', member })}
-                    >
-                      Merker
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="xs"
-                    aria-label={`${active ? 'Deaktiver' : 'Aktiver'} ${fullName}`}
-                    onClick={() => setDialog({ kind: 'status', member })}
-                  >
-                    {active ? 'Deaktiver' : 'Aktiver'}
-                  </Button>
-                </div>
-              </li>
-            );
-          })}
+                member={member}
+                season={season}
+                paymentsKnown={paymentsKnown}
+                paid={seasonStatus[member.id]?.paid ?? false}
+                open={(kind) => setDialog({ kind, member })}
+              />
+            ) : (
+              <PanelRow
+                key={member.id}
+                member={member}
+                season={season}
+                paymentsKnown={paymentsKnown}
+                paid={seasonStatus[member.id]?.paid ?? false}
+                open={(kind) => setDialog({ kind, member })}
+              />
+            ),
+          )}
         </ul>
       )}
 
@@ -337,5 +293,149 @@ export default function AdminMembersSection({
         />
       )}
     </section>
+  );
+}
+
+type RowProps = {
+  member: Member;
+  season: number;
+  paymentsKnown: boolean;
+  paid: boolean;
+  open: (kind: 'edit' | 'paid' | 'status' | 'badges') => void;
+};
+
+/** Today's row: navy buttons for every action. */
+function PanelRow({ member, season, paymentsKnown, paid, open }: RowProps) {
+  const active = member.status === 'active';
+  const fullName = `${member.name} ${member.surname}`.trim();
+  return (
+    <li
+      aria-label={fullName}
+      className="text-darkestblue flex flex-col gap-3 border-b border-gray-300 py-4 md:flex-row md:items-center md:justify-between dark:border-white/20 dark:text-white"
+    >
+      <div className="flex min-w-0 flex-col gap-1">
+        <p className="font-heading font-bold break-words capitalize">{fullName}</p>
+        <p className="font-body text-sm break-all">
+          {member.email}
+          {member.phone && <span className="whitespace-nowrap"> · {member.phone}</span>}
+        </p>
+        <div className="flex flex-wrap gap-1 pt-1">
+          {active ? (
+            paymentsKnown && (
+              <Tag tone={paid ? 'blue' : 'orange'}>{paid ? `Betalt ${season}` : 'Ikke betalt'}</Tag>
+            )
+          ) : (
+            <Tag tone="orange">Deaktivert</Tag>
+          )}
+          {member.is_admin && <Tag>Styret</Tag>}
+          {!member.supabase_id && <Tag tone="orange">Ingen konto</Tag>}
+        </div>
+        {!active && member.disabled_reason && (
+          <p className="font-body text-sm">Årsak: {member.disabled_reason}</p>
+        )}
+      </div>
+      <div className="flex flex-none flex-wrap gap-2">
+        <Button
+          variant="tertiary"
+          size="xs"
+          aria-label={`Rediger ${fullName}`}
+          onClick={() => open('edit')}
+        >
+          Rediger
+        </Button>
+        {active && paymentsKnown && !paid && (
+          <Button
+            variant="primary"
+            size="xs"
+            aria-label={`Marker ${fullName} som betalt`}
+            onClick={() => open('paid')}
+          >
+            Marker som betalt
+          </Button>
+        )}
+        {active && (
+          <Button
+            variant="tertiary"
+            size="xs"
+            aria-label={`Merker for ${fullName}`}
+            onClick={() => open('badges')}
+          >
+            Merker
+          </Button>
+        )}
+        <Button
+          variant="outline"
+          size="xs"
+          aria-label={`${active ? 'Deaktiver' : 'Aktiver'} ${fullName}`}
+          onClick={() => open('status')}
+        >
+          {active ? 'Deaktiver' : 'Aktiver'}
+        </Button>
+      </div>
+    </li>
+  );
+}
+
+/**
+ * The new design's row (docs/plans/redesign-board-portal.md, polish pass): a face, the name and
+ * how to reach them, the member's state as a coloured tag, and at most one button beside «Mer».
+ * Martin asked for the colour back (Dec 2026): green «Betalt», orange «Ikke betalt», red
+ * «Deaktivert» and navy «Styret» let the board scan the list. «Ingen konto» stays a hairline,
+ * because it is a fact, not something to act on, and orange already means «not paid».
+ */
+function PaperRow({ member, season, paymentsKnown, paid, open }: RowProps) {
+  const active = member.status === 'active';
+  const fullName = `${member.name} ${member.surname}`.trim();
+  const menu: ActionMenuItem[] = [
+    { key: 'edit', label: 'Rediger', onSelect: () => open('edit') },
+    ...(active ? [{ key: 'badges', label: 'Merker', onSelect: () => open('badges') }] : []),
+    {
+      key: 'status',
+      label: active ? 'Deaktiver' : 'Aktiver',
+      onSelect: () => open('status'),
+      danger: active,
+    },
+  ];
+  return (
+    <li
+      aria-label={fullName}
+      className="text-darkestblue grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-3 gap-y-3 border-b border-black/15 py-3 md:grid-cols-[auto_minmax(0,1fr)_8rem_12rem] md:gap-x-5 dark:border-white/15 dark:text-white"
+    >
+      <Avatar name={fullName} size="md" className={active ? '' : 'opacity-60'} />
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <p className="font-heading flex flex-wrap items-center gap-x-2 gap-y-1 font-bold break-words capitalize">
+          <span className={active ? '' : 'line-through decoration-1'}>{fullName}</span>
+          {member.is_admin && <Tag tone="blue">Styret</Tag>}
+          {!member.supabase_id && <Tag tone="quiet">Ingen konto</Tag>}
+        </p>
+        <p className="font-body text-darkestblue/75 text-sm break-all dark:text-white/75">
+          {member.email}
+          {member.phone && <span className="whitespace-nowrap"> · {member.phone}</span>}
+        </p>
+        {!active && member.disabled_reason && (
+          <p className="font-body text-sm">Årsak: {member.disabled_reason}</p>
+        )}
+      </div>
+      <p className="col-start-2 md:col-start-auto">
+        {!active ? (
+          <Tag tone="danger">Deaktivert</Tag>
+        ) : paymentsKnown ? (
+          <Tag tone={paid ? 'success' : 'orange'}>{paid ? `Betalt ${season}` : 'Ikke betalt'}</Tag>
+        ) : null}
+      </p>
+      <div className="col-start-2 flex flex-wrap gap-2 md:col-start-auto md:justify-end">
+        {active && paymentsKnown && !paid && (
+          <Button
+            variant="outline"
+            size="sm"
+            aria-label={`Marker betalt for ${fullName}`}
+            onClick={() => open('paid')}
+          >
+            Marker betalt
+          </Button>
+        )}
+        <ActionMenu label="Mer" context={`for ${fullName}`} items={menu} />
+      </div>
+    </li>
   );
 }

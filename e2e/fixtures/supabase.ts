@@ -150,6 +150,8 @@ export const SEASON_STATUS = [
 ];
 
 export interface SupabaseStubOptions {
+  /** Rows of `contact_messages` for the board's inbox («Meldinger»). */
+  contactMessages?: Row[];
   /** Seed a session into the browser. False leaves the visitor signed out. */
   signedIn?: boolean;
   /** Status for `GET /auth/v1/user`, which is what `supabase.auth.getUser()` calls. */
@@ -185,6 +187,17 @@ class UnsupportedQuery extends Error {}
 
 function base64url(value: object): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
+
+/** The `aal` claim of a `Bearer <jwt>` header; null for the publishable key or no header. */
+function tokenAal(authorization: string | undefined): string | null {
+  const payload = authorization?.replace(/^Bearer /, '').split('.')[1];
+  if (!payload) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString()).aal ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -271,6 +284,7 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     aal = 'aal2',
     hasFactor = aal === 'aal2',
     badges = MY_BADGES,
+    contactMessages = [],
   } = options;
 
   const user = {
@@ -300,6 +314,10 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     event_attendees: [],
     attendance: [],
     event_headcounts: [],
+    membership_applications: [],
+    contact_messages: contactMessages,
+    contact_message_notes: [],
+    member_badges: [],
   };
 
   // Registered first on purpose: Playwright hands a request to the most recently added matching
@@ -315,11 +333,21 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     const url = new URL(request.url());
     const path = url.pathname.replace('/rest/v1/', '');
 
+    // The second-factor gate (migration 20261208233000): an account with a verified factor gets
+    // nothing from the database until its token is aal2. Read from the request's own token, as
+    // the database does, because the code step swaps the token mid-test.
+    const owesCode = hasFactor && tokenAal(request.headers()['authorization']) !== 'aal2';
+
     if (path.startsWith('rpc/')) {
       const procedure = path.slice('rpc/'.length);
+      if (owesCode && (procedure === 'member_is_admin' || procedure === 'member_is_active')) {
+        return json(route, 200, false);
+      }
+      if (owesCode && procedure === 'my_badges') return json(route, 200, []);
       if (procedure === 'member_is_admin') return json(route, 200, isAdmin);
       if (procedure === 'member_is_active') return json(route, 200, isActive);
       if (procedure === 'my_badges') return json(route, 200, badges);
+      if (procedure === 'run_retention') return json(route, 200, {});
       return json(route, 404, { message: `e2e stub has no RPC "${procedure}"` });
     }
 
@@ -339,8 +367,9 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
       });
     }
 
-    const rows = tables[path];
-    if (!rows) return json(route, 404, { message: `e2e stub has no table "${path}"` });
+    const allRows = tables[path];
+    if (!allRows) return json(route, 404, { message: `e2e stub has no table "${path}"` });
+    const rows = owesCode ? [] : allRows;
 
     try {
       const select = url.searchParams.get('select') ?? '*';
@@ -357,7 +386,11 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
       if (request.method() === 'HEAD') {
         return route.fulfill({
           status: 200,
-          headers: { 'content-range': `*/${filtered.length}` },
+          // Exposed, or the browser hides it from a cross-origin fetch and the count reads null.
+          headers: {
+            'content-range': `*/${filtered.length}`,
+            'access-control-expose-headers': 'content-range',
+          },
           body: '',
         });
       }

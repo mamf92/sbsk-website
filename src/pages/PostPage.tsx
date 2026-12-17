@@ -10,6 +10,8 @@ import { components } from '../sanity/editors/portableTextComponents';
 import type { PostTypes } from '../sanity/queryHelpers/posts';
 import { parseInstant } from '../utils/eventDateFormat';
 import { resolvePostLinks } from '../utils/postLinks';
+import { redesignEnabled } from '../utils/featureFlags';
+import { PostPageRedesign } from '../components/sections/redesign/PostPageRedesign';
 
 const SITE = 'Stavanger Brettspillklubb';
 
@@ -24,7 +26,12 @@ const categoryLabel: Record<PostTypes['category'], string> = {
  * still opens posts in place; this is where «Les hele innlegget» and shared links land.
  */
 export default function PostPage() {
-  const { post } = useLoaderData() as { post: PostTypes };
+  const { post, more } = useLoaderData() as { post: PostTypes; more?: PostTypes[] };
+  if (redesignEnabled) return <PostPageRedesign post={post} more={more ?? []} />;
+  return <ClassicPostPage post={post} />;
+}
+
+function ClassicPostPage({ post }: { post: PostTypes }) {
   const links = resolvePostLinks(post.links);
   const relatedPath = post.relatedEvent?.path;
   const published = parseInstant(post.publishedAt);

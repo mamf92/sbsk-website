@@ -30,7 +30,20 @@ export function isLocale(value: unknown): value is Locale {
  * set `<html lang>` to the visitor's choice. Paths are router paths (no basename), decoded.
  * Grows as pages are translated; the full-site phase replaces it with "everything".
  */
-const TRANSLATED_PATHS = [/^\/board-game-masters\/?$/, /^\/arrangementer\/[^/]+\/?$/];
+const TRANSLATED_PATHS = [
+  /^\/board-game-masters\/?$/,
+  /^\/arrangementer\/[^/]+\/?$/,
+  // Only the new page (redesign) marks its content as translated; the old one stays Norwegian.
+  /^\/kontakt-oss\/?$/,
+  // The member portal and its sign-in: again only the new pages mark their content.
+  /^\/medlemsportal(\/(merker|medlemskort|innstillinger))?\/?$/,
+  // An event's member page (Spillbordet) reuses the translated event page.
+  /^\/medlemsportal\/arrangementer\/[^/]+\/?$/,
+  // The account pages around sign-in (redesign-board-portal.md); again only the new pages.
+  /^\/(glemt-passord|nytt-passord|to-faktor(\/oppsett)?)\/?$/,
+  /^\/login\/?$/,
+  /^\/lag-medlemsprofil\/?$/,
+];
 
 export function isTranslatedPath(pathname: string): boolean {
   return TRANSLATED_PATHS.some((pattern) => pattern.test(pathname));

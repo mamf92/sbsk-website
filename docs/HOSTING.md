@@ -73,13 +73,38 @@ In rough order of what it buys:
 3. `Cross-Origin-Opener-Policy: same-origin`.
 4. Only then, and only with the audit it needs, Trusted Types.
 
-## The redesign preview
+## The MVP and v2
 
-A repository gets exactly one Pages site, and every deploy replaces all of it. The UI refresh
-lives on the long-lived `redesign` branch and is previewed at `/sbsk-website/redesign/`, so the
-live build and the preview are built and uploaded together by `.github/actions/build-site` —
-from the `deploy` job on a push to `main`, and from `.github/workflows/preview.yml` when CI goes
-green on a push to `redesign`. The preview carries `noindex` and the same feature flags as the
-live site. Pages only ever serves the root `404.html`, which sends `/sbsk-website/redesign/*`
-deep links to the preview's own `index.html`. Delete the `redesign` branch and the next deploy
-drops the preview.
+A repository gets exactly one Pages site, and every deploy replaces all of it. The site is
+therefore built twice in the same `deploy` job, by `.github/actions/build-site`, from the same
+`main` checkout, and both builds are uploaded together:
+
+- The MVP at the root, with the `live` column of `src/config/features.ts`. It has no sign-in and
+  no installable app; its `sw.js` is `src/pwa/retired-sw.js`, which removes any app installed
+  from the root earlier.
+- v2 at `/sbsk-website/v2/`, with the `v2` column and `noindex`. The board and members sign in
+  here, and the installable app and push live here, with the scope `/sbsk-website/v2/`.
+
+Both builds share one origin, so a Supabase sign-in on `/v2/` also holds on the root (the root
+shows nothing for it). Pages only ever serves the root `404.html`, which sends
+`/sbsk-website/v2/*` deep links to v2's own `index.html`.
+
+Until 15 Dec 2026 v2 was the «redesign preview» at `/sbsk-website/redesign/`. That folder now
+holds only a `sw.js` copy of the retired worker, so an app installed from there removes itself,
+and `404.html` sends every old `/redesign/` link to the same page under `/v2/`. Remove both after
+March 2027. Until 27 Nov 2026 the preview was built from a long-lived `redesign` branch, kept
+only for reference.
+
+## The calendar feed (`kalender.ics`)
+
+«Abonner på kalenderen» subscribes a calendar app to `/sbsk-website/kalender.ics` (and
+v2's own copy under `/v2/`). Pages cannot run code, so the feed is a static file: a
+plugin in `vite.config.ts` fetches the events from Sanity at build time and writes it with
+`buildCalendarFeed` (`src/utils/calendarFeed.ts`). It is therefore only as fresh as the last
+deploy, and `.github/workflows/nightly.yml` rebuilds and redeploys `main` every night at 02:17
+UTC so a new event reaches subscribers by morning. Calendar apps fetch the feed on their own
+schedule (the feed asks for every 12 hours; Google takes up to a day).
+
+If Sanity cannot be reached during a build, the build still succeeds and ships without the file
+rather than with an empty one, because an empty feed would remove every event from subscribers'
+calendars. A deploy without the feed leaves subscribers on their last copy until the next one.
