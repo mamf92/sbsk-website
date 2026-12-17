@@ -6,12 +6,12 @@ import { defineField } from 'sanity';
 // itself.
 export const postImageFields = [
   defineField({
-    title: 'Alt-tekst',
+    title: 'Bildebeskrivelse (alt-tekst)',
     name: 'alt',
     type: 'string',
     description:
-      'Beskriv hva bildet viser, for lesere som bruker skjermleser. Vises ikke på siden.',
-    validation: (rule) => rule.required(),
+      'Beskriv hva bildet viser, for lesere som bruker skjermleser. Vises ikke på siden. ' +
+      'Valgfritt, men anbefalt.',
   }),
   defineField({
     title: 'Bildetekst',
@@ -26,10 +26,10 @@ export const postImageFields = [
     description: 'Navn på kilden for bildet.',
   }),
   defineField({
-    title: 'Bildekilde URL',
+    title: 'Lenke til bildekilden',
     name: 'imageSourceUrl',
     type: 'url',
-    description: 'URL til kilden for bildet.',
+    description: 'Nettadressen der bildet er hentet fra.',
   }),
 ];
 

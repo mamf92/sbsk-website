@@ -11,6 +11,9 @@ not define their own button, input or card styling.
 
 ## Before writing anything
 
+0. If the component is part of a redesign run (a page set or the shell), follow
+   `docs/plans/redesign-playbook.md` too, including its designer runthroughs.
+
 1. Read the existing component if you are changing one. `Buttons.tsx` is the reference for
    how a primitive is structured here.
 2. Check whether the styling you need already exists as a token in the `@theme` block of

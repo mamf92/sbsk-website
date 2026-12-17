@@ -15,6 +15,8 @@ type AvatarStackProps = Omit<React.HTMLAttributes<HTMLDivElement>, 'children'> &
   overlap?: boolean;
   /** Makes the "+N" counter a button. Left off, it renders as plain text. */
   onMore?: () => void;
+  /** People counted but not shown by name (members hidden from attendee lists). Added to "+N". */
+  hiddenCount?: number;
 };
 
 // The library's stack also has a `responsive` mode that measures its container with a
@@ -25,6 +27,7 @@ const overlapMargin = {
   sm: '-ml-3',
   md: '-ml-4',
   lg: '-ml-5',
+  xl: '-ml-8',
 } as const;
 
 const counterBase =
@@ -36,12 +39,25 @@ const counterSizes = {
   sm: 'h-8 min-w-8 px-1 text-xs',
   md: 'h-11 min-w-11 px-2 text-sm',
   lg: 'h-16 min-w-16 px-2 text-base',
+  xl: 'h-24 min-w-24 px-2 text-h3',
 } as const;
 
 export const AvatarStack = React.forwardRef<HTMLDivElement, AvatarStackProps>(
-  ({ className = '', people, max = 5, size = 'sm', overlap = false, onMore, ...props }, ref) => {
+  (
+    {
+      className = '',
+      people,
+      max = 5,
+      size = 'sm',
+      overlap = false,
+      onMore,
+      hiddenCount = 0,
+      ...props
+    },
+    ref,
+  ) => {
     const shown = people.slice(0, max);
-    const extra = people.length - shown.length;
+    const extra = people.length - shown.length + hiddenCount;
     const tuck = overlap ? overlapMargin[size] : '';
     const counterClasses = [counterBase, counterSizes[size], tuck].join(' ');
 

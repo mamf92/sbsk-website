@@ -1,0 +1,77 @@
+name: Build site
+description: >-
+  Build the MVP (the live site) from the current checkout into ./dist, then build the same
+  checkout again as the next version, /v2/, into ./dist/v2/ (noindex). Both share one GitHub Pages
+  deployment, because a repository only gets one Pages site and each deploy replaces the whole of
+  it: the two builds have to be uploaded together or one wipes the other.
+
+# The caller checks out `main`, runs ./.github/actions/setup and actions/configure-pages first.
+#
+# Which features each build shows is decided in src/config/features.ts (the `live` and
+# `v2` columns), not here. See docs/FEATURE_FLAGS.md.
+
+inputs:
+  supabase-url:
+    description: VITE_SUPABASE_URL for both builds.
+    required: true
+  supabase-publishable-key:
+    description: VITE_SUPABASE_PUBLISHABLE_KEY for both builds.
+    required: true
+  base-path:
+    description: >-
+      Where Pages serves the site, without a trailing slash: configure-pages' `base_path`.
+      "/sbsk-website" on mamf92.github.io, "" once the custom domain is set.
+    required: true
+  origin:
+    description: >-
+      The site's origin, configure-pages' `origin`: https://mamf92.github.io now,
+      https://stavangerbrettspillklubb.no once the custom domain is set. Used for absolute
+      links in the calendar feed.
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - name: Build live site
+      # public/404.html (the GitHub Pages SPA-routing fallback, #22) is copied into dist/ by
+      # Vite automatically — it must not be overwritten with a copy of index.html here, which
+      # is what used to serve every deep link with a bare 404 status instead of the redirect.
+      shell: bash
+      # configure-pages reports http:// until «Enforce HTTPS» is ticked; the feed's links must
+      # not depend on that, and Pages serves https either way.
+      run: SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/" npm run build
+      env:
+        BASE_PATH: ${{ inputs.base-path }}
+        ORIGIN: ${{ inputs.origin }}
+        VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
+        VITE_FEATURE_SET: live
+
+    - name: Build v2
+      # The same `main` checkout built a second time with the `v2` column of
+      # src/config/features.ts: the next version, where the board signs in and tries a feature on
+      # today's code and data before it reaches the MVP. Only the root 404.html is ever served by
+      # Pages; it routes <base>/v2/* deep links here, and old <base>/redesign/* links to /v2/.
+      shell: bash
+      env:
+        BASE_PATH: ${{ inputs.base-path }}
+        ORIGIN: ${{ inputs.origin }}
+        VITE_SUPABASE_URL: ${{ inputs.supabase-url }}
+        VITE_SUPABASE_PUBLISHABLE_KEY: ${{ inputs.supabase-publishable-key }}
+        VITE_FEATURE_SET: v2
+      run: |
+        live="$(mktemp -d)"
+        mv dist "$live/dist"
+        SITE_ORIGIN="https://${ORIGIN#*://}" VITE_BASE="${BASE_PATH%/}/v2/" npm run build
+        rm -f dist/404.html
+        # Keep v2 out of search results; robots.txt can't do it from a project subpath.
+        sed -i 's|<head>|<head><meta name="robots" content="noindex, nofollow">|' dist/index.html
+        mv dist "$live/dist/v2"
+        mv "$live/dist" dist
+        # The preview lived at /redesign/ until 15 Dec 2026. An app installed from there checks
+        # this file for updates and gets the worker that removes it. Its pages are gone, so the
+        # root 404.html sends old /redesign/ links on to /v2/. Remove after March 2027.
+        mkdir -p dist/redesign
+        cp src/pwa/retired-sw.js dist/redesign/sw.js
+        # Calendar apps subscribed to the old feed address do not follow 404.html's script.
+        if [ -f dist/v2/kalender.ics ]; then cp dist/v2/kalender.ics dist/redesign/kalender.ics; fi

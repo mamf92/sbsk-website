@@ -28,7 +28,7 @@ test('home page renders the hero fallback copy', async ({ page }) => {
 test('header navigates to a Norwegian non-ASCII route', async ({ page }) => {
   await page.goto('/');
 
-  await page.getByRole('link', { name: 'Våre spill' }).first().click();
+  await page.getByRole('link', { name: 'Brettspill', exact: true }).first().click();
 
   // Guards the encoded-path round-trip between the router and the links.
   await expect(page).toHaveURL(/(v%C3%A5re-spill|våre-spill)/);
@@ -78,9 +78,10 @@ for (const route of singleMainRoutes) {
 // and `/om-oss` left this list once they got a real page, and `/kontakt-oss` left it in #180 —
 // see e2e/content.spec.ts and the dedicated Kontakt oss test below for their own coverage.
 const placeholderRoutes = [
-  { route: '/bli-medlem', heading: 'Bli medlem' },
   { route: '/våre-partnere', heading: 'Våre partnere' },
   { route: '/board-game-masters', heading: 'Board Game Masters' },
+  // Where "Slett kontoen min" lands; a goodbye rather than a placeholder, but the same shape.
+  { route: '/konto-slettet', heading: 'Kontoen din er slettet' },
 ];
 
 for (const { route, heading } of placeholderRoutes) {
@@ -93,6 +94,21 @@ for (const { route, heading } of placeholderRoutes) {
     await expect(page.getByRole('button', { name: /Se kalender/ })).toBeVisible();
   });
 }
+
+// `/bli-medlem` left the placeholder list once the application form landed (phase 3). The suite
+// runs with the member portal on, so it is the form; production keeps the placeholder until then.
+test('/bli-medlem is the application form, with one h1', async ({ page }) => {
+  await page.goto('/bli-medlem');
+  await expect(page.locator('h1')).toHaveCount(1);
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Få din plass ved bordet' }),
+  ).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Meld meg inn' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'personvernerklæringen' })).toHaveAttribute(
+    'href',
+    /\/personvern$/,
+  );
+});
 
 // Every other test here stubs Sanity with an empty result, which means the list bodies never
 // run: `events.map(...)` over `[]` renders nothing and cannot throw. That blind spot hid a crash
@@ -145,10 +161,9 @@ test('kontakt-oss sends a message and shows the success notice', async ({ page }
 
   await expect(page.getByRole('heading', { level: 1, name: 'Kontakt oss!' })).toBeVisible();
   // Scoped to #main: the footer carries the same mailto link on every page.
-  await expect(page.locator('#main').getByRole('link', { name: 'hei@sbsk.no' })).toHaveAttribute(
-    'href',
-    'mailto:hei@sbsk.no',
-  );
+  await expect(
+    page.locator('#main').getByRole('link', { name: 'sbsklubb@hotmail.com' }),
+  ).toHaveAttribute('href', 'mailto:sbsklubb@hotmail.com');
 
   // Send stays disabled until every field is valid (#203), so an empty form is caught by
   // blurring a required field rather than by a submit attempt.
@@ -193,16 +208,71 @@ test('theme toggle flips the dark class and survives a reload', async ({ page })
   const html = page.locator('html');
   const startedDark = await html.evaluate((el) => el.classList.contains('dark'));
 
-  // The accessible name leads with the visible "DM"/"LM" — WCAG 2.5.3 Label in Name, see the
-  // comment on the toggle in Header.tsx (#222).
-  await page
-    .getByRole('button', { name: /^(DM|LM) – bytt til (lys|mørk) modus$/ })
-    .first()
-    .click();
+  // Icon only, with a stable name and the state in aria-pressed — see Header.tsx.
+  const toggle = page.getByRole('button', { name: 'Mørk modus', exact: true }).first();
+  await expect(toggle).toHaveAttribute('aria-pressed', startedDark ? 'true' : 'false');
+  await toggle.click();
   await expect(html).toHaveClass(startedDark ? /^(?!.*\bdark\b).*$/ : /\bdark\b/);
 
   await page.reload();
   await expect(html).toHaveClass(startedDark ? /^(?!.*\bdark\b).*$/ : /\bdark\b/);
+});
+
+test('the motion toggle flips the reduce-motion class and survives a reload', async ({ page }) => {
+  await page.goto('/');
+
+  const html = page.locator('html');
+  const toggle = page.getByRole('button', { name: 'Reduser animasjoner' });
+
+  await expect(html).not.toHaveClass(/\breduce-motion\b/);
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+
+  await toggle.click();
+  await expect(html).toHaveClass(/\breduce-motion\b/);
+
+  await page.reload();
+  await expect(html).toHaveClass(/\breduce-motion\b/);
+  await expect(page.getByRole('button', { name: 'Reduser animasjoner' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+});
+
+test('the site follows prefers-reduced-motion until the visitor decides otherwise', async ({
+  page,
+}) => {
+  // The condition in the stylesheet is the class, not the media query, so this is the test that
+  // the OS preference still reaches it — `initMotion()` seeds the class before anything paints.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  const html = page.locator('html');
+  await expect(html).toHaveClass(/\breduce-motion\b/);
+
+  // And the case a media query could not express: an explicit choice wins in both directions.
+  await page.getByRole('button', { name: 'Reduser animasjoner' }).click();
+  await expect(html).not.toHaveClass(/\breduce-motion\b/);
+
+  await page.reload();
+  await expect(html).not.toHaveClass(/\breduce-motion\b/);
+});
+
+test('reduced motion keeps the shadow and drops only the travel', async ({ page }) => {
+  // The documented behaviour, and the reason the reduced branch is not `transition: none` —
+  // "a shadow is not motion" (docs/DESIGN_LANGUAGE.md).
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+
+  const lifting = page.locator('.lift').first();
+  await lifting.hover();
+
+  const { transform, boxShadow } = await lifting.evaluate((el) => {
+    const style = getComputedStyle(el);
+    return { transform: style.transform, boxShadow: style.boxShadow };
+  });
+
+  expect(transform === 'none' || transform === 'matrix(1, 0, 0, 1, 0, 0)').toBe(true);
+  expect(boxShadow).not.toBe('none');
 });
 
 // #222. Two failure modes, one test each, both of which unit tests cannot see because both are
@@ -212,6 +282,45 @@ test('theme toggle flips the dark class and survives a reload', async ({ page })
 // bundle has run, so `index.html` preloads it. That preload hardcodes the URLs `heroImage.ts`
 // builds, and nothing but this test connects the two — get the ladder, the extension or the base
 // path out of step and the preload silently 404s while the page still looks fine.
+// Cards arriving one by one made the games grid feel like it was still loading.
+test('cards are on screen at once, with nothing held back for a scroll reveal', async ({
+  page,
+}) => {
+  await page.goto('/våre-spill');
+  await expect(page.getByRole('article').first()).toBeVisible();
+  await page.goto('/om-oss');
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  const hidden = await page.evaluate(
+    () =>
+      [...document.querySelectorAll('main *')].filter((el) => getComputedStyle(el).opacity === '0')
+        .length,
+  );
+  expect(hidden).toBe(0);
+});
+
+// On a touchscreen `:hover` sticks to the last thing tapped, so a lift fired on tap and left the
+// element offset. Hover effects are for a fine pointer only; see the `hover` variant in index.css.
+// The desktop half proves the touch half is not passing for some other reason.
+const transformAfterHover = async (page: Page) => {
+  await page.goto('/våre-spill');
+  const chip = page.getByRole('button', { name: 'Lett' });
+  await chip.hover();
+  await page.waitForTimeout(400);
+  return chip.evaluate((el) => getComputedStyle(el).transform);
+};
+
+test('a chip still lifts under a mouse', async ({ page }) => {
+  expect(await transformAfterHover(page)).not.toBe('none');
+});
+
+test.describe('on a touchscreen', () => {
+  test.use({ hasTouch: true, isMobile: true, viewport: { width: 390, height: 844 } });
+
+  test('a chip does not lift on hover', async ({ page }) => {
+    expect(await transformAfterHover(page)).toBe('none');
+  });
+});
+
 test('the hero preload names a file that exists, and the page picks a modern format', async ({
   page,
 }) => {

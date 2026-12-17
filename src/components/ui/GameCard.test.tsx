@@ -103,4 +103,27 @@ describe('GameCard', () => {
     expect(screen.queryByRole('link', { name: /BoardGameGeek/ })).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Se reglene' })).toBeInTheDocument();
   });
+
+  it('renders no link for a CMS URL that is not http(s)', () => {
+    render(
+      <GameCard
+        {...baseProps}
+        buyUrl="javascript:alert(1)"
+        bggUrl="data:text/html,x"
+        videoUrl="https://example.com/video"
+      />,
+    );
+    for (const link of screen.getAllByRole('link')) {
+      expect(link.getAttribute('href')).toMatch(/^https:/);
+    }
+  });
+
+  it('says the discount on the card in the tile layout, and leaves it to the page in the list layout', () => {
+    const { rerender } = render(<GameCard {...baseProps} />);
+    expect(screen.getByText(/Medlemmer får/)).toBeInTheDocument();
+
+    rerender(<GameCard {...baseProps} layout="list" />);
+    expect(screen.queryByText(/Medlemmer får/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Kjøp hos Outland/ })).toBeInTheDocument();
+  });
 });

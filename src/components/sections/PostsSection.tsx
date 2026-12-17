@@ -8,16 +8,18 @@ import { Input } from '../ui/Input';
 import EmptyState from '../ui/EmptyState';
 import { groupByMonth } from '../../utils/groupByMonth';
 import { useState } from 'react';
-import Clock from '../../assets/icons/symbols/clock.svg?react';
 import { getThumbnail, type PostTypes } from '../../sanity/queryHelpers/posts';
 import { hotspotPosition } from '../../utils/sanityImage';
 import type { PostsHeroTypes } from '../../sanity/queryHelpers/posts-hero';
 import { PortableText, toPlainText } from '@portabletext/react';
 import { components } from '../../sanity/editors/portableTextComponents';
 import type { PortableTextBlock } from '@portabletext/types';
-import { useNavigate } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router-dom';
+import { linkClassesInherit } from '../ui/Link';
+import { PostDate } from '../ui/PostDate';
+import { PostLinkButtons } from '../ui/PostLinkButtons';
+import { resolvePostLinks } from '../../utils/postLinks';
 import { urlFor } from '../../sanity/sanityImageUrl';
-import { isInternalLink, internalLinkPath } from '../../utils/internalLinks';
 
 interface PostsProps {
   postsHero?: PostsHeroTypes;
@@ -108,11 +110,20 @@ function PostsHero({ title, subtitle }: PostsHeroTypes = {}) {
   const resolvedTitle = title || FALLBACK_POSTS.title;
   const resolvedSubtitle = subtitle || FALLBACK_POSTS.subtitle;
   return (
-    <div className="bg-darkblue max-w-content flex w-full flex-col items-start gap-2 p-4 py-8 text-white">
+    <div className="bg-darkblue surface-dark max-w-content flex w-full flex-col items-start gap-2 p-4 py-8 text-white">
       <h2 className="text-h2 font-bold">{resolvedTitle}</h2>
       <p> {resolvedSubtitle}</p>
     </div>
   );
+}
+
+/** The post the feed opens on: the latest `publishedAt`, the same order the default sort uses. */
+function newestPost(posts: PostWithExtras[]): PostWithExtras | undefined {
+  let newest: PostWithExtras | undefined;
+  for (const post of posts) {
+    if (!newest || new Date(post.publishedAt) > new Date(newest.publishedAt)) newest = post;
+  }
+  return newest;
 }
 
 function PostsList({ posts, failed }: { posts: PostTypes[]; failed?: boolean }) {
@@ -120,17 +131,20 @@ function PostsList({ posts, failed }: { posts: PostTypes[]; failed?: boolean }) 
   const [selectedCategory, setSelectedCategory] = useState<'all' | PostCategory>('all');
   const [sortBy, setSelectedSort] = useState<SortOption>('date-desc');
   const [visibleItemCount, setVisibleItemCount] = useState(5);
-  // Each card opens and closes on its own, and the page loads with every one of them closed
-  // (#223). Seeding the newest post open meant the list arrived already scrolled past by one
-  // article's worth of body copy, which is not what a list of headlines is for.
+  // Each card opens and closes on its own, and the page loads with the newest post open, so the
+  // feed starts with something to read rather than a stack of headlines (reversing #223 at the
+  // club's request). Only the seed is newest-first: changing the sort later does not move it.
   //
   // Deliberately not an accordion, even though the design library specifies one. Auto-closing
   // the previously open card moves everything below it up by that card's full height, so the
   // header you just clicked jumps out from under the pointer — worst exactly when the open
   // card was long, which is when the reader is most likely to be mid-article. Nothing here
-  // opens or closes without the reader asking for it, so the only content shift is one they
-  // caused.
-  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => new Set());
+  // opens or closes without the reader asking for it, apart from that first seed, so the only
+  // content shift is one they caused.
+  const [expandedIds, setExpandedIds] = useState<Set<string>>(() => {
+    const newest = newestPost(posts as PostWithExtras[]);
+    return new Set(newest ? [newest._id] : []);
+  });
   const postItems = posts as PostWithExtras[];
 
   const filteredPosts = postItems.filter((post) => {
@@ -296,24 +310,6 @@ function PostsList({ posts, failed }: { posts: PostTypes[]; failed?: boolean }) 
   );
 }
 
-function PostDate({ publishedAt }: { publishedAt: Date }) {
-  return (
-    <span className="inline-flex flex-wrap items-center gap-1">
-      <Clock className="h-4 w-4 fill-current" aria-hidden="true" />
-      <span className="capitalize">{publishedAt.toLocaleString('no-NO', { weekday: 'long' })}</span>
-      <span>
-        {publishedAt.toLocaleString('no-NO', {
-          day: 'numeric',
-          month: 'short',
-          hour: '2-digit',
-          minute: '2-digit',
-          hour12: false,
-        })}
-      </span>
-    </span>
-  );
-}
-
 function PostCard({
   post,
   expanded,
@@ -323,34 +319,15 @@ function PostCard({
   expanded: boolean;
   onToggle: () => void;
 }) {
-  const navigate = useNavigate();
   const publishedAt = new Date(post.publishedAt);
-  const hasLinks = !!post.links && post.links.length > 0;
+  // A post whose links are all unsafe gets no actions column.
+  const links = resolvePostLinks(post.links);
   const thumbnail = getThumbnail(post);
 
-  const actions = hasLinks
-    ? post.links?.map((link, index) => {
-        const isInternal = isInternalLink(link.url);
-
-        return (
-          <Button
-            key={index}
-            variant={linkVariants[post.category]}
-            size="sm"
-            icon="right"
-            onClick={() => {
-              if (isInternal) {
-                navigate(internalLinkPath(link.url));
-              } else {
-                window.location.href = link.url;
-              }
-            }}
-          >
-            {link.label}
-          </Button>
-        );
-      })
-    : undefined;
+  const actions =
+    links.length > 0 ? (
+      <PostLinkButtons links={links} variant={linkVariants[post.category]} />
+    ) : undefined;
 
   return (
     <Card
@@ -376,6 +353,16 @@ function PostCard({
         />
       )}
       {post.content && <PortableText value={post.content} components={components} />}
+      {post.slug?.current && (
+        <p className="clear-both pt-2">
+          <RouterLink
+            to={`/innlegg/${post.slug.current}`}
+            className={`${linkClassesInherit} font-bold underline`}
+          >
+            Les hele innlegget
+          </RouterLink>
+        </p>
+      )}
     </Card>
   );
 }

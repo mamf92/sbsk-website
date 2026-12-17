@@ -28,6 +28,8 @@ vi.mock('../../supabase/queryHelpers/getProfile', () => ({
 vi.mock('../../supabase/queryHelpers/isBoardAdmin', () => ({
   isBoardAdmin: () => isBoardAdmin(),
 }));
+const getAssurance = vi.fn();
+vi.mock('../../supabase/queryHelpers/mfa', () => ({ getAssurance: () => getAssurance() }));
 
 const { default: AuthProvider } = await import('./authProvider');
 
@@ -38,9 +40,10 @@ const signedIn = () => getSession.mockResolvedValue({ data: { session }, error: 
 const signedOut = () => getSession.mockResolvedValue({ data: { session: null }, error: null });
 
 function Probe() {
-  const { isAuthenticated, user, isAdmin, logout } = useAuth();
+  const { isAuthenticated, user, isAdmin, logout, pendingSignInPath } = useAuth();
   return (
     <div>
+      <span data-testid="pending">{pendingSignInPath ?? 'none'}</span>
       <span data-testid="authed">{String(isAuthenticated)}</span>
       <span data-testid="name">{user?.name ?? 'none'}</span>
       <span data-testid="admin">{String(isAdmin)}</span>
@@ -63,6 +66,87 @@ beforeEach(() => {
   signOut.mockReset();
   getProfile.mockReset();
   isBoardAdmin.mockReset();
+  getAssurance.mockReset().mockResolvedValue({ currentLevel: 'aal2', nextLevel: 'aal2' });
+});
+
+// Martin's report (8 Dec): between the password and the authenticator code the header greeted
+// him by name. The provider is where "signed in" is decided, so it is tested here.
+describe('AuthProvider — a sign-in that still owes its second factor', () => {
+  it('is not signed in, and reads neither the profile nor the admin flag, until the code', async () => {
+    signedIn();
+    getAssurance.mockResolvedValue({ currentLevel: 'aal1', nextLevel: 'aal2' });
+    getProfile.mockResolvedValue(profile);
+    isBoardAdmin.mockResolvedValue(true);
+
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByTestId('pending')).toHaveTextContent('/to-faktor'));
+    expect(screen.getByTestId('authed')).toHaveTextContent('false');
+    expect(screen.getByTestId('name')).toHaveTextContent('none');
+    expect(screen.getByTestId('admin')).toHaveTextContent('false');
+    expect(getProfile).not.toHaveBeenCalled();
+    expect(isBoardAdmin).not.toHaveBeenCalled();
+  });
+
+  it('sends a board member with no authenticator to set one up, still not signed in', async () => {
+    signedIn();
+    getAssurance.mockResolvedValue({ currentLevel: 'aal1', nextLevel: 'aal1' });
+    getProfile.mockResolvedValue(profile);
+    isBoardAdmin.mockResolvedValue(true);
+
+    renderProvider();
+
+    await waitFor(() =>
+      expect(screen.getByTestId('pending')).toHaveTextContent('/to-faktor/oppsett'),
+    );
+    expect(screen.getByTestId('authed')).toHaveTextContent('false');
+    expect(screen.getByTestId('name')).toHaveTextContent('none');
+    expect(getProfile).not.toHaveBeenCalled();
+  });
+
+  it('signs in a member with no authenticator on the password or code alone', async () => {
+    signedIn();
+    getAssurance.mockResolvedValue({ currentLevel: 'aal1', nextLevel: 'aal1' });
+    getProfile.mockResolvedValue(profile);
+    isBoardAdmin.mockResolvedValue(false);
+
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByTestId('authed')).toHaveTextContent('true'));
+    expect(screen.getByTestId('pending')).toHaveTextContent('none');
+    await waitFor(() => expect(screen.getByTestId('name')).toHaveTextContent('Kari'));
+  });
+
+  it('treats an unreadable assurance level as an unfinished sign-in', async () => {
+    signedIn();
+    getAssurance.mockRejectedValue(new Error('network'));
+    getProfile.mockResolvedValue(profile);
+
+    renderProvider();
+
+    await waitFor(() => expect(screen.getByTestId('pending')).toHaveTextContent('/to-faktor'));
+    expect(screen.getByTestId('authed')).toHaveTextContent('false');
+    expect(getProfile).not.toHaveBeenCalled();
+  });
+
+  it('becomes a whole sign-in once the code raises the session to aal2', async () => {
+    signedIn();
+    getAssurance.mockResolvedValue({ currentLevel: 'aal1', nextLevel: 'aal2' });
+    getProfile.mockResolvedValue(profile);
+    isBoardAdmin.mockResolvedValue(true);
+
+    renderProvider();
+    await waitFor(() => expect(screen.getByTestId('pending')).toHaveTextContent('/to-faktor'));
+
+    getAssurance.mockResolvedValue({ currentLevel: 'aal2', nextLevel: 'aal2' });
+    const callback = onAuthStateChange.mock.calls[0][0] as (event: string, s: unknown) => void;
+    callback('MFA_CHALLENGE_VERIFIED', session);
+
+    await waitFor(() => expect(screen.getByTestId('authed')).toHaveTextContent('true'));
+    expect(screen.getByTestId('pending')).toHaveTextContent('none');
+    await waitFor(() => expect(screen.getByTestId('name')).toHaveTextContent('Kari'));
+    expect(screen.getByTestId('admin')).toHaveTextContent('true');
+  });
 });
 
 describe('AuthProvider — session derivation', () => {

@@ -24,7 +24,9 @@ targets a route byte-identical. Code identifiers, comments and commit messages a
 ## Layout
 
 - `src/main.tsx` — `createBrowserRouter`, all routes, `basename` from `VITE_BASE`.
-- `src/App.tsx` — shell: skip link, `Header`, `<Outlet />`, `Footer`, wrapped in `ThemeProvider`.
+- `src/App.tsx` — shell: skip link, `Header`, `<Outlet />`, `Footer`. `ThemeProvider` and
+  `MotionProvider` wrap `RouterProvider` in `src/main.tsx` instead, above the shell's own
+  `errorElement`, so `useTheme()`/`useMotion()` stay usable on the error and 404 routes.
 - `src/pages/*` — one default-exported component per route.
 - `src/components/layout/*` — Header, Footer.
 - `src/components/sections/*` — page-level composed sections.
@@ -47,6 +49,9 @@ Motion tokens live there too (`--duration-base`, `--transition-snappy`, `--shado
 which owns the brand's hover/press micro-interaction. An element takes `lift` _instead of_
 `transition-colors`/`transition`, never both. See `docs/DESIGN_LANGUAGE.md`.
 
+Redesigning a page set, or the shell (header, footer, error pages), follows
+`docs/plans/redesign-playbook.md`, designer runthroughs included.
+
 Dark mode is class-based via a custom variant: `@custom-variant dark (&:where(.dark, .dark *))`.
 The `dark` class goes on `<html>`; `src/utils/theme.ts` owns reading, applying and persisting it.
 Style dark states with `dark:` and never toggle the class outside `theme.ts`.
@@ -67,6 +72,10 @@ lives in `src/vite-env.d.ts`.
 
 ## Environment
 
+Feature flags: every switch lives in `src/config/features.ts` and is read through
+`src/utils/featureFlags.ts`. Hide unfinished work behind a flag; never rely on one for access
+control. See `docs/FEATURE_FLAGS.md`. The move to stavangerbrettspillklubb.no: `docs/LAUNCH_DOMAIN.md`.
+
 Only `VITE_*` variables reach the client via `import.meta.env` — never put a secret in one.
 `VITE_BASE` is `/` locally and `/sbsk-website/` on Pages; it feeds both Vite's `base` and the
 router `basename`. Supabase reads `VITE_SUPABASE_URL` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
@@ -82,6 +91,11 @@ injected into `index.html` by a plugin in `vite.config.ts`; the policy itself is
 asset caching, COOP, clickjacking, Trusted Types — and what is accepted rather than fixable. It is a single-page app, so the public site and the embedded Studio share
 one policy. Adding a script, font, image host or backend from anywhere but our own origin means
 adding it there too, with a reason — `e2e/csp.spec.ts` fails otherwise.
+
+Production database changes, destructive ones included, go through a migration file in
+`supabase/migrations/`, merged via PR, and are applied by `.github/workflows/migrate.yml`
+(`supabase db push`) after CI on `main`. Never apply DDL or data fixes to production through the
+Supabase MCP. See `docs/DATABASE_MIGRATIONS.md`.
 
 Sandboxed sessions may have no network route to Sanity or Supabase. Prefer unit tests with
 mocked helpers over anything that needs a live backend.
@@ -103,3 +117,7 @@ edits: the schema type, a query helper in `src/sanity/queryHelpers/`, and the lo
   package being hoisted into `node_modules`.
 - Branch per change, PR into `main` using `.github/pull_request_template.md`. Merging to `main`
   deploys, so never push there directly.
+- Issues must match what merged. Before starting an issue, check a merged PR hasn't already
+  delivered it (close it with the evidence if so). In a PR, `Closes #n` only when the issue is
+  done, a follow-up issue for what is left, `Refs #n` for groundwork, never "Addresses". Full
+  rule: "Issue bookkeeping" in `.claude/skills/steward/SKILL.md`.

@@ -1,5 +1,6 @@
 node_modules
 dist
+dist-redesign
 build
 
 # Agent worktrees are separate checkouts with their own build and test output.
@@ -10,3 +11,7 @@ test-results
 playwright-report
 blob-report
 coverage
+
+# The inline script's exact bytes are pinned by a CSP hash in the same file (see
+# githubPagesRedirect404Html.test.ts) — reformatting it silently breaks that hash.
+public/404.html

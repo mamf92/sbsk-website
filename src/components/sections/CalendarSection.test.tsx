@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import type { CalendarEventTypes } from '../../sanity/queryHelpers/events';
 import type { Profile } from '../../supabase/queryHelpers/getProfile';
-import type { EventParticipant } from '../../supabase/queryHelpers/eventParticipants';
+import type { EventAttendee } from '../../supabase/queryHelpers/eventParticipants';
 import CalendarSection from './CalendarSection';
 
 // The clock the whole suite reasons about. "Upcoming" and "past" are relative to it, so it has
@@ -43,28 +43,22 @@ vi.mock('../../sanity/sanityImageUrl', () => ({
   }),
 }));
 
-const addParticipantToEvent = vi.fn().mockResolvedValue(undefined);
-const removeParticipantFromEvent = vi.fn().mockResolvedValue(undefined);
-const getEventParticipants = vi.fn().mockResolvedValue({});
+const joinEvent = vi.fn().mockResolvedValue(undefined);
+const leaveEvent = vi.fn().mockResolvedValue(undefined);
+const getEventAttendees = vi.fn().mockResolvedValue({});
 
 vi.mock('../../supabase/queryHelpers/eventParticipants', () => ({
-  createParticipantFromProfile: (user: Profile) => ({
-    supabase_id: user.supabase_id,
-    name: user.name ?? '',
-    surname: user.surname ?? '',
-    photo_url: user.photo_url ?? '',
-  }),
-  addParticipantToEvent: (...args: unknown[]) => addParticipantToEvent(...args),
-  removeParticipantFromEvent: (...args: unknown[]) => removeParticipantFromEvent(...args),
-  getEventParticipants: (...args: unknown[]) => getEventParticipants(...args),
+  joinEvent: (...args: unknown[]) => joinEvent(...args),
+  leaveEvent: (...args: unknown[]) => leaveEvent(...args),
+  getEventAttendees: (...args: unknown[]) => getEventAttendees(...args),
 }));
 
-/** The attendees `getEventParticipants` resolves for `next-up` once a test opts in to them. */
-const NEXT_UP_PARTICIPANTS: EventParticipant[] = [
-  { supabase_id: 'a', name: 'Anne', surname: 'Berg', photo_url: '' },
-  { supabase_id: 'b', name: 'Kari', surname: 'Lund', photo_url: '' },
-  { supabase_id: 'c', name: 'Tor', surname: 'Solberg', photo_url: '' },
-  { supabase_id: 'd', name: 'Rita', surname: 'Nilsen', photo_url: '' },
+/** The attendees `getEventAttendees` resolves for `next-up` once a test opts in to them. */
+const NEXT_UP_PARTICIPANTS: EventAttendee[] = [
+  { supabase_id: 'a', name: 'Anne', surname: 'Berg', photo_url: '', hidden: false },
+  { supabase_id: 'b', name: 'Kari', surname: 'Lund', photo_url: '', hidden: false },
+  { supabase_id: 'c', name: 'Tor', surname: 'Solberg', photo_url: '', hidden: false },
+  { supabase_id: null, name: null, surname: null, photo_url: '', hidden: true },
 ];
 
 const body = [
@@ -129,9 +123,9 @@ beforeEach(() => {
   vi.setSystemTime(NOW);
   auth.isAuthenticated = false;
   auth.user = null;
-  addParticipantToEvent.mockClear();
-  removeParticipantFromEvent.mockClear();
-  getEventParticipants.mockReset().mockResolvedValue({});
+  joinEvent.mockClear();
+  leaveEvent.mockClear();
+  getEventAttendees.mockReset().mockResolvedValue({});
 });
 
 afterEach(() => {
@@ -225,16 +219,35 @@ describe('CalendarSection', () => {
   });
 
   it('shows the avatar stack and RSVP button to a logged-in member', async () => {
-    getEventParticipants.mockResolvedValue({ 'next-up': NEXT_UP_PARTICIPANTS });
+    getEventAttendees.mockResolvedValue({ 'next-up': NEXT_UP_PARTICIPANTS });
     auth.isAuthenticated = true;
     auth.user = member;
     renderSection();
 
     const next = card('Ukentlig spillkveld');
     expect(await within(next).findByRole('img', { name: 'Anne Berg' })).toBeInTheDocument();
-    // Four attendees, three shown, one folded into the counter.
+    // Three named attendees shown, and one hidden member counted in the "+1".
     expect(within(next).getByText('+1')).toBeInTheDocument();
     expect(within(next).getByRole('button', { name: /Meld deg på/ })).toHaveTextContent('Bli med');
+  });
+
+  it('offers no RSVP on a festival day, whose sign-up lives on the festival page', async () => {
+    auth.isAuthenticated = true;
+    auth.user = member;
+    const festivalDay: CalendarEventTypes = {
+      _id: 'bgm:fre',
+      title: 'Board Game Masters – Åpningskveld',
+      category: 'turnering',
+      festivalDay: true,
+      detailPath: '/arrangementer/bgm?dag=1',
+      eventStartTime: new Date('2026-08-14T17:00:00'),
+      eventEndTime: new Date('2026-08-14T23:00:00'),
+    };
+    renderSection({ events: [...events, festivalDay] });
+
+    const row = card('Board Game Masters – Åpningskveld');
+    expect(within(row).queryByRole('button', { name: /Meld deg på/ })).not.toBeInTheDocument();
+    expect(getEventAttendees).toHaveBeenCalledWith(expect.not.arrayContaining(['bgm:fre']));
   });
 
   it('joins an event optimistically', async () => {
@@ -245,14 +258,14 @@ describe('CalendarSection', () => {
     const next = card('Ukentlig spillkveld');
     await userEvent.click(within(next).getByRole('button', { name: /Meld deg på/ }));
 
-    expect(addParticipantToEvent).toHaveBeenCalledWith('next-up');
+    expect(joinEvent).toHaveBeenCalledWith('next-up', member.supabase_id);
     expect(within(next).getByRole('button', { name: /Meld deg av/ })).toHaveTextContent('Påmeldt!');
   });
 
   it('rolls the join back and explains itself when the write fails', async () => {
     auth.isAuthenticated = true;
     auth.user = member;
-    addParticipantToEvent.mockRejectedValueOnce(new Error('nope'));
+    joinEvent.mockRejectedValueOnce(new Error('nope'));
     vi.spyOn(console, 'error').mockImplementation(() => {});
     renderSection();
 
@@ -282,6 +295,33 @@ describe('CalendarSection', () => {
 
     expect(screen.getByRole('heading', { name: 'Ukentlig spillkveld' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: 'Høstturnering' })).not.toBeInTheDocument();
+  });
+
+  it('adds an event to a calendar from an icon button without toggling the row', async () => {
+    renderSection();
+    const row = card('Ukentlig spillkveld');
+    await userEvent.click(
+      within(row).getByRole('button', { name: 'Legg Ukentlig spillkveld i kalenderen' }),
+    );
+    expect(screen.getAllByRole('menuitem').map((i) => i.textContent)).toEqual([
+      'Apple Kalender',
+      'Google Kalender',
+      'Outlook',
+      'Last ned .ics-fil',
+    ]);
+    expect(row).toHaveAttribute('data-expanded', 'false');
+    // A choice in the portalled menu must not open the row either.
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Last ned .ics-fil' }));
+    expect(row).toHaveAttribute('data-expanded', 'false');
+  });
+
+  it('offers no add-to-calendar on a past event', async () => {
+    renderSection();
+    await userEvent.click(screen.getByRole('button', { name: 'Tidligere' }));
+    expect(screen.getByRole('heading', { name: 'Sommerspillkveld' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('button', { name: 'Legg Sommerspillkveld i kalenderen' }),
+    ).not.toBeInTheDocument();
   });
 
   it('expands and collapses an event through the chevron', async () => {
