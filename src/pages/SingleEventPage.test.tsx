@@ -49,11 +49,22 @@ const fullEvent: CalendarEventTypes = {
   eventEndTime: new Date('2026-01-26T18:00:00'),
   hasDetailPage: true,
   content: body,
-  signupUrl: { label: 'Meld deg på', url: 'https://spond.com/invite/abc' },
+  signup: { method: 'spond', label: { nb: 'Meld deg på' }, url: 'https://spond.com/invite/abc' },
   showSponsors: true,
   sponsors: [
-    { altText: 'Outland sin logo', link: 'https://outland.no', ctaLabel: 'Få 10 % rabatt' },
+    {
+      altText: 'Outland',
+      tier: 'hovedsponsor',
+      link: 'https://outland.no',
+      ctaLabel: 'Få 10 % rabatt',
+    },
+    { altText: 'Spillbutikken', tier: 'partner' },
   ],
+  venue: {
+    name: 'Tasta bydelshus',
+    address: 'Tastarustå 6, 4027 Stavanger',
+    doorsOpen: '16:30',
+  },
   pricingInfo: body,
   programInfo: body,
   schedule: [
@@ -76,15 +87,18 @@ const renderPage = (event: CalendarEventTypes) => {
 };
 
 describe('SingleEventPage', () => {
-  it('always shows the title and a summary card, even for a minimal event', () => {
+  it('always shows the title and the key-info card, even for a minimal event', () => {
     renderPage(minimalEvent);
 
     expect(
       screen.getByRole('heading', { level: 1, name: 'Ukentlig spillkveld' }),
     ).toBeInTheDocument();
-    // The summary card repeats the title as its own heading.
-    expect(screen.getAllByText('Ukentlig spillkveld').length).toBeGreaterThanOrEqual(2);
-    expect(screen.getByRole('button', { name: /Legg til .* i kalenderen/ })).toBeInTheDocument();
+    // The key-info card stands in for the Figma summary card: facts and add-to-calendar.
+    const keyInfo = screen.getByRole('complementary', { name: 'Nøkkelinfo' });
+    expect(keyInfo).toHaveTextContent('Når');
+    expect(
+      screen.getByRole('button', { name: 'Legg til Ukentlig spillkveld i kalenderen' }),
+    ).toBeInTheDocument();
   });
 
   it('omits sections a minimal event has no data for', () => {
@@ -101,15 +115,38 @@ describe('SingleEventPage', () => {
 
     expect(screen.getByRole('button', { name: 'Meld deg på' })).toBeInTheDocument();
     expect(screen.getByText('Med støtte fra')).toBeInTheDocument();
-    expect(screen.getByLabelText('Outland sin logo')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Få 10 % rabatt' })).toBeInTheDocument();
+    // In the strip (main sponsor) and again in the grid of all sponsors.
+    expect(screen.getAllByRole('link', { name: /^Outland/ })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: 'Få 10 % rabatt' }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('heading', { name: 'Sponsorer' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Oppmøte' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Vis i kart/ })).toHaveAttribute(
+      'href',
+      expect.stringContaining('openstreetmap.org'),
+    );
     expect(screen.getByRole('heading', { name: 'Priser' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Program' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'Dag 1 av BGM' })).toBeInTheDocument();
   });
 
-  it('gives the multi-day summary card a date range', () => {
+  it('shows the key facts under the title', () => {
     renderPage(fullEvent);
-    expect(screen.getByText('23.–26.')).toBeInTheDocument();
+    const terms = screen.getAllByRole('term').map((el) => el.textContent);
+    expect(terms).toEqual(['Når', 'Hvor', 'Dørene åpner', 'Påmelding']);
+    expect(screen.getByText('Tasta bydelshus', { selector: 'dd *' })).toBeInTheDocument();
+  });
+
+  it('links back to the calendar', () => {
+    renderPage(minimalEvent);
+    expect(screen.getByRole('link', { name: /Alle arrangementer/ })).toHaveAttribute(
+      'href',
+      '/kalender',
+    );
+  });
+
+  it('gives a multi-day event a date range in its key facts', () => {
+    renderPage(fullEvent);
+    const when = screen.getAllByRole('definition')[0];
+    expect(when).toHaveTextContent(/23\..*26\./);
   });
 });

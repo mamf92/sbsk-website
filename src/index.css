@@ -2,12 +2,69 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* Reduced motion is a *preference*, not only an OS setting, so the condition it reads has to
+   be something a toggle can write: `src/utils/motion.ts` puts `.reduce-motion` on `<html>` the
+   same way `theme.ts` puts `.dark` there, seeding it from the OS query on first load.
+   Redefining Tailwind's own `motion-reduce` rather than inventing a second name keeps the
+   `motion-reduce:` classes already in `Card.tsx` working untouched, and means every future one
+   reads the preference for free.
+
+   Dropping the media query entirely — rather than OR-ing it with the class — is what makes the
+   toggle authoritative in *both* directions: a visitor whose OS asks for less motion but who
+   explicitly turns it back on would otherwise still be suppressed by the query. That is only
+   safe because this is a client-rendered SPA: nothing paints before `initMotion()` has run, so
+   there is no window in which the OS preference goes unhonoured. `motion-safe` is redefined as
+   the exact negation so the pair cannot drift apart. */
+@custom-variant motion-reduce (&:where(.reduce-motion, .reduce-motion *));
+@custom-variant motion-safe (&:not(:where(.reduce-motion, .reduce-motion *)));
+
+/* Hover belongs to a real pointer. On a touchscreen `:hover` sticks to whatever was last
+   tapped, so a lift fired on tap and stayed there: the card jumped 3px, its neighbour did not,
+   and the page read as shifting under the finger. Tailwind's own `hover:` already checks
+   `(hover: hover)`, but some Android browsers report that for a touchscreen, so `pointer: fine`
+   is added, and redefining the variant (rather than adding a second name) means every
+   `hover:` class, `group-hover:` and the `@variant hover` blocks in the lift utilities below
+   all read the same condition. Touch keeps `:active` — the press is its feedback. */
+@custom-variant hover {
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @slot;
+    }
+  }
+}
+
+/* Noto Sans in three real weights. Before 27 Nov 2026 only Regular shipped, declared for the
+   whole 100–900 range, so every bold heading was the browser's synthetic bold. Bold and
+   ExtraBold are the Latin subsets from Fontsource (SIL OFL 1.1), self-hosted so the CSP needs no
+   font host. A character outside the subset's `unicode-range` (★, →) falls back to Regular. */
 @font-face {
   font-family: 'Noto Sans';
   src: url('/fonts/NotoSans-Regular.ttf') format('truetype');
-  font-weight: 100 900;
+  font-weight: 100 600;
   font-style: normal;
   font-display: swap;
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('/fonts/NotoSans-Bold-latin.woff2') format('woff2');
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: 'Noto Sans';
+  src: url('/fonts/NotoSans-ExtraBold-latin.woff2') format('woff2');
+  font-weight: 800 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329,
+    U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
 @font-face {
@@ -42,6 +99,10 @@
   --color-gray-100: #f5f5fe;
   --color-gray-300: #d9d9d9;
   --color-gray-500: #595959;
+  /* Paper: the fill of a form or note that should read as a printed sheet on a dark band
+     (Bli medlem's form card). Light in both themes, so whatever sits on it takes
+     `surface-light` and dark ink. darkestblue on it measures 14.9:1. */
+  --color-cream: #faf3e4;
 
   /* ---------------------------------------------------------------------
      Semantic colours. Deliberately partial: the library defines a full
@@ -84,6 +145,14 @@
      field-state note on `--shadow-success-2` below for why it is never asked to sit on
      `darkblue` alone. */
   --color-success: #007124;
+  /* A pale fill for a «ready» status chip on the navy floor (Spillbordet). `success` on it
+     measures 5.2:1. */
+  --color-success-soft: #c9f2d5;
+  /* Semantic aliases for the board and member portals (phase 2 plan): pages pick a meaning,
+     not a brand colour, so a reskin repoints the alias instead of editing pages. White text on
+     danger is 6.4:1. */
+  --color-danger: var(--color-error);
+  --color-portal-band: var(--color-darkblue);
 
   /* Flips with the theme — see the `.dark` block below. */
   --color-hero-scrim: rgb(255 255 255 / 0.55);
@@ -131,6 +200,17 @@
   --text-daymark: 4.125rem;
   --text-daymark--line-height: 0.78;
 
+  /* The new front page's hero date («Torsdag 26. november») and the calendar's title band.
+     Fluid, like `--text-display`, but a step larger: on those two pages the date or the title is
+     the whole message of the band. 42px on a phone, 80px from 1250px up. */
+  --text-poster: clamp(2.625rem, 6.4vw, 5rem);
+  --text-poster--line-height: 0.95;
+
+  /* A section title on the new front page and calendar («Oppslagstavla», «Tre trekk…»): one step
+     above `--text-h1`, because each sits alone at the top of a full-width band. */
+  --text-section: clamp(2rem, 4vw, 2.5rem);
+  --text-section--line-height: 1.15;
+
   --tracking-heading: 0.05em;
 
   /* ---------------------------------------------------------------------
@@ -152,6 +232,26 @@
   --container-content: 64rem; /* 1024 */
   /* Forms, login, and single-column reading measures. */
   --container-form: 37.5rem; /* 600 */
+  /* Not a page width: the key-facts column beside an event page's main column
+     (`EventPageLayout`). Only ever the second track of that grid. */
+  --container-aside: 21rem; /* 336 */
+
+  /* The gap between stacked blocks on an event page: the hero, the sponsor strip, each panel
+     and card. The Figma frames stack them almost flush (~8px), and the page reads as one
+     column of blocks rather than islands in white space. `gap-stack` / `mt-stack`.
+     Not `--spacing-block`: Tailwind's `block-*`/`inline-*` size utilities would then turn the
+     `inline-block` display class into `inline-size: 0.5rem` and crush every nav link. */
+  --spacing-stack: 0.5rem; /* 8 */
+
+  /* The one control-height scale. `Button` takes its height from these (`h-control-md`), and
+     `IconButton` is the same number square (`size-control-md`), so a text button and an icon
+     button side by side are always exactly as tall as each other. Header and toolbar
+     controls all use `md`: 44px is the touch-target size, so nothing in a row is smaller
+     than a thumb. `xs`/`sm` are for dense lists and in-card actions, `lg` for form submits. */
+  --spacing-control-xs: 2rem; /* 32 */
+  --spacing-control-sm: 2.25rem; /* 36 */
+  --spacing-control-md: 2.75rem; /* 44 */
+  --spacing-control-lg: 3rem; /* 48 */
 
   /* ---------------------------------------------------------------------
      Motion. The brand is still flat — sharp corners, no blur, no scale — but not
@@ -191,6 +291,9 @@
   --shadow-1: 2px 2px 0 var(--hard-shadow-color);
   --shadow-2: 4px 4px 0 var(--hard-shadow-color);
   --shadow-3: 6px 6px 0 var(--hard-shadow-color);
+  /* A sheet resting on a band rather than a pressable surface: never lifts, so it is not part
+     of the lift utilities. Used by the Bli medlem form card. */
+  --shadow-4: 10px 10px 0 var(--hard-shadow-color);
 
   /* The accent pair is the library's, and is deliberately not what `surface-dark` uses: an
      orange shadow under a `variant="primary"` button is orange-on-orange, so the button reads
@@ -198,6 +301,7 @@
      shadow on a non-orange element; not part of the lift utilities. */
   --shadow-accent-1: 2px 2px 0 var(--color-orange);
   --shadow-accent-2: 4px 4px 0 var(--color-orange);
+  --shadow-accent-4: 10px 10px 0 var(--color-orange);
   /* Field state, painted as the brand's hard offset rather than a coloured border alone —
      `Input`/`Textarea` land these via `fieldStateShadow()` in `fieldClasses.ts`. Deliberately
      not built on `--hard-shadow-color`: that token is a *surface* property that
@@ -323,11 +427,9 @@
 }
 
 /* The label still says what is happening, so dropping the loop costs nothing. */
-@media (prefers-reduced-motion: reduce) {
-  .sbsk-load-pip {
-    animation: none;
-    opacity: 0.55;
-  }
+.reduce-motion .sbsk-load-pip {
+  animation: none;
+  opacity: 0.55;
 }
 
 /* Dice — shared interactive die used in the header logo and the error page.
@@ -346,8 +448,10 @@
   display: block;
   transition: transform var(--transition-snappy);
 }
-.sbsk-dice:hover svg {
-  transform: translateY(-2px) rotate(-8deg);
+@media (hover: hover) and (pointer: fine) {
+  .sbsk-dice:hover svg {
+    transform: translateY(-2px) rotate(-8deg);
+  }
 }
 .sbsk-dice:active svg {
   transform: translateY(0) rotate(0);
@@ -405,17 +509,15 @@
   animation: sbsk-err-tumble 5s ease-in-out infinite;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .sbsk-dice:hover svg,
-  .sbsk-dice.rolling:hover svg {
-    transform: none;
-  }
-  .sbsk-dice.rolling svg {
-    animation-duration: 0.25s;
-  }
-  .sbsk-err-die {
-    animation: none;
-  }
+.reduce-motion .sbsk-dice:hover svg,
+.reduce-motion .sbsk-dice.rolling:hover svg {
+  transform: none;
+}
+.reduce-motion .sbsk-dice.rolling svg {
+  animation-duration: 0.25s;
+}
+.reduce-motion .sbsk-err-die {
+  animation: none;
 }
 
 /* Rich text inside an expanded `Card`. The Portable Text components in
@@ -483,7 +585,7 @@
     border-color var(--transition-fast),
     color var(--transition-fast);
 
-  &:hover {
+  @variant hover {
     transform: var(--lift-hover);
     box-shadow: var(--shadow-2);
   }
@@ -502,15 +604,18 @@
   }
 
   /* Keep the shadow — it is not motion — but drop the travel. */
-  @media (prefers-reduced-motion: reduce) {
+  @variant motion-reduce {
     transition:
       box-shadow var(--transition-fast),
       background-color var(--transition-fast),
       border-color var(--transition-fast),
       color var(--transition-fast);
 
-    &:hover,
     &:active {
+      transform: none;
+    }
+
+    @variant hover {
       transform: none;
     }
   }
@@ -540,16 +645,16 @@
 
   /* Below the expanded rule on purpose — equal specificity, last one wins, so hovering an
      already-open card still lifts it the rest of the way. */
-  &:hover {
+  @variant hover {
     transform: var(--lift-card-hover);
     box-shadow: var(--shadow-3);
   }
 
   /* Keep the shadow — it is not motion — but drop the travel. */
-  @media (prefers-reduced-motion: reduce) {
+  @variant motion-reduce {
     transition: box-shadow var(--transition-fast);
 
-    &:hover {
+    @variant hover {
       transform: none;
     }
   }
@@ -567,14 +672,16 @@
     border-color var(--transition-fast),
     color var(--transition-fast);
 
-  &:hover {
+  @variant hover {
     transform: var(--lift-hover);
     box-shadow: var(--shadow-1);
   }
 
-  &[aria-pressed='true']:hover {
-    transform: none;
-    box-shadow: none;
+  &[aria-pressed='true'] {
+    @variant hover {
+      transform: none;
+      box-shadow: none;
+    }
   }
 
   /* `:active:active` is (0,3,0), matching the `aria-pressed`/`:hover` rule above rather than
@@ -593,17 +700,68 @@
     box-shadow: none;
   }
 
-  @media (prefers-reduced-motion: reduce) {
+  /* Keep the shadow — it is not motion — but drop the travel. */
+  @variant motion-reduce {
     transition:
       box-shadow var(--transition-fast),
       background-color var(--transition-fast),
       border-color var(--transition-fast),
       color var(--transition-fast);
 
-    &:hover,
     &:active {
       transform: none;
     }
+
+    @variant hover {
+      transform: none;
+    }
+  }
+}
+
+/* The hero photo drifts down at a quarter of the scroll speed as the page scrolls away from it,
+   so the band reads as a window onto something behind the page rather than a flat sticker.
+
+   It is a CSS scroll-driven animation (`animation-timeline: scroll()`), not a scroll listener:
+   the browser runs it on the compositor, it is tied to the finger rather than to a clock, so it
+   works the same on a phone as with a mouse, and there is no JavaScript to make it feel late.
+   Only `translate` moves, so nothing around it reflows. The range starts at 200px, once the hero's top edge has scrolled out of view under the header, because a photo translating down would otherwise expose an unpainted strip above it. The image's container must clip
+   (`overflow-clip`), or the drifted photo would paint over the section below.
+
+   No `scale()` (the language bans it), so the photo travels rather than zooms. Browsers without
+   scroll timelines get the still photo they always had, and reduced motion gets it too. */
+@utility hero-drift {
+  @supports (animation-timeline: scroll()) {
+    @variant motion-safe {
+      animation: sbsk-hero-drift linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 200px 100svh;
+    }
+  }
+}
+
+/* «This is the one you clicked»: an event opened from a link elsewhere (`?arrangement=` on
+   /kalender/alle) wears an orange ring that pulses three times, then stays still so the visitor
+   can find it again. Reduced motion keeps the ring and drops the pulse. Put it on a wrapper of
+   the row, not the row itself, so it never fights the row's own `lift-card` transition. */
+@utility focus-pulse {
+  outline: 3px solid var(--color-focus-ring);
+  outline-offset: 4px;
+
+  @variant motion-safe {
+    animation: sbsk-focus-pulse 0.8s ease-in-out 3;
+  }
+}
+
+@keyframes sbsk-focus-pulse {
+  50% {
+    outline-offset: 10px;
+    outline-color: transparent;
+  }
+}
+
+@keyframes sbsk-hero-drift {
+  to {
+    translate: 0 25%;
   }
 }
 
@@ -638,4 +796,47 @@
 
 @utility surface-light {
   --hard-shadow-color: var(--color-darkestblue);
+}
+
+/* The faint dot grid on a dark brand band (Bli medlem's hero, the membership card face). White
+   at 7% so it reads as texture, never as content. Put it on the element that paints the fill. */
+@utility dot-pattern {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.07) 2px, transparent 2.6px);
+  background-size: 22px 22px;
+}
+
+/* A paper object pinned or dropped onto a band (a notice, a polaroid, a date stamp) sits a
+   little crooked. `tilt-*` sets the angle; `tilt-straighten` puts it square under a real pointer,
+   which is the hover feedback for a tilted link. The rotation itself is not motion, so reduced
+   motion keeps the angle and only drops the travel. */
+@utility tilt-left {
+  rotate: -1.2deg;
+}
+
+@utility tilt-right {
+  rotate: 1deg;
+}
+
+@utility tilt-left-lg {
+  rotate: -2.5deg;
+}
+
+@utility tilt-right-lg {
+  rotate: 2.5deg;
+}
+
+@utility tilt-straighten {
+  transition: rotate var(--transition-snappy);
+
+  @variant hover {
+    rotate: 0deg;
+  }
+
+  &:focus-visible {
+    rotate: 0deg;
+  }
+
+  @variant motion-reduce {
+    transition: none;
+  }
 }

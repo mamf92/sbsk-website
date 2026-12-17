@@ -1,192 +1,241 @@
-import { useLoaderData } from 'react-router-dom';
+import { Link as RouterLink, useLoaderData } from 'react-router-dom';
 import { PortableText, toPlainText } from '@portabletext/react';
+import { lazy } from 'react';
 import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
-import { urlFor } from '../sanity/sanityImageUrl';
+import type { ArrangementData } from '../sanity/queryHelpers/festivals';
 import { components } from '../sanity/editors/portableTextComponents';
-import { Button } from '../components/ui/Buttons';
 import { EventScheduleCard, type EventScheduleCardTone } from '../components/ui/EventScheduleCard';
-import { monthAbbreviation, timeRange } from '../utils/eventDateFormat';
+import type { EventFact } from '../components/ui/EventFacts';
+import { EventHero } from '../components/ui/EventHero';
+import { EventKeyInfo } from '../components/ui/EventKeyInfo';
+import { EventPageLayout } from '../components/ui/EventPageLayout';
+import { Panel } from '../components/ui/Panel';
+import { SignupBlock } from '../components/ui/SignupBlock';
+import { SponsorGrid, SponsorStrip } from '../components/ui/Sponsors';
+import { RelatedPosts } from '../components/ui/RelatedPosts';
+import { Tag } from '../components/ui/Tag';
+import { VenueCard } from '../components/ui/VenueCard';
+import { linkClassesInherit } from '../components/ui/Link';
+import {
+  dayLabel,
+  formatDateTime,
+  formatDateTimeRange,
+  monthAbbreviation,
+  parseInstant,
+  timeRange,
+} from '../utils/eventDateFormat';
+import { signupState } from '../utils/signup';
+import type { IcsEventInput } from '../utils/ics';
+import { AddToCalendar } from '../components/ui/AddToCalendar';
+import { useCalendarLabels, useEventsT } from '../i18n';
+import { pickLocale } from '../i18n/pickLocale';
+import { useLocale, useTranslatedContent } from '../hooks/locale/useLocale';
+import { redesignEnabled } from '../utils/featureFlags';
+import { EventPageRedesign } from '../components/sections/redesign/EventPageRedesign';
 
-/** "23." for a single day, "23.–26." for a range — the date block's big number. */
-function dayLabel(start: Date, end: Date): string {
-  const sameDay = start.toDateString() === end.toDateString();
-  return sameDay ? `${start.getDate()}.` : `${start.getDate()}.–${end.getDate()}.`;
-}
-
-function openExternal(url: string) {
-  window.open(url, '_blank', 'noopener,noreferrer');
-}
+const FestivalPage = lazy(() => import('../components/sections/FestivalPage/FestivalPage'));
 
 /**
  * One template for every event that has `hasDetailPage` set, from a biweekly spillkveld with
  * nothing but a title and a description to a multi-day tournament — every section below is
  * conditional on the data actually being there, so a small event simply renders fewer of them.
+ *
+ * Page chrome is translated; the event's own title and texts are Norwegian-only fields, so in
+ * English they carry `lang="nb"`.
  */
 export default function SingleEventPage() {
-  const { event } = useLoaderData() as { event: CalendarEventTypes };
+  const data = useLoaderData() as ArrangementData | { event: CalendarEventTypes };
+  // A festival shares the URL space; its page is its own chunk, loaded only when one is opened.
+  if ('kind' in data && data.kind === 'festival') return <FestivalPage festival={data.festival} />;
+  if (redesignEnabled) return <EventPageRedesign event={data.event} />;
+  return <EventPage event={data.event} />;
+}
+
+function EventPage({ event }: { event: CalendarEventTypes }) {
+  useTranslatedContent();
+  const t = useEventsT();
+  const calendarLabels = useCalendarLabels();
+  const { locale } = useLocale();
+  const nbLang = locale === 'nb' ? undefined : 'nb';
 
   const start = new Date(event.eventStartTime);
   const end = new Date(event.eventEndTime);
   const tone: EventScheduleCardTone = event.category === 'spillkveld' ? 'blue' : 'orange';
+  const now = new Date();
 
   const hasContent = !!event.content?.length;
   const hasPricing = !!event.pricingInfo?.length;
   const hasProgram = !!event.programInfo?.length;
-  const hasSponsors = !!event.showSponsors && !!event.sponsors?.length;
+  const sponsors = event.showSponsors ? (event.sponsors ?? []) : [];
   const hasSchedule = !!event.schedule?.length;
-  const signupUrl = event.signupUrl?.url;
-  const signupLabel = event.signupUrl?.label || 'Meld deg på';
+  // One place for every spot the page names it. `location` is the legacy free-text field.
+  const place = event.venue?.name ?? event.location;
+  const icsLocation =
+    [event.venue?.name, event.venue?.address].filter(Boolean).join(', ') || event.location;
+  const price = pickLocale(event.signup?.price, locale);
+  const state = signupState(event.signup, now);
+
+  const opens = parseInstant(event.signup?.opens);
+  const signupFact: Record<typeof state, string | null> = {
+    open: t('facts.signupOpen'),
+    notYetOpen: opens ? t('facts.signupNotYetOpen', { date: formatDateTime(opens, locale) }) : null,
+    closed: t('facts.signupClosed'),
+    dropIn: t('facts.signupDropIn'),
+    none: null,
+  };
+
+  const facts: EventFact[] = [
+    {
+      id: 'when',
+      label: t('facts.when'),
+      value: <time dateTime={start.toISOString()}>{formatDateTimeRange(start, end, locale)}</time>,
+    },
+    ...(place
+      ? [{ id: 'where', label: t('facts.where'), value: <span lang={nbLang}>{place}</span> }]
+      : []),
+    ...(event.venue?.doorsOpen
+      ? [{ id: 'doors', label: t('facts.doors'), value: event.venue.doorsOpen }]
+      : []),
+    ...(price
+      ? [
+          {
+            id: 'price',
+            label: t('facts.price'),
+            value: <span lang={price.lang !== locale ? price.lang : undefined}>{price.value}</span>,
+          },
+        ]
+      : []),
+    ...(signupFact[state]
+      ? [{ id: 'signup', label: t('facts.signup'), value: signupFact[state] }]
+      : []),
+  ];
+
+  const ics: IcsEventInput = {
+    title: event.title,
+    description: event.content ? toPlainText(event.content) : undefined,
+    location: icsLocation,
+    start,
+    end,
+    url: window.location.href,
+  };
+
+  const keyInfo = (
+    <EventKeyInfo
+      label={t('keyInfo')}
+      facts={facts}
+      actions={
+        <>
+          <SignupBlock signup={event.signup} now={now} />
+          <AddToCalendar
+            event={ics}
+            filename={`${event.title}.ics`}
+            variant="secondary"
+            size="sm"
+            label={t('addToCalendar')}
+            ariaLabel={t('addEventToCalendar', { title: event.title })}
+            labels={calendarLabels}
+          />
+        </>
+      }
+    />
+  );
 
   return (
     <div className="dark:bg-darkestblue min-h-[60vh] bg-white pb-16 dark:text-white">
-      <div className="max-w-content content-gutter:px-0 mx-auto flex w-full flex-col gap-8 px-3">
-        {event.image && (
-          <img
-            src={urlFor(event.image).width(1440).fit('crop').auto('format').url()}
-            srcSet={[
-              `${urlFor(event.image).width(400).fit('crop').auto('format').url()} 400w`,
-              `${urlFor(event.image).width(800).fit('crop').auto('format').url()} 800w`,
-              `${urlFor(event.image).width(1024).fit('crop').auto('format').url()} 1024w`,
-            ].join(', ')}
-            sizes="(max-width: 400px) 400px, (max-width: 800px) 800px, 1024px"
-            alt=""
-            className="h-64 w-full object-cover sm:h-96"
-          />
-        )}
+      <div className="max-w-shell gap-stack mx-auto flex w-full flex-col px-3 pt-4 sm:px-6">
+        <RouterLink to="/kalender" className={`${linkClassesInherit} mb-2 w-fit underline`}>
+          ← {t('back')}
+        </RouterLink>
 
-        <div className="bg-darkblue flex flex-col gap-2 p-4 text-white sm:p-6">
-          <span className="font-heading text-orange text-xs font-bold tracking-[0.14em] uppercase">
-            Arrangement
-          </span>
-          <h1 className="font-heading text-h1 tracking-heading font-bold">{event.title}</h1>
+        <div className="flex flex-col gap-0">
+          <EventHero
+            image={event.image}
+            title={event.title}
+            titleLang={nbLang}
+            kicker={<Tag tone="orange">{t('kicker')}</Tag>}
+            meta={
+              <>
+                <time dateTime={start.toISOString()}>
+                  {formatDateTimeRange(start, end, locale)}
+                </time>
+                {place && (
+                  <>
+                    {' · '}
+                    <span lang={nbLang}>{place}</span>
+                  </>
+                )}
+              </>
+            }
+          />
+          <SponsorStrip sponsors={sponsors} />
         </div>
 
-        {hasSponsors && (
-          <div className="bg-darkorange flex flex-col items-center gap-6 px-4 py-8 sm:px-8">
-            <span className="font-body text-darkestblue text-xs font-semibold tracking-[0.14em] uppercase opacity-80">
-              Med støtte fra
-            </span>
-            <div className="flex flex-wrap items-center justify-center gap-x-10 gap-y-6">
-              {event.sponsors!.map((sponsor, index) => {
-                const logo = sponsor.logo && (
-                  <img
-                    src={urlFor(sponsor.logo).width(320).url()}
-                    alt={sponsor.altText}
-                    className="h-16 w-auto object-contain sm:h-24"
-                  />
-                );
-                const ctaTarget = sponsor.ctaLink || sponsor.link;
+        <EventPageLayout aside={keyInfo}>
+          {hasContent && (
+            <Panel lang={nbLang}>
+              <div className="sbsk-rt">
+                <PortableText value={event.content!} components={components} />
+              </div>
+            </Panel>
+          )}
+
+          {hasSchedule && (
+            <div className="gap-stack flex flex-col">
+              {event.schedule!.map((entry) => {
+                const entryStart = new Date(entry.startTime);
+                const entryEnd = new Date(entry.endTime);
+                const location = entry.location ?? place;
 
                 return (
-                  <div key={index} className="flex flex-col items-center gap-2">
-                    {sponsor.link ? (
-                      <a
-                        href={sponsor.link}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        aria-label={sponsor.altText}
-                      >
-                        {logo}
-                      </a>
-                    ) : (
-                      logo
-                    )}
-                    {sponsor.ctaLabel && ctaTarget && (
-                      <Button variant="tertiary" size="xs" onClick={() => openExternal(ctaTarget)}>
-                        {sponsor.ctaLabel}
-                      </Button>
-                    )}
-                  </div>
+                  <EventScheduleCard
+                    key={entry._key}
+                    size="lg"
+                    day={dayLabel(entryStart, entryEnd, locale)}
+                    month={monthAbbreviation(entryStart, locale)}
+                    title={entry.label}
+                    meta={`${timeRange(entryStart, entryEnd, locale)}${location ? ` · ${location}` : ''}`}
+                    addLabel={t('addEventToCalendar', { title: entry.label })}
+                    tone={tone}
+                    lang={nbLang}
+                    ics={{
+                      title: entry.label,
+                      location: entry.location ?? icsLocation,
+                      start: entryStart,
+                      end: entryEnd,
+                    }}
+                  />
                 );
               })}
             </div>
-          </div>
-        )}
+          )}
 
-        {signupUrl && (
-          <div className="flex justify-center">
-            <Button
-              variant="primary"
-              size="lg"
-              icon="right"
-              onClick={() => openExternal(signupUrl)}
+          {(hasPricing || hasProgram) && (
+            <div
+              className={`gap-stack grid grid-cols-1 ${hasPricing && hasProgram ? 'md:grid-cols-2' : ''}`}
             >
-              {signupLabel}
-            </Button>
-          </div>
-        )}
-
-        {hasContent && (
-          <div className="bg-darkblue p-6 text-white sm:p-8">
-            <div className="sbsk-rt">
-              <PortableText value={event.content!} components={components} />
+              {hasPricing && (
+                <Panel title={t('pricing')}>
+                  <div className="sbsk-rt" lang={nbLang}>
+                    <PortableText value={event.pricingInfo!} components={components} />
+                  </div>
+                </Panel>
+              )}
+              {hasProgram && (
+                <Panel title={t('program.title')}>
+                  <div className="sbsk-rt" lang={nbLang}>
+                    <PortableText value={event.programInfo!} components={components} />
+                  </div>
+                </Panel>
+              )}
             </div>
-          </div>
-        )}
+          )}
 
-        <EventScheduleCard
-          day={dayLabel(start, end)}
-          month={monthAbbreviation(start)}
-          title={event.title}
-          meta={`${timeRange(start, end)}${event.location ? ` · ${event.location}` : ''}`}
-          tone={tone}
-          ics={{
-            title: event.title,
-            description: event.content ? toPlainText(event.content) : undefined,
-            location: event.location,
-            start,
-            end,
-            url: window.location.href,
-          }}
-        />
+          <VenueCard venue={event.venue} inKeyFacts />
 
-        {(hasPricing || hasProgram) && (
-          <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-            {hasPricing && (
-              <div className="bg-darkblue flex flex-col gap-3 p-6 text-white">
-                <h2 className="font-heading text-h3 font-bold">Priser</h2>
-                <div className="sbsk-rt">
-                  <PortableText value={event.pricingInfo!} components={components} />
-                </div>
-              </div>
-            )}
-            {hasProgram && (
-              <div className="bg-darkblue flex flex-col gap-3 p-6 text-white">
-                <h2 className="font-heading text-h3 font-bold">Program</h2>
-                <div className="sbsk-rt">
-                  <PortableText value={event.programInfo!} components={components} />
-                </div>
-              </div>
-            )}
-          </div>
-        )}
+          <SponsorGrid sponsors={sponsors} className="pt-4" />
 
-        {hasSchedule && (
-          <div className="flex flex-col gap-4">
-            {event.schedule!.map((entry) => {
-              const entryStart = new Date(entry.startTime);
-              const entryEnd = new Date(entry.endTime);
-              const location = entry.location ?? event.location;
-
-              return (
-                <EventScheduleCard
-                  key={entry._key}
-                  day={dayLabel(entryStart, entryEnd)}
-                  month={monthAbbreviation(entryStart)}
-                  title={entry.label}
-                  meta={`${timeRange(entryStart, entryEnd)}${location ? ` · ${location}` : ''}`}
-                  tone={tone}
-                  ics={{
-                    title: entry.label,
-                    location,
-                    start: entryStart,
-                    end: entryEnd,
-                  }}
-                />
-              );
-            })}
-          </div>
-        )}
+          <RelatedPosts posts={event.relatedPosts} className="pt-4 print:hidden" />
+        </EventPageLayout>
       </div>
     </div>
   );

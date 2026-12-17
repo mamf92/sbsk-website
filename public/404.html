@@ -28,26 +28,34 @@
     -->
     <meta
       http-equiv="Content-Security-Policy"
-      content="default-src 'none'; script-src 'sha256-2DD3ifwSLBp5i76SUMXsP0m2JtSSGsUIJOw5YX9JDb4='; base-uri 'none'"
+      content="default-src 'none'; script-src 'sha256-6aMF6hR3pSRJrwo/4pEraeWdla9BvG4H6VeCJwRR8+Q='; base-uri 'none'"
     />
   </head>
   <body>
     <script>
       // Single Page Apps for GitHub Pages, MIT — https://github.com/rafgraph/spa-github-pages
-      // pathSegmentsToKeep=1: this site is always served at <user>.github.io/sbsk-website/.
-      var pathSegmentsToKeep = 1;
+      // On <user>.github.io the site lives under /sbsk-website/, one segment to keep; on the
+      // club's own domain it is at the root, none. The next version is a second build one
+      // segment deeper, at <base>/v2/. Old links into the preview's former home, <base>/redesign/,
+      // are sent on to /v2/.
       var l = window.location;
+      var base = /\.github\.io$/.test(l.hostname) ? 1 : 0;
+      var segments = l.pathname.split('/');
+      if (segments[1 + base] === 'redesign') segments[1 + base] = 'v2';
+      var pathname = segments.join('/');
+      var rest = segments.slice(1 + base).join('/');
+      var pathSegmentsToKeep = base + (/^v2(\/|$)/.test(rest) ? 1 : 0);
       l.replace(
         l.protocol +
           '//' +
           l.hostname +
           (l.port ? ':' + l.port : '') +
-          l.pathname
+          pathname
             .split('/')
             .slice(0, 1 + pathSegmentsToKeep)
             .join('/') +
           '/?/' +
-          l.pathname
+          pathname
             .slice(1)
             .split('/')
             .slice(pathSegmentsToKeep)

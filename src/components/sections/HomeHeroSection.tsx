@@ -1,16 +1,22 @@
-import { Button } from '../ui/Buttons';
-import { useNavigate } from 'react-router-dom';
 import type { HomeHeroTypes } from '../../sanity/queryHelpers/home-hero';
 import { urlFor } from '../../sanity/sanityImageUrl';
 import { HeroImage } from '../ui/HeroImage';
+import { HeroLinks, type HeroLink } from '../ui/HeroLinks';
+import { Link } from '../ui/Link';
+import { safeExternalUrl } from '../../utils/safeUrl';
 
 const FALLBACK_HERO = {
   title: 'Stavanger Brettspillklubb',
   subtitle:
     'Bli med på ukentlige brettspillkvelder og prøv ut ny og kjente spill sammen med andre spilleglade folk.',
   imageSourceName: 'Designed by Freepik',
-  imageSourceUrl: 'www.freepik.com',
+  imageSourceUrl: 'https://www.freepik.com',
 };
+
+const HOME_HERO_LINKS: HeroLink[] = [
+  { label: 'Se kalender', url: '/kalender' },
+  { label: 'Bli medlem', url: '/bli-medlem' },
+];
 
 export default function HomeHero({
   title,
@@ -20,12 +26,12 @@ export default function HomeHero({
   links,
   sponsors,
 }: HomeHeroTypes = {}) {
-  const navigate = useNavigate();
   const resolvedTitle = title || FALLBACK_HERO.title;
   const resolvedSubtitle = subtitle || FALLBACK_HERO.subtitle;
-  const hasCustomLinks = links && links.length > 0;
   const resolvedImageSource = imageSource?.imageSourceName || FALLBACK_HERO.imageSourceName;
-  const resolvedImageSourceUrl = imageSource?.imageSourceUrl || FALLBACK_HERO.imageSourceUrl;
+  const resolvedImageSourceUrl = safeExternalUrl(
+    imageSource?.imageSourceUrl || FALLBACK_HERO.imageSourceUrl,
+  );
   const sponsorsExist = sponsors && sponsors.length > 0;
 
   return (
@@ -34,9 +40,9 @@ export default function HomeHero({
         'relative flex h-[calc(80vh)] flex-col items-center justify-center p-4 text-center'
       }
     >
-      <div className="absolute inset-0">
+      <div className="absolute inset-0 overflow-clip">
         {/* The home hero is the LCP element on the route every visitor lands on first (#222). */}
-        <HeroImage image={image} priority />
+        <HeroImage image={image} priority className="hero-drift" />
       </div>
       <div className="absolute inset-0 flex h-[calc(80vh)] flex-col items-center justify-center bg-white/50 p-4 text-center dark:bg-black/50">
         <div className="flex flex-1 flex-col justify-center gap-12 md:w-[calc(60%)]">
@@ -48,41 +54,11 @@ export default function HomeHero({
               {resolvedSubtitle}
             </p>
           </div>
-          {hasCustomLinks && (
-            <div className="mt-8 flex flex-row flex-wrap gap-4">
-              {links.map((link, index) => (
-                <Button
-                  key={index}
-                  onClick={() => navigate(link.url)}
-                  variant="primary"
-                  size="lg"
-                  icon="right"
-                >
-                  {link.label}
-                </Button>
-              ))}
-            </div>
-          )}
-          {!hasCustomLinks && (
-            <div className="mt-8 flex flex-row flex-wrap gap-4">
-              <Button
-                onClick={() => navigate('/kalender')}
-                variant="primary"
-                size="lg"
-                icon="right"
-              >
-                Se kalender
-              </Button>
-              <Button
-                onClick={() => navigate('/bli-medlem')}
-                variant="primary"
-                size="lg"
-                icon="right"
-              >
-                Bli medlem
-              </Button>
-            </div>
-          )}
+          {/* `navigate(link.url)` used to take the editor's value verbatim, which only worked
+              for a bare path — a full URL copied from the address bar, which is what an editor
+              is most likely to paste, went to the router and landed on the 404 page.
+              `HeroLinks` resolves both, and sends anything genuinely off-site out as a link. */}
+          <HeroLinks links={links} fallback={HOME_HERO_LINKS} className="mt-8" />
         </div>
         <div className="flex w-full flex-col pb-2 lg:w-[calc(80%)]">
           {sponsorsExist && (
@@ -91,33 +67,44 @@ export default function HomeHero({
                 Vi samarbeider med:
               </h2>
               <div className="flex w-full flex-col items-start justify-between gap-2 self-baseline rounded-none p-4 sm:flex-row md:gap-0 dark:bg-white/50">
-                {sponsors.map((sponsor, index) => (
-                  <a
-                    key={index}
-                    href={sponsor.websiteUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
+                {sponsors.map((sponsor, index) => {
+                  const logo = (
                     <img
                       src={urlFor(sponsor.logoImage).url()}
                       alt={sponsor.name}
                       className="h-14 w-auto lg:h-20"
                     />
-                  </a>
-                ))}
+                  );
+                  const website = safeExternalUrl(sponsor.websiteUrl);
+                  // No safe website: the logo on its own, not a link that goes nowhere.
+                  if (!website) return <span key={index}>{logo}</span>;
+                  return (
+                    <Link
+                      key={index}
+                      href={website}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      variant="inherit"
+                      aria-label={`${sponsor.name} (åpnes i ny fane)`}
+                    >
+                      {logo}
+                    </Link>
+                  );
+                })}
               </div>
             </div>
           )}
           {resolvedImageSource && resolvedImageSourceUrl && (
             <div className="absolute right-4 bottom-2 flex flex-col lg:bottom-6">
-              <a
+              <Link
                 href={resolvedImageSourceUrl}
                 target="_blank"
                 rel="noopener noreferrer"
+                variant="inherit"
                 className="text-darkestblue text-sm underline dark:text-white"
               >
                 {resolvedImageSource}
-              </a>
+              </Link>
             </div>
           )}
         </div>

@@ -58,6 +58,28 @@ export const UPCOMING_EVENT = {
   // Content-flagged as having its own page — see eventType.ts's `hasDetailPage`. Without this,
   // neither /arrangementer nor the calendar row links out to /arrangementer/spillkveld-torsdag.
   hasDetailPage: true,
+  signup: {
+    method: 'spond',
+    url: 'https://spond.com/landing/event/test',
+    label: { nb: 'Meld deg på spillkvelden' },
+    price: { nb: 'Gratis for medlemmer' },
+  },
+  venue: {
+    name: 'Byhaugkafeen',
+    address: 'Byhaugveien 1, 4021 Stavanger',
+    doorsOpen: '17:30',
+    meetingPoint: { nb: 'Inngangen ved parkeringen' },
+  },
+  showSponsors: true,
+  sponsors: [
+    {
+      _key: 's1',
+      altText: 'Hovedsponsoren',
+      tier: 'hovedsponsor',
+      link: 'https://example.test/hoved',
+    },
+    { _key: 's2', altText: 'Partneren', tier: 'partner' },
+  ],
 };
 
 export const UPCOMING_TOURNAMENT = {
@@ -116,7 +138,25 @@ export const POSTS = [
     slug: slug('trenger-frivillige'),
     publishedAt: daysFromNow(-16, 9),
     category: 'arrangementer',
-    content: [block('b6', 'Meld fra i Facebook-gruppa hvis du kan ta en vakt.')],
+    content: [
+      {
+        _type: 'block',
+        _key: 'b6',
+        style: 'normal',
+        markDefs: [
+          { _type: 'link', _key: 'fb', url: 'https://example.test/fb' },
+          { _type: 'internalLink', _key: 'cal', url: '/kalender' },
+        ],
+        children: [
+          { _type: 'span', _key: 'b6-a', text: 'Meld fra i ', marks: [] },
+          { _type: 'span', _key: 'b6-b', text: 'Facebook-gruppa', marks: ['fb'] },
+          { _type: 'span', _key: 'b6-c', text: ' hvis du kan ta en vakt, og se ', marks: [] },
+          { _type: 'span', _key: 'b6-d', text: 'kalenderen', marks: ['cal'] },
+          { _type: 'span', _key: 'b6-e', text: ' for tidene.', marks: [] },
+        ],
+      },
+    ],
+    relatedEvent: { _type: 'reference', _ref: 'festival-bgm' },
   },
 ];
 
@@ -138,7 +178,7 @@ export const CALENDAR_HERO = {
 export const GAMES_HERO = {
   _id: 'games-hero',
   _type: 'gamesHero',
-  title: 'Våre spill',
+  title: 'Brettspill',
   subtitle: 'Spillene klubben eier, klare til å bli tatt med på en spillkveld.',
 };
 
@@ -193,11 +233,128 @@ export const BOARD_MEMBER = {
   order: 1,
 };
 
+/** A date `days` from today as Sanity stores a `date` field: "YYYY-MM-DD". */
+function dateFromNow(days: number): string {
+  return daysFromNow(days, 12).slice(0, 10);
+}
+
+export const FESTIVAL_BGM = {
+  _id: 'festival-bgm',
+  _type: 'festival',
+  series: 'bgm',
+  edition: 'XIX',
+  title: { nb: 'Board Game Masters', en: 'Board Game Masters' },
+  slug: slug('board-game-masters-test'),
+  tagline: { nb: 'Tre dager med turneringer og fri spilling.', en: 'Three days of tournaments.' },
+  venue: { name: 'Tasta bydelshus', address: 'Tastaveden 2, Stavanger' },
+  signup: {
+    method: 'spond',
+    url: 'https://spond.com/landing/event/bgm',
+    price: { nb: '200 kr for alle dager' },
+  },
+  days: [
+    {
+      _key: 'fre',
+      date: dateFromNow(30),
+      opens: '17:00',
+      closes: '23:00',
+      label: { nb: 'Åpningskveld' },
+      sessions: [
+        {
+          _key: 's-catan',
+          start: '18:00',
+          end: '21:00',
+          format: 'turnering',
+          title: { nb: 'Innledende runder: Catan', en: 'Qualifiers: Catan' },
+          room: 'Sal A',
+          seats: 32,
+        },
+        {
+          _key: 's-learn',
+          start: '18:00',
+          end: '19:00',
+          format: 'laer-a-spille',
+          title: { nb: 'Lær å spille Azul' },
+          room: 'Sal B',
+        },
+        {
+          _key: 's-free',
+          start: '19:00',
+          end: '23:00',
+          format: 'fri-spilling',
+          title: { nb: 'Fri spilling' },
+        },
+      ],
+    },
+    {
+      _key: 'lor',
+      date: dateFromNow(31),
+      opens: '10:00',
+      closes: '22:00',
+      sessions: [
+        {
+          _key: 's-final',
+          start: '14:00',
+          end: '17:00',
+          format: 'finale',
+          title: { nb: 'Finale: Catan' },
+        },
+      ],
+    },
+    { _key: 'son', date: dateFromNow(32), opens: '11:00', closes: '18:00' },
+  ],
+  faq: [
+    {
+      _key: 'faq-1',
+      question: { nb: 'Må jeg kunne spillene fra før?' },
+      answer: { nb: [block('faq-1-a', 'Nei, vi har egne økter for å lære.')] },
+    },
+  ],
+  contactEmail: 'styret@example.test',
+};
+
+/**
+ * An event an editor (or an API write) filled with hostile URLs. Not in `DATASET`: the spec that
+ * needs it adds it. Every link here must be dropped, never rendered as an `href`.
+ */
+export const MALICIOUS_EVENT = {
+  _id: 'event-malicious',
+  _type: 'event',
+  title: 'Arrangement med farlige lenker',
+  slug: slug('farlige-lenker'),
+  publishedAt: daysFromNow(-1, 9),
+  eventStartTime: daysFromNow(10, 15),
+  eventEndTime: daysFromNow(10, 20),
+  category: 'annet',
+  hasDetailPage: true,
+  content: [
+    {
+      _type: 'block',
+      _key: 'm1',
+      style: 'normal',
+      markDefs: [{ _type: 'link', _key: 'bad', url: 'javascript:alert(1)' }],
+      children: [{ _type: 'span', _key: 'm1-span', text: 'Klikk her', marks: ['bad'] }],
+    },
+  ],
+  links: [{ _key: 'l1', label: 'Farlig knapp', url: 'javascript:alert(2)' }],
+  signup: { method: 'lenke', url: 'javascript:alert(3)', label: { nb: 'Meld deg på' } },
+  showSponsors: true,
+  sponsors: [
+    {
+      _key: 'bad-sponsor',
+      altText: 'Farlig sponsor',
+      tier: 'partner',
+      link: 'data:text/html,<script>alert(4)</script>',
+    },
+  ],
+};
+
 /** The dataset the queries run against, in the same shape Sanity stores documents. */
 export const DATASET = [
   UPCOMING_EVENT,
   UPCOMING_TOURNAMENT,
   PAST_EVENT,
+  FESTIVAL_BGM,
   ...POSTS,
   HOME_HERO,
   CALENDAR_HERO,
@@ -222,6 +379,15 @@ function requestQuery(url: URL, postData: string | null) {
 
   return { query, params };
 }
+
+/**
+ * `DATASET` with the game night as drop-in, as real game nights are. A member gets the club's
+ * own «Bli med» only where there is no other sign-up (`takesClubSignUp`), and `UPCOMING_EVENT`
+ * has a Spond link for the event-page specs.
+ */
+export const DROP_IN_DATASET = DATASET.map((doc) =>
+  doc === UPCOMING_EVENT ? { ...UPCOMING_EVENT, signup: { method: 'oppmote' } } : doc,
+);
 
 /** Answers every Sanity data query by running it, for real, over `DATASET`. */
 export async function stubSanityWithContent(page: Page, dataset: unknown[] = DATASET) {

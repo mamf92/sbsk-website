@@ -45,9 +45,11 @@ value in a class.
 | `--hard-shadow-color`      | `darkestblue`; `white` in dark mode            | The offset shadow's colour |
 | `--shadow-1` / `-2` / `-3` | `2px` / `4px` / `6px` hard offset              | Press / hover / raised     |
 | `--lift-hover`             | `translate(-2px, -2px)`                        | Hover offset               |
-| `--lift-hover-card`        | `translate(-3px, -3px)`                        | Hover offset, cards        |
+| `--lift-card-hover`        | `translate(-3px, -3px)`                        | Hover offset, cards        |
 | `--lift-press`             | `translate(1px, 1px)`                          | Press offset               |
 | `--shadow-overlay`         | `0 12px 32px -8px` on `--overlay-shadow-color` | The modal panel's shadow   |
+| `--duration-slow`          | `280ms`                                        | Panels                     |
+| `--duration-instant`       | `80ms`                                         | Instant feedback           |
 | `--color-overlay-scrim`    | `white/0.7`; `darkblue/0.7` in dark mode       | The modal scrim            |
 
 The full set — the whole duration and easing scale, the accent and overlay shadows, the
@@ -107,11 +109,12 @@ smaller than an `<h2>` two components away.
 
 Three container tokens, and a page section picks one of them:
 
-| Token                 | Value           | Takes it                                             |
-| --------------------- | --------------- | ---------------------------------------------------- |
-| `--container-shell`   | `75rem` (1200)  | `Header`, `Footer`, full-page sections               |
-| `--container-content` | `64rem` (1024)  | Card lists, calendar, posts, the two portals         |
-| `--container-form`    | `37.5rem` (600) | Forms, login, dialogs, single-column reading measure |
+| Token                 | Value           | Takes it                                                |
+| --------------------- | --------------- | ------------------------------------------------------- |
+| `--container-shell`   | `75rem` (1200)  | `Header`, `Footer`, full-page sections                  |
+| `--container-content` | `64rem` (1024)  | Card lists, calendar, posts, the two portals            |
+| `--container-form`    | `37.5rem` (600) | Forms, login, dialogs, single-column reading measure    |
+| `--container-aside`   | `21rem` (336)   | Only the aside track of `EventPageLayout`, never a page |
 
 Tailwind v4 mints the utilities from the `--container-*` namespace, so these are written
 `max-w-shell` / `max-w-content` / `max-w-form`. Pick by what the section holds, not by how wide
@@ -201,6 +204,19 @@ Measured across the brand palette:
 | `gray-500` on `white` (Chip inactive)                | 7.00:1  | AA                     |
 | `white` on `darkorange`                              | 3.33:1  | fails AA for body text |
 
+`Button` has a sixth variant, **`outline`**: no fill, a hairline in `border-current`, inverting
+on hover. It exists because `GameCard`'s BoardGameGeek and video links hand-rolled exactly this
+twice. `border-current` rather than an explicit `border-darkestblue dark:border-white` — the
+two are identical on every fill this sits on today, and the token cannot drift out of step with
+the text beside it.
+
+**`variant="disabled"` sets the `disabled` attribute.** It used to be cosmetic only, so the
+grey, `cursor-not-allowed` button stayed clickable and focusable unless the caller also passed
+the attribute — and both the `not-disabled:hover:` suppression and `lift`'s own `:disabled`
+guard read that attribute, so the look and the behaviour could drift apart in silence. The one
+caller already passed both, so nothing moved; what changed is that the next one cannot get it
+wrong.
+
 `Button` `variant="primary"` is `bg-orange text-darkestblue`, hovering to `bg-darkorange` — the
 same fill hovers into itself, so both states need one foreground that clears AA on each, and
 `darkestblue` is the only one of the two blues that does (#203).
@@ -267,17 +283,32 @@ lift-chip   chips — hover onto shadow-1, press onto no shadow, and no lift whe
 lift-card   cards — hover 3px onto shadow-3, and stay raised on shadow-2 while expanded
 ```
 
+**Hover is for a real pointer.** `hover` is redefined in `src/index.css` to
+`(hover: hover) and (pointer: fine)`, and the lift utilities use `@variant hover`, so every
+`hover:` class and every lift skips touchscreens. On a phone `:hover` sticks to whatever was
+last tapped, which made cards jump 3px and stay there. Touch keeps the press (`:active`). Never
+write a bare `:hover` selector; nest it in `@variant hover` instead.
+
 Each owns the hover offset, the press offset, the shadows, and the colour transition — on a
 single `transition` declaration. That last part matters: an element takes one of these
 **instead of** `transition-colors` or `transition`, never both, because the last
 `transition-property` to land in the cascade wins outright and would silently drop the other
-half. A test on each component pins it.
+half.
+
+**One sweep in `src/test/tailwindClasses.test.ts` pins this now, not a test per component.**
+The per-component convention is what this document used to describe, and it left exactly the
+gap a convention leaves: `GameCard`, `CalendarSection` and `AvatarStack` all carried a lift
+utility and none of the three ever got its test. The sweep reads every class list in `src/`, so
+it covers them and every component added later for free. It still cannot see a caller passing
+`className="transition-colors"` into a component that adds the lift itself — those two strings
+live in different files and only meet at runtime. That case is on review.
 
 `lift-chip` additionally reads `aria-pressed`: a selected chip is already "down", so it still
 presses but never lifts.
 
-The three `lift-*` utilities honour `prefers-reduced-motion: reduce`, where they keep the
-shadow — a shadow is not motion — and drop the travel.
+The three `lift-*` utilities honour reduced motion, where they keep the shadow — a shadow is
+not motion — and drop the travel. What "reduced motion" means here is a preference the visitor
+can set, not only an OS setting: see **Reduced motion** below.
 
 ### Which single-choice control
 
@@ -319,7 +350,15 @@ selected fills still tell every category apart.
 
 Lift is for things you press. It is not decoration.
 
-- **Yes:** `Button` (every variant except `disabled`) and `NavMenuButton`, via `lift`.
+- **Yes:** `Button` (every variant except `disabled`) and `NavMenuButton`, via `lift`. A
+  button-shaped element that is _not_ a `<button>` — `GameCard`'s three calls-to-action are
+  anchors, because they navigate — composes `buttonClasses()` from
+  `src/components/ui/buttonClasses.ts` rather than rebuilding the look. All three used to
+  rebuild it, and all three carried `lift` with no focus ring at all: the affordance a
+  keyboard user depends on was the one that went missing. The recipe lives beside the
+  component for the same reason `fieldClasses.ts` does.
+- **Yes:** `EventScheduleCard`'s .ics download button. It was the one interactive control in
+  the system that did not respond to the pointer at all.
 - **Yes:** `Chip`, via the shallower `lift-chip`.
 - **No:** the `disabled` Button variant — nothing there is pressable, so it keeps the bare
   colour transition and never moves. `lift` itself also neutralises `:disabled`, since
@@ -327,6 +366,31 @@ Lift is for things you press. It is not decoration.
 - **No:** text links. `Link` underlines on hover and that is the whole interaction. Header
   nav is the one elaboration: `navLinkClasses` wipes an orange rule in from the left, and
   keeps it drawn on the current route via `aria-current="page"`.
+
+  **Every text link goes through the primitive.** It used to be dead code — only its
+  `navLinkClasses` string exports were imported anywhere — while thirteen links across the app
+  hand-rolled `underline` instead, and not one of them drew a focus ring. Photo credits,
+  mailtos, sponsor logos, the auth-panel links and rich-text links all fell back to whatever
+  the browser happened to draw.
+
+  They share one variant rather than gaining six. **`variant="inherit"` names no colour** and
+  borrows the one its surface has already settled on: a caption strip inherits white inside a
+  `nyheter` panel and `darkestblue` everywhere else, the auth panels are white on `darkblue`,
+  and each of those pairings is already checked against its own fill. Naming a colour here
+  would be right on one fill and wrong on the next — and it is why this variant adds no row to
+  the contrast table below. It introduces no pairing that was not already there.
+
+  `linkClassesInherit` is the same treatment as a class string, for links that must be React
+  Router's `Link` rather than an `<a>` — the same reasoning as `navLinkClasses`, and spelled
+  out rather than composed for the same reason `navLinkClassesBody` is. `Link.test.tsx` pins
+  that the two stay in step, which is the cost of writing it twice.
+
+- **No:** `GameCard`'s root. It carried `lift-card` and nothing on it is pressable — no
+  `onClick`, no `href`, no toggle. The three actions _inside_ it are, and each lifts on its
+  own, so hovering one used to travel the card 3px and the button 2px on two different clocks.
+  Removing it is also what lets the article declare its own `surface-*`: it is white in light
+  mode and `darkblue` in dark, so the shadow its buttons cast has to flip with the theme, and
+  a tone on a lifting element would have repointed the wrong shadow.
 - **Yes:** a pressable card, via `lift-card`. Settled by the news-cards rebuild (#88) and
   adopted unchanged by the calendar (#87), which needed the same answer. A card **rests
   flat**, exactly like a button — a 1px border and no shadow. What scales with the larger
@@ -348,6 +412,80 @@ Lift is for things you press. It is not decoration.
   shadow of their own: see "Field state" below. The distinction that keeps both statements
   true is _lift is motion, a field's shadow is state_ — a lift is transform-plus-shadow on
   press, a field's shadow is colour-only and permanent for as long as the state holds.
+
+## Reduced motion
+
+Reduced motion is a **preference a visitor can set**, not only what their OS reports. The
+toggle is in the footer, labelled "Reduser animasjoner".
+
+The condition every reduced branch reads is the `.reduce-motion` class on `<html>`, put there
+by `src/utils/motion.ts` exactly the way `theme.ts` puts `.dark` there. `src/index.css`
+redefines Tailwind's own `motion-reduce` variant to match that class rather than the media
+query:
+
+```css
+@custom-variant motion-reduce (&:where(.reduce-motion, .reduce-motion *));
+@custom-variant motion-safe (&:not(:where(.reduce-motion, .reduce-motion *)));
+```
+
+Three things about this are deliberate.
+
+- **The media query is gone, not OR'd with the class.** OR-ing would make the toggle work in
+  one direction only: a visitor whose OS asks for less motion, but who explicitly turns it back
+  on, would still be suppressed by the query. Dropping it is what makes an explicit choice
+  authoritative both ways. It is safe here only because this is a client-rendered SPA —
+  `initMotion()` runs in `main.tsx` before the router is built, so nothing paints before the
+  class is in place and there is no window in which the OS preference goes unhonoured. On a
+  server-rendered site this would be the wrong trade.
+- **Redefining `motion-reduce` rather than minting a second name.** The three
+  `motion-reduce:` classes already in `Card.tsx` kept working untouched, and every one written
+  since reads the preference for free. `motion-safe` is redefined as the exact negation so the
+  pair cannot drift apart.
+- **A system-derived preference is never persisted.** Storage is written only from an explicit
+  toggle, never from the apply effect, so the preference keeps following the OS — including a
+  change made mid-session — until the visitor actually chooses. Once they have, their choice
+  stands and the subscription stops deciding. `ThemeProvider` (`src/hooks/theme/ThemeProvider.tsx`)
+  is built the same way, on top of `src/utils/theme.ts`.
+
+**`MotionProvider` owns both halves — the class and the OS subscription.** They cannot be
+split: a listener that wrote the class on its own would leave the provider's state stale, so
+after an OS change mid-session the toggle reported the wrong `aria-pressed` and its next click
+was a visual no-op, rewriting the class to the value it already had. `initMotion()` seeds the
+class before first paint and does nothing else.
+
+**The toggle needs a visible pressed state.** Nothing in `buttonClasses` styles `aria-pressed` —
+only `lift-chip` reads it — so a setting control carrying only that attribute looks identical in
+both states to everyone but a screen reader. It borrows `lift-chip`'s idea rather than inventing
+one: already down means resting on `--shadow-1` instead of flat, with the icon carrying the same
+state a second way. The label never changes; a control that renames itself reads as a different
+control.
+
+`DiceLogo` reads the class directly through `motionIsReduced()` rather than a hook. Primitives
+under `src/components/ui/` are context-free, and the die renders on the shell error screen,
+where depending on a provider would let one failure take out the page that exists to report
+failures.
+
+**What reduced motion drops, and what it keeps.** It drops travel: transforms, the lift's
+offset, the chevrons, the burger's bars, the underline wipes, the panels opening. It keeps
+colour swaps and shadows — "a shadow is not motion" is the rule the `lift-*` utilities were
+already built on, and it holds everywhere. A reduced branch is therefore almost never
+`transition: none` on its own; it states the resting result.
+
+## The hero drift
+
+`hero-drift` on a hero's `HeroImage` lets the photo drift down at a quarter of the scroll speed
+over the first screen. It is a CSS scroll-driven animation (`animation-timeline: scroll()`), so
+it follows the finger on a phone the same way it follows a wheel, runs off the main thread, and
+moves only `translate`. Its container needs `overflow-clip`. No support, or reduced motion,
+means the still photo.
+
+## No scroll reveal
+
+Content does not animate in as it scrolls into view. `Reveal` existed for a while (cards settling
+from the hover offset onto the page, staggered) and was removed: on a phone it read as the page
+still loading, and a card that is not painted yet is a card that is not there. Motion that a
+pointer did not ask for is limited to the hero drift above. Do not reintroduce a per-item reveal
+without an answer to that.
 
 ## Field state
 
@@ -511,11 +649,16 @@ here at all" and `inline` for "this list has content but no matches". It is colo
 inherits from whatever surface it lands on, because it lands on the white page and on a
 `darkblue` panel. `ErrorState` is the same shape at full-page scale with the 404's furniture.
 
-**Error brings its own surface.** `--color-error` is `#b5251f`, and both auth forms sit on a
-`darkblue` panel where red text measures **2.07:1** — so the obvious treatment fails outright.
-`Alert` is a white block with a red hairline, a red glyph and red text: 6.4:1, flat, square,
-and legible on any fill. `role="alert"` is the part that matters most; these failures used to
-be painted and never announced. `FieldError` is `Alert` at `sm`, and pairs with `invalid` on
+**Alerts bring their own surface.** `Alert` has four tones — `info`, `success`, `warning`,
+`error` — and is a white block with ink text (`darkestblue`, ~16:1) and a solid icon tab at the
+left carrying the tone colour and a tone-specific glyph (info, check, triangle, circle-bang),
+with a hairline in the same colour. Coloured _text_ was the first version (#180) and it is out:
+red is 2.07:1 on the `darkblue` form panel, and green-on-white read as a foreign object on it.
+Tone sits in the tab and the glyph shape, so colour is never the only signal; the white
+surface is legible on the white page, the `darkblue` panel and the dark-mode page. Warning's
+tab is `yellow` with dark ink (white on yellow is ~1.9:1) and its hairline `darkestorange`.
+Only `error` is `role="alert"`; the other tones are `role="status"`. Flat, square, no shadow:
+nothing pressable, so no `lift`. `FieldError` is `Alert` at `sm`, and pairs with `invalid` on
 `Input` / `Textarea` — the control owns the box, `FieldError` owns the words, and
 `aria-describedby` joins them.
 
@@ -540,7 +683,10 @@ form-controls port (#86) corrected:
   looking pressed.
 - **The token, not the colour.** `--color-focus-ring` exists for this. It resolves to orange
   today, so reading it changes nothing on screen — it changes what happens when the brand
-  moves.
+  moves. `Button` and the header wordmark were the last two reading `outline-orange` directly;
+  the wordmark also carried a one-off `outline-offset-3`, where the system has exactly three
+  offsets: `2` normally, `4` on nav links to clear the underline wipe, and `-2` inset on
+  elements flush to a container edge.
 
 **Text fields are the one exception.** `Input`, `Textarea` and `Checkbox` used to draw this
 outline _and_ `fieldStateShadow()`'s hard offset shadow on the same `focus-visible:` trigger —
@@ -556,3 +702,90 @@ shadow on focus, so the doubling was specific to form controls and the fix is to
 Claude Design is upstream, this repo is the source of truth. When the two disagree, the
 disagreement is worth resolving explicitly rather than porting silently — see
 `docs/ROADMAP.md`, Phase 4.
+
+## Control heights
+
+One scale, in `@theme` (`src/index.css`): `--spacing-control-xs/sm/md/lg` = 32 / 36 / 44 / 48px.
+`Button` takes its height from it (`h-control-*`), and `IconButton` / `NavMenuButton` are the same
+number square (`size-control-sm` / `size-control-md`). Everything in one row takes the same step, so
+an icon button next to a text button is exactly as tall. Header and toolbar controls (theme toggle,
+language toggle, portal link, profile dropdown, burger) are all `md`, the touch-target size.
+`xs`/`sm` are for dense lists and in-card actions, `lg` for form submits and empty-state actions.
+Never write `h-8`/`h-11`/`size-10` on a control; add a step to the scale instead.
+
+## Paper on a band (Bli medlem, Nov 2026)
+
+The first piece of the round 3 look, adopted on `/bli-medlem`. Three tokens, all in `src/index.css`:
+
+- `--color-cream` (`bg-cream`): a form or note that reads as a printed sheet on a dark band.
+  Light in both themes; put `surface-light` on the blocks inside it, not on the sheet itself.
+- `--shadow-4` / `--shadow-accent-4`: a 10px hard offset for a sheet or card that rests on a
+  band. It never lifts, so it is not part of the lift utilities.
+- `dot-pattern`: the faint white dot grid on a dark brand fill.
+
+Shared pieces: `Eyebrow`, `StepStrip`, `MembershipCardFace` in `src/components/ui/`, and the
+`meeple` icon.
+
+## The new front page and calendar (Nov 2026)
+
+Built behind `VITE_ENABLE_REDESIGN`, on in the MVP and in `/v2/`. Adds to the paper look:
+
+- Noto Sans now ships real Bold (700) and ExtraBold (800) files, so `font-bold` and
+  `font-extrabold` headings are no longer the browser's synthetic bold.
+- `text-poster` (the hero date and the calendar title) and `text-section` (a band's title): two
+  fluid sizes above the heading scale, used only on those pages.
+- `tilt-left`, `tilt-right`, `tilt-left-lg`, `tilt-right-lg`: a pinned note, polaroid or date
+  stamp sits slightly crooked. `tilt-straighten` puts a tilted link square under a real pointer
+  or keyboard focus; reduced motion keeps the angle and drops the travel.
+
+Shared pieces in `src/components/ui/`: `SectionHeading` (band title with the divider kicker),
+`TextLink` («Hele kalenderen →»), `FactsStrip` (the hairline facts row, shared with `GameCard`),
+`DateStamp` and `EventPosterCard`. Which events get a poster is decided once, in
+`src/utils/eventHighlights.ts`.
+
+Later pages in the same look (`docs/plans/redesign-*.md`): `PageTitleBand` takes an optional
+`art` image in the house style (docs/IMAGE_DESIGN_LANGUAGE.md), faded into the band on the right
+on a wide screen and a short strip under the text on a phone; `PaperNote` is a short cream note on
+the band (the members' discount on Brettspill); `GameCard` has a `list` layout for the new grid.
+On `/om-oss` (docs/plans/redesign-om-oss.md): `PersonCard` is one person as a row (square
+portrait or initials, name, role, bio) resting on `--shadow-3`; `InfoList columns` lays an
+`InfoCard`'s rows side by side for a card that spans the page.
+
+Min side (docs/plans/redesign-member-portal.md): `BadgeMedal` is a badge as a round medal (house
+style art, `src/content/badgeArt.ts`); earned sits on an orange ring with a hard shadow, locked is
+greyed art with an orange progress arc. `BoardTrack` is progress as spaces on a game board, a
+meeple on the current one, tenths above 12 steps. `MembershipPass` is the scannable card: navy,
+straight, the QR on white. `SettingsRow` is one settings section as a row (title and one line
+left, control right, hairline between rows). `CopyCode` is a code in a dashed box with a copy
+button. On a white page the active `PortalTabs` tab is navy text over the orange underline,
+because orange text on white fails contrast.
+
+Styreportalen and the account pages (docs/plans/redesign-board-portal.md): `HairlineStats` is a
+row of numbers under a navy band, split by hairlines, each optionally a link and flagged with an
+orange bar when something waits (Min side's numbers use it too). `AuthSheet` is paper on a band
+for every account page: title and intro on the navy band, the form on a cream sheet, extras
+after the form on a phone. `IconButton` has `add` and `minus` for steppers (the door's guests).
+
+Board portal polish (Dec 2026): a work page is calmer than a member page. `HairlineStats focus`
+lights the numbers that wait on someone and dims an idle zero. `SectionHeading compact` puts the
+title at `h2`. `ActionMenu` is a row's quiet actions behind one outline «Mer» button, so a list
+shows at most one button plus «Mer» per row. `Tag tone="quiet"` is a hairline label in the
+surface's ink for facts on dense rows.
+
+Member list colour (Dec 2026): Martin found the quiet list bland, so a member's state is a
+coloured `Tag` again: `success` «Betalt», `orange` «Ikke betalt», `danger` «Deaktivert», `blue`
+«Styret». «Ingen konto» stays `quiet`, so orange keeps one meaning on the list: not paid.
+Colour on a work page is for state, never for effects.
+
+The footer (Dec 2026, docs/plans/redesign-footer.md, the first shell run): one `darkestblue`
+band under a 4 px orange rule, no dots and no inner panel, so it never runs into a page that ends
+on a dotted navy band. Brand, then three lists titled in small
+`white/70` capitals («Klubben», «Partnere», «Kontakt»), then a hairline strip with the
+copyright, the legal links and the settings as `outline` `sm` buttons. Footer links are
+`navLinkClassesBody` with `leading-8`, 44 px tall. The header and the footer share the
+`px-4 sm:px-6` side padding of the bands between them.
+
+With `footerGame` (on at the root and /v2/) `TrePaRadNote` (`src/components/ui/`) sits on a cream
+note under the logo in the brand column, `tilt-right`, with the orange accent shadow. The note is
+paper, so its ink is `darkestblue` in both themes. The game comes after every link in the DOM; on
+a phone it follows the lists. «Kontakt oss» lives in «Kontakt».
