@@ -3,6 +3,7 @@ import { useRevalidator } from 'react-router-dom';
 import { joinEvent, leaveEvent } from '../supabase/queryHelpers/eventParticipants';
 import type { AdminEvent } from '../sanity/queryHelpers/admin-events';
 import { scoreSuggestions } from '../utils/suggestions';
+import { eventSignupEnabled } from '../utils/featureFlags';
 
 export interface EventSignupsInput {
   supabaseId: string;
@@ -47,7 +48,7 @@ export function useEventSignups({
   const openSuggestions = suggestions.filter((event) => !joined.has(event._id));
 
   async function toggle(event: AdminEvent) {
-    if (pending) return;
+    if (pending || !eventSignupEnabled) return;
     const leaving = joined.has(event._id);
     const apply = (join: boolean) => {
       setJoined((current) => {

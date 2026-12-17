@@ -158,13 +158,27 @@ describe('MessagesSection', () => {
     const pane = within(screen.getByRole('region', { name: 'Valgt melding' }));
     expect(pane.getByText('Du har denne.')).toBeInTheDocument();
     expect(pane.getByText('Ringte ham')).toBeInTheDocument();
-    const reply = pane.getByRole('link', { name: 'Svar på e-post' });
+    await user.click(pane.getByRole('button', { name: 'Svar på e-post' }));
+    const reply = pane.getByRole('link', { name: 'Åpne e-postklient' });
+    expect(reply).toHaveFocus();
     expect(reply.getAttribute('href')).toMatch(
       /^mailto:ola@example\.com\?subject=Re%3A%20Medlemskap/,
     );
+    expect(pane.getByText('eller')).toBeInTheDocument();
     await user.click(reply);
     await user.click(pane.getByRole('button', { name: 'Ja, merk som ferdig' }));
     await waitFor(() => expect(a.setStatus).toHaveBeenCalledWith('c2', 'done'));
+  });
+
+  it('copies the sender address instead of opening a mail program', async () => {
+    const user = userEvent.setup();
+    renderInbox('c2');
+    const pane = within(screen.getByRole('region', { name: 'Valgt melding' }));
+    await user.click(pane.getByRole('button', { name: 'Svar på e-post' }));
+    await user.click(pane.getByRole('button', { name: 'Kopier e-postadresse' }));
+    expect(await navigator.clipboard.readText()).toBe('ola@example.com');
+    expect(pane.getByRole('button', { name: 'Kopiert' })).toBeInTheDocument();
+    expect(pane.getByRole('button', { name: 'Ja, merk som ferdig' })).toBeInTheDocument();
   });
 
   it('adds a note', async () => {

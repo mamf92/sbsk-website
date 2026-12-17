@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { ABOUT_PAGE, BOARD_MEMBER, stubSanityWithContent } from '../fixtures/sanity';
 
-// «Om oss» in the new design, as the /redesign/ preview builds it (VITE_ENABLE_REDESIGN on).
+// «Om oss» in the new design, as the new-design build shows it (VITE_ENABLE_REDESIGN on).
 // See docs/plans/redesign-om-oss.md.
 
 test.beforeEach(async ({ page }) => {

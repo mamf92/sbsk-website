@@ -23,10 +23,10 @@ export async function homeRedesignLoader() {
     homeHero: hero.data ?? null,
     posts: posts.data ?? [],
     postsFailed: posts.failed,
-    /** «Forsidenyhet»: the pinned post, or null to fall back on the newest (front page v1). */
+    /** «Forsidenyhet»: the pinned post, or null to fall back on the newest post. */
     pinnedPost: pinned.data ?? null,
     // Like `calendarLoader`: festival days alone would pass for the whole programme and put a
-    // festival in the game night's place on the hero.
+    // festival day in the hero's place instead of the festival.
     events: events.failed
       ? []
       : [...(events.data ?? []), ...(festivals.data ?? []).flatMap(festivalDayRows)],

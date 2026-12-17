@@ -6,7 +6,7 @@ import {
   stubSanityWithContent,
 } from '../fixtures/sanity';
 
-// «Alle arrangementer» (/kalender/alle), as the /redesign/ preview builds it.
+// «Alle arrangementer» (/kalender/alle), as the new-design build shows it.
 
 test.beforeEach(async ({ page }) => {
   await page.route('**://*.supabase.co/**', (route) =>

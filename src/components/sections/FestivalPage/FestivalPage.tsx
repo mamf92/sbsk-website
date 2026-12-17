@@ -64,7 +64,7 @@ function LocaleRichText({ value }: { value: LocaleBlock | undefined }) {
  * to contact, built from the same primitives as a single event, so a later reskin reaches both.
  */
 export default function FestivalPage({ festival }: { festival: FestivalTypes }) {
-  // The new design only in the /redesign/ preview build (`VITE_ENABLE_REDESIGN`).
+  // The new design where `newDesign` is on (`VITE_ENABLE_REDESIGN`).
   if (redesignEnabled) return <FestivalPageRedesign festival={festival} />;
   return <FestivalPageCurrent festival={festival} />;
 }

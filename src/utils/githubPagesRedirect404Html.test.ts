@@ -42,14 +42,19 @@ describe('public/404.html', () => {
   // static asset, unreachable from unit tests through an import. `vm.runInNewContext` executes
   // the real, shipped bytes against a stubbed `window.location`, so this pins actual behaviour
   // rather than a reimplementation that could drift from what ships.
-  function runRedirectScript(pathname: string, search = '', hash = ''): string {
+  function runRedirectScript(
+    pathname: string,
+    search = '',
+    hash = '',
+    hostname = 'mamf92.github.io',
+  ): string {
     const script = extractScript(html);
     let redirectedTo: string | undefined;
     runInNewContext(script, {
       window: {
         location: {
           protocol: 'https:',
-          hostname: 'mamf92.github.io',
+          hostname,
           port: '',
           pathname,
           search,
@@ -70,8 +75,8 @@ describe('public/404.html', () => {
     ['/sbsk-website/arrangementer/123', '?foo=bar', ''],
     ['/sbsk-website/om-oss', '', '#styret'],
     ['/sbsk-website/kontakt-oss', '?a=1&b=2', ''],
-    ['/sbsk-website/redesign/kalender', '', ''],
-    ['/sbsk-website/redesign/arrangementer/123', '?foo=bar', '#info'],
+    ['/sbsk-website/v2/kalender', '', ''],
+    ['/sbsk-website/v2/arrangementer/123', '?foo=bar', '#info'],
   ])(
     'round-trips %s (search=%s, hash=%s) through decodeGithubPagesRedirect',
     (pathname, search, hash) => {
@@ -84,18 +89,47 @@ describe('public/404.html', () => {
     },
   );
 
-  // The redesign preview is its own build under /sbsk-website/redesign/, but GitHub Pages only
-  // ever serves the root 404.html. A deep link into the preview has to land on the preview's own
-  // index.html, not the live site's, or the live router renders its 404 for "redesign/kalender".
+  // v2 is its own build under /sbsk-website/v2/, but GitHub Pages only ever serves the root
+  // 404.html. A deep link into v2 has to land on v2's own index.html, not the MVP's, or the MVP
+  // router renders its 404 for "v2/kalender". Links into the old preview address, /redesign/,
+  // go to the same page in /v2/.
   it.each([
     ['/sbsk-website/kalender', 'https://mamf92.github.io/sbsk-website/?/kalender'],
-    [
-      '/sbsk-website/redesign/kalender',
-      'https://mamf92.github.io/sbsk-website/redesign/?/kalender',
-    ],
-    ['/sbsk-website/redesign', 'https://mamf92.github.io/sbsk-website/redesign/?/'],
+    ['/sbsk-website/v2/kalender', 'https://mamf92.github.io/sbsk-website/v2/?/kalender'],
+    ['/sbsk-website/v2', 'https://mamf92.github.io/sbsk-website/v2/?/'],
+    ['/sbsk-website/v2x', 'https://mamf92.github.io/sbsk-website/?/v2x'],
+    ['/sbsk-website/redesign/kalender', 'https://mamf92.github.io/sbsk-website/v2/?/kalender'],
+    ['/sbsk-website/redesign/', 'https://mamf92.github.io/sbsk-website/v2/?/'],
+    ['/sbsk-website/redesign', 'https://mamf92.github.io/sbsk-website/v2/?/'],
     ['/sbsk-website/redesignet', 'https://mamf92.github.io/sbsk-website/?/redesignet'],
+    ['/sbsk-website/om-oss/redesign', 'https://mamf92.github.io/sbsk-website/?/om-oss/redesign'],
   ])('sends %s to the index.html of the build that owns it', (pathname, expected) => {
     expect(runRedirectScript(pathname)).toBe(expected);
+  });
+
+  // On the club's own domain (docs/LAUNCH_DOMAIN.md) the site is served from the root, so no
+  // repository segment is kept; v2 is still one segment deep.
+  it.each([
+    ['/kalender', 'https://stavangerbrettspillklubb.no/?/kalender'],
+    ['/arrangementer/123', 'https://stavangerbrettspillklubb.no/?/arrangementer/123'],
+    ['/v2/kalender', 'https://stavangerbrettspillklubb.no/v2/?/kalender'],
+    ['/v2', 'https://stavangerbrettspillklubb.no/v2/?/'],
+    ['/redesign/kalender', 'https://stavangerbrettspillklubb.no/v2/?/kalender'],
+    ['/redesign', 'https://stavangerbrettspillklubb.no/v2/?/'],
+    ['/redesignet', 'https://stavangerbrettspillklubb.no/?/redesignet'],
+  ])(
+    'on the custom domain, sends %s to the index.html of the build that owns it',
+    (pathname, expected) => {
+      expect(runRedirectScript(pathname, '', '', 'stavangerbrettspillklubb.no')).toBe(expected);
+    },
+  );
+
+  it('round-trips a custom-domain deep link through decodeGithubPagesRedirect', () => {
+    const url = new URL(
+      runRedirectScript('/arrangementer/123', '?a=1&b=2', '#info', 'stavangerbrettspillklubb.no'),
+    );
+    expect(decodeGithubPagesRedirect(url.pathname, url.search, url.hash)).toBe(
+      '/arrangementer/123?a=1&b=2#info',
+    );
   });
 });
