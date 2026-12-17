@@ -1,6 +1,7 @@
 import type * as React from 'react';
-import { IconButton } from './IconButton';
-import { downloadIcs, type IcsEventInput } from '../../utils/ics';
+import { AddToCalendar } from './AddToCalendar';
+import { useCalendarLabels } from '../../i18n';
+import type { IcsEventInput } from '../../utils/ics';
 
 export type EventScheduleCardTone = 'orange' | 'blue';
 
@@ -67,6 +68,7 @@ export function EventScheduleCard({
 }: EventScheduleCardProps) {
   const styles = TONE_STYLES[tone];
   const sizes = SIZE_STYLES[size];
+  const calendarLabels = useCalendarLabels();
 
   return (
     <div
@@ -112,10 +114,13 @@ export function EventScheduleCard({
       >
         {/* A square of its own, centred in the column, rather than a button the height of the
             card: stretched, its hover lifted a whole strip of the card instead of a button. */}
-        <IconButton
-          icon="calendarAdd"
+        <AddToCalendar
+          iconOnly
+          event={ics}
+          filename={`${title}.ics`}
           label={addLabel}
-          onClick={() => downloadIcs(ics, `${title}.ics`)}
+          ariaLabel={addLabel}
+          labels={calendarLabels}
         />
       </div>
 

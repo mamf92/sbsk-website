@@ -2,15 +2,21 @@ import { NavLink } from 'react-router-dom';
 import { SocialIcon } from 'react-social-icons';
 import { DiceLogo } from '../ui/DiceLogo';
 import { Link, navLinkClassesBody } from '../ui/Link';
+import { useState } from 'react';
 import { Button } from '../ui/Buttons';
+import { InstallGuideDialog } from '../ui/InstallGuideDialog';
+import { PUBLIC_INSTALL_COPY } from '../../content/installCopy';
+import { useInstallMode } from '../../utils/pwa';
 import { useMotion } from '../../hooks/motion/MotionContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import { portalRoutesEnabled } from '../../utils/featureFlags';
+import { memberPortalEnabled } from '../../utils/featureFlags';
 import { CLUB_EMAIL, CLUB_EMAIL_HREF } from '../../utils/contact';
 
 export default function Footer() {
   const { goHome, handleHomeLinkClick } = useGoHome();
   const { reduced, toggleReducedMotion } = useMotion();
+  const [guideOpen, setGuideOpen] = useState(false);
+  const installMode = useInstallMode();
 
   return (
     <footer
@@ -66,7 +72,7 @@ export default function Footer() {
                   Kalender
                 </NavLink>
                 <NavLink to="/våre-spill" className={navLinkClassesBody}>
-                  Våre spill
+                  Brettspill
                 </NavLink>
                 <NavLink to="/om-oss" className={navLinkClassesBody}>
                   Om oss
@@ -74,10 +80,21 @@ export default function Footer() {
                 <NavLink to="/kontakt-oss" className={navLinkClassesBody}>
                   Kontakt oss
                 </NavLink>
-                {portalRoutesEnabled && (
+                {/* Only with the member portal: the board-only portal answers by URL, unlinked. */}
+                {memberPortalEnabled && (
                   <NavLink to="/login" className={navLinkClassesBody}>
                     Logg inn
                   </NavLink>
+                )}
+                {memberPortalEnabled && (
+                  <>
+                    <NavLink to="/personvern" className={navLinkClassesBody}>
+                      Personvern
+                    </NavLink>
+                    <NavLink to="/vilkår" className={navLinkClassesBody}>
+                      Vilkår
+                    </NavLink>
+                  </>
                 )}
               </nav>
               <nav
@@ -154,6 +171,16 @@ export default function Footer() {
             >
               Reduser animasjoner
             </Button>
+            {/* The guide is the same one the member page and the board portal open. Hidden once
+                the site already runs as an app. */}
+            {installMode !== 'installed' && (
+              <Button variant="secondary" size="sm" onClick={() => setGuideOpen(true)}>
+                {PUBLIC_INSTALL_COPY.button}
+              </Button>
+            )}
+            {guideOpen && (
+              <InstallGuideDialog copy={PUBLIC_INSTALL_COPY} onClose={() => setGuideOpen(false)} />
+            )}
             <p className="text-center text-sm">
               &copy; 2026 Stavanger Brettspillklubb. All rights reserved.
             </p>

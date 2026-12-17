@@ -2,11 +2,16 @@ import { Suspense } from 'react';
 import { Outlet, ScrollRestoration } from 'react-router-dom';
 import Header from './components/layout/Header';
 import Footer from './components/layout/Footer';
+import FooterRedesign from './components/layout/FooterRedesign';
+import { redesignEnabled } from './utils/featureFlags';
 import RouteFallback from './components/sections/RouteFallback';
+import { UpdateToast } from './components/ui/UpdateToast';
+import { applyUpdate, useUpdateReady } from './utils/pwa';
 import { useDocumentLang } from './hooks/locale/useLocale';
 
 export default function App() {
   useDocumentLang();
+  const updateReady = useUpdateReady();
   return (
     <div className="flex min-h-dvh flex-col">
       {/* Nothing reset the scroll position on navigation, so going home from the bottom of a
@@ -29,11 +34,12 @@ export default function App() {
             a chunk lands. React Router navigates inside a transition, so React holds the
             outgoing page on screen rather than showing this — it appears on a cold load of a
             split route and nowhere else. */}
-        <Suspense fallback={<RouteFallback />}>
+        <Suspense fallback={<RouteFallback screen />}>
           <Outlet />
         </Suspense>
       </main>
-      <Footer />
+      {redesignEnabled ? <FooterRedesign /> : <Footer />}
+      {updateReady && <UpdateToast onUpdate={applyUpdate} />}
     </div>
   );
 }

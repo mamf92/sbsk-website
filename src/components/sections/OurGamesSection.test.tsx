@@ -50,6 +50,10 @@ const renderSection = (list: GameTypes[] = games) =>
   );
 
 beforeEach(() => {
+  Object.defineProperty(navigator, 'clipboard', {
+    configurable: true,
+    value: { writeText: vi.fn().mockResolvedValue(undefined) },
+  });
   auth.isAuthenticated = false;
 });
 
@@ -108,7 +112,7 @@ describe('OurGamesSection', () => {
 
     await userEvent.click(screen.getAllByRole('link', { name: /Kjøp med −15 % rabatt/ })[0]);
 
-    expect(screen.getByRole('dialog', { name: 'Rabattkode kopiert' })).toBeInTheDocument();
+    expect(await screen.findByRole('dialog', { name: 'Rabattkode kopiert' })).toBeInTheDocument();
     expect(screen.getByText('SBSK15')).toBeInTheDocument();
   });
 });

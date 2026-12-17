@@ -10,7 +10,8 @@ import { useTheme } from '../../hooks/theme/ThemeContext';
 import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/authContext/authContext';
 import { useGoHome } from '../../hooks/useGoHome';
-import { portalRoutesEnabled } from '../../utils/featureFlags';
+import { memberPortalEnabled, portalRoutesEnabled } from '../../utils/featureFlags';
+import { useFrontPageV1 } from '../../hooks/useFrontPageV1';
 import { LanguageToggle } from '../ui/LanguageToggle';
 import { useIsTranslatedRoute, useLocale } from '../../hooks/locale/useLocale';
 
@@ -35,7 +36,14 @@ export default function Header() {
   const navigate = useNavigate();
   const { goHome, handleHomeLinkClick } = useGoHome();
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const { logout, isAuthenticated, isAdmin, user } = useAuth();
+  const { logout, isAuthenticated, isAdmin, user, pendingSignInPath } = useAuth();
+  // Password right, authenticator code still owed: a way to finish or leave, and nothing that
+  // says who the person is or what they can reach.
+  const pendingSignIn = portalRoutesEnabled && !isAuthenticated && !!pendingSignInPath;
+  // Front page v1 has no «Logg inn»: the members' way in is not advertised there yet.
+  const frontPageV1 = useFrontPageV1();
+  // The board-only portal (`boardPortal` without `memberPortal`) answers by URL, unlinked.
+  const showLogin = memberPortalEnabled && !frontPageV1;
   // Greeting uses the first name only: the full name ("Martin Andreas Michael") made the button
   // the widest control in the header.
   const firstName = user?.name?.trim().split(/\s+/)[0];
@@ -65,10 +73,10 @@ export default function Header() {
       lang="nb"
       className="bg-darkblue surface-dark font-heading relative z-1100 w-full text-white print:hidden"
     >
-      <div className="max-w-shell mx-auto flex items-center justify-between gap-5 px-6 py-3.5">
+      <div className="max-w-shell mx-auto flex items-center justify-between gap-2 px-4 py-3.5 sm:gap-5 sm:px-6">
         {/* Logo group — dice + wordmark, both navigate home. Clicking either while already on
             home scrolls back to the top instead of re-navigating; see `useGoHome`. */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           <DiceLogo size={40} onClick={goHome} />
           <NavLink
             to="/"
@@ -103,7 +111,7 @@ export default function Header() {
             Board Game Masters
           </NavLink>
           <NavLink to="/våre-spill" className={desktopNavLink}>
-            Våre spill
+            Brettspill
           </NavLink>
           <NavLink to="/om-oss" className={desktopNavLink}>
             Om oss
@@ -114,7 +122,7 @@ export default function Header() {
         </nav>
 
         {/* Right controls */}
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2 sm:gap-2.5">
           {/* Icon only. The name stays "Mørk modus" and `aria-pressed` carries the state, so a
               screen reader hears "Mørk modus, toggle button, pressed" rather than a name that
               changes under it. `title` gives pointer users the same words as a tooltip. With no
@@ -150,8 +158,27 @@ export default function Header() {
                 navigate('/');
               }}
             />
+          ) : pendingSignIn ? (
+            <div className="hidden gap-2 lg:flex">
+              <NavLink
+                to={pendingSignInPath}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Fullfør innlogging
+              </NavLink>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  logout();
+                  navigate('/');
+                }}
+              >
+                Logg ut
+              </Button>
+            </div>
           ) : (
-            portalRoutesEnabled && (
+            showLogin && (
               <NavLink
                 to="/login"
                 className={buttonClasses({
@@ -229,7 +256,29 @@ export default function Header() {
               </Button>
             </div>
           )}
-          {portalRoutesEnabled && !isAuthenticated && (
+          {pendingSignIn && (
+            <div className="flex flex-wrap gap-2 border-t border-white/12 px-6 py-[15px]">
+              <NavLink
+                to={pendingSignInPath}
+                onClick={closeMobileMenu}
+                className={buttonClasses({ variant: 'primary', size: 'md' })}
+              >
+                Fullfør innlogging
+              </NavLink>
+              <Button
+                variant="secondary"
+                size="md"
+                onClick={() => {
+                  logout();
+                  closeMobileMenu();
+                  navigate('/');
+                }}
+              >
+                Logg ut
+              </Button>
+            </div>
+          )}
+          {showLogin && !isAuthenticated && !pendingSignIn && (
             <div className="flex border-t border-white/12 px-6 py-[15px]">
               <NavLink
                 to="/login"
@@ -255,7 +304,7 @@ export default function Header() {
             Board Game Masters
           </NavLink>
           <NavLink to="/våre-spill" className={mobileNavLink} onClick={closeMobileMenu}>
-            Våre spill
+            Brettspill
           </NavLink>
           <NavLink to="/om-oss" className={mobileNavLink} onClick={closeMobileMenu}>
             Om oss

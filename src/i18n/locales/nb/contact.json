@@ -1,0 +1,74 @@
+{
+  "eyebrow": "Kontakt oss",
+  "title": "Spør oss om hva som helst",
+  "lead": "Styret leser alt som kommer inn og svarer på e-post, vanligvis innen en uke.",
+  "quick": {
+    "title": "Kanskje svaret er her",
+    "whenQ": "Når og hvor spiller dere?",
+    "whenA": "Annenhver torsdag fra klokka 17 på {{venue}}.",
+    "whenLink": "Se kalenderen",
+    "joinQ": "Hvordan blir jeg medlem?",
+    "joinA": "Fyll inn navn og e-post, så legger styret deg til.",
+    "joinLink": "Bli medlem",
+    "rulesQ": "Må jeg kunne spillene?",
+    "rulesA": "Nei. Noen forklarer reglene ved bordet.",
+    "rulesLink": "Om klubben"
+  },
+  "other": {
+    "title": "Andre måter å nå oss på",
+    "email": "E-post",
+    "facebook": "Facebook-gruppa vår",
+    "visit": "Eller stikk innom en spillkveld og snakk med oss der."
+  },
+  "form": {
+    "title": "Send en melding",
+    "subtitle": "Tre felt, så er du i gang.",
+    "topic": "Hva gjelder det?",
+    "optional": "(valgfritt)",
+    "topics": {
+      "membership": "Medlemskap",
+      "event": "Arrangement",
+      "partnership": "Samarbeid",
+      "other": "Annet"
+    },
+    "membershipHint": "Vil du bli medlem? Det går raskest med innmeldingen.",
+    "membershipLink": "Til innmeldingen",
+    "name": "Navn",
+    "namePlaceholder": "Kari Nordmann",
+    "email": "E-post",
+    "emailHint": "Vi svarer hit.",
+    "emailPlaceholder": "kari@eksempel.no",
+    "message": "Melding",
+    "messagePlaceholder": "Skriv hva du lurer på",
+    "counter": "{{count}} av {{max}} tegn",
+    "privacy": "Styret leser meldingen og svarer på e-post, vanligvis innen en uke. Vi lagrer den i inntil 12 måneder.",
+    "privacyLink": "Les personvernerklæringen",
+    "submit": "Send melding",
+    "honeypot": "Nettside"
+  },
+  "errors": {
+    "nameMin": "Skriv navnet ditt",
+    "emailRequired": "Skriv e-postadressen din",
+    "emailInvalid": "Sjekk e-postadressen. Den må ha @ og et domene, som kari@eksempel.no",
+    "messageRequired": "Skriv en melding før du sender",
+    "messageMax": "Meldingen er for lang. Maks {{max}} tegn",
+    "rateLimited": "Du har sendt flere meldinger på kort tid. Prøv igjen om en time, eller send en e-post til {{email}}.",
+    "generic": "Meldingen ble ikke sendt. Noe gikk galt hos oss. Prøv igjen om litt, eller send en e-post til {{email}}."
+  },
+  "sent": {
+    "title": "Takk, {{name}}!",
+    "subtitle": "Meldingen er kommet fram til styret.",
+    "steps": {
+      "sent": "Sendt",
+      "reading": "Styret leser",
+      "reply": "Svar på e-post"
+    },
+    "body": "Vi svarer til {{email}}, vanligvis innen en uke. Sjekk søppelposten hvis du ikke hører noe.",
+    "again": "Send en ny melding"
+  },
+  "off": {
+    "title": "Send oss en e-post",
+    "subtitle": "Skjemaet kommer snart. Til da når du styret her.",
+    "button": "Skriv e-post"
+  }
+}

@@ -222,6 +222,32 @@ export function festivalDayIcs(
 }
 
 /**
+ * The whole festival as ONE all-day entry from its first to its last day. Google Calendar and
+ * Outlook take a single event in a link, so a programme of many sessions cannot go there as it
+ * is; this is what they get instead. Apple Calendar and the .ics keep the full programme.
+ */
+export function festivalSpan(
+  festival: FestivalTypes,
+  locale: Locale,
+  url?: string,
+): IcsEventInput | undefined {
+  const dates = (festival.days ?? []).map((day) => day.date).sort();
+  if (dates.length === 0) return undefined;
+  const first = dates[0];
+  const last = dates[dates.length - 1];
+  return {
+    title: pickLocale(festival.title, locale)?.value ?? 'Board Game Masters',
+    start: osloTime(first, '00:00'),
+    end: osloTime(nextDate(last), '00:00'),
+    allDayDate: first,
+    allDayEndDate: last,
+    location: venueLine(festival.venue),
+    url,
+    uid: `${festival._id}-span`,
+  };
+}
+
+/**
  * Every session of a festival as calendar entries, for the programme's .ics download. A day with
  * no sessions but opening hours becomes one entry for the day. UIDs are built from the Sanity
  * keys, so downloading again after the programme changes updates entries instead of adding them.
@@ -334,6 +360,12 @@ export function festivalDayRows(festival: FestivalCalendarTypes): CalendarEventT
           // A day held elsewhere names its own venue.
           location: day.venue?.name ?? festival.venue?.name,
           festivalDay: true,
+          festival: {
+            slug: festival.slug,
+            name,
+            image: festival.heroImage ?? null,
+            series: festival.series,
+          },
           // Only the date is known: the calendar shows the day without made-up times.
           allDay: !known || undefined,
           detailPath: `/arrangementer/${festival.slug}?dag=${index + 1}`,

@@ -5,7 +5,7 @@ import {
   stubSanityWithContent,
   UPCOMING_EVENT,
 } from './fixtures/sanity';
-import { MEMBERS, stubSupabase } from './fixtures/supabase';
+import { AUTH_USER, MEMBERS, PROFILES, stubSupabase, verifiedSession } from './fixtures/supabase';
 
 // The two portal routes, in a real browser, with a real session.
 //
@@ -37,7 +37,7 @@ for (const route of [MEMBER_PORTAL, BOARD_PORTAL]) {
 
     await page.goto(route);
 
-    await expect(page).toHaveURL(/\/login\?reason=not_authenticated$/);
+    await expect(page).toHaveURL(/\/login\?reason=not_authenticated(&neste=[^&]+)?$/);
     // The reason is not decoration: it is what tells a visitor why they are looking at a login
     // form they did not ask for.
     await expect(page.getByText('Det ser ut som at du ikke er logget inn.')).toBeVisible();
@@ -50,9 +50,86 @@ for (const route of [MEMBER_PORTAL, BOARD_PORTAL]) {
 
     await page.goto(route);
 
-    await expect(page).toHaveURL(/\/login\?reason=not_authenticated$/);
+    await expect(page).toHaveURL(/\/login\?reason=not_authenticated(&neste=[^&]+)?$/);
   });
 }
+
+test('the member portal signs out a member the board has disabled', async ({ page }) => {
+  await stubSupabase(page, { isAdmin: false, isActive: false });
+  await page.route('**://*.supabase.co/auth/v1/logout**', (route) =>
+    route.fulfill({ status: 204, body: '' }),
+  );
+
+  await page.goto(MEMBER_PORTAL);
+
+  await expect(page).toHaveURL(/\/login\?reason=disabled$/);
+  await expect(page.getByText('Kontoen er deaktivert.')).toBeVisible();
+});
+
+test('a member who has not accepted the terms lands on first-time setup', async ({ page }) => {
+  await stubSupabase(page, {
+    isAdmin: false,
+    profiles: [{ ...PROFILES[0], terms_accepted_version: null, terms_accepted_at: null }],
+  });
+
+  await page.goto(MEMBER_PORTAL);
+
+  await expect(page).toHaveURL(/\/lag-medlemsprofil\?neste=%2Fmedlemsportal$/);
+  await expect(page.getByLabel('Fornavn')).toHaveValue(PROFILES[0].name);
+  await expect(page.getByRole('link', { name: 'personvernerklæringen' })).toBeVisible();
+});
+
+test('a listed member signs in with an emailed code', async ({ page }) => {
+  // A member without an authenticator: the emailed code is the whole sign-in.
+  await stubSupabase(page, { signedIn: false, isAdmin: false, aal: 'aal1', hasFactor: false });
+  await page.route('**://*.supabase.co/auth/v1/otp**', (route) =>
+    route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }),
+  );
+  await page.route('**://*.supabase.co/auth/v1/verify**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify(verifiedSession()),
+    }),
+  );
+
+  await page.goto('/login');
+  await page.getByRole('button', { name: 'Send meg en engangskode i stedet' }).click();
+  await page.getByLabel('E-post').fill(AUTH_USER.email);
+  await page.getByRole('button', { name: 'Send meg en kode' }).click();
+  await page.getByLabel('Kode fra e-posten').fill('123456');
+  await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/medlemsportal$/);
+});
+
+test('an email that is not on the member list gets a plain answer', async ({ page }) => {
+  await stubSupabase(page, { signedIn: false });
+  await page.route('**://*.supabase.co/auth/v1/otp**', (route) =>
+    route.fulfill({
+      status: 500,
+      contentType: 'application/json',
+      body: JSON.stringify({ code: 'unexpected_failure', msg: 'Database error saving new user' }),
+    }),
+  );
+
+  await page.goto('/lag-medlemsprofil');
+  await page.getByLabel('E-post').fill('ukjent@example.test');
+  await page.getByRole('button', { name: 'Send meg en kode' }).click();
+
+  await expect(page.getByRole('alert')).toContainText('Vi fant ikke e-posten i medlemslisten');
+});
+
+test('the privacy policy and terms are linked from the footer', async ({ page }) => {
+  await stubSupabase(page, { signedIn: false });
+
+  await page.goto('/');
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Personvern' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Personvernerklæring' })).toBeVisible();
+
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Vilkår' }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Vilkår for medlemmer' })).toBeVisible();
+});
 
 test('the member portal renders the signed-in member profile', async ({ page }) => {
   const errors = collectPageErrors(page);
@@ -60,11 +137,62 @@ test('the member portal renders the signed-in member profile', async ({ page }) 
 
   await page.goto(MEMBER_PORTAL);
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Velkommen, Ingrid!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hei, Ingrid!' })).toBeVisible();
   await expect(page.getByText('Styremedlem og turneringsansvarlig.')).toBeVisible();
   // The same landmark contract the rest of the suite holds every public route to.
   await expect(page.locator('main')).toHaveCount(1);
   await expect(page.locator('h1')).toHaveCount(1);
+  expect(errors, `page threw: ${errors.join(', ')}`).toEqual([]);
+});
+
+test('Min side suggests upcoming events and links settings', async ({ page }) => {
+  const errors = collectPageErrors(page);
+  await stubSanityWithContent(page);
+  await stubSupabase(page, { isAdmin: false });
+
+  await page.goto(MEMBER_PORTAL);
+
+  await expect(page.getByRole('region', { name: 'Mine påmeldinger' })).toContainText(
+    'Du er ikke påmeldt noe ennå',
+  );
+  const suggestions = page.getByRole('region', { name: 'Forslag til deg' });
+  await expect(suggestions.getByText(UPCOMING_EVENT.title)).toBeVisible();
+  await expect(
+    suggestions.getByRole('button', { name: `Meld meg på ${UPCOMING_EVENT.title}` }),
+  ).toBeVisible();
+  const badges = page.getByRole('region', { name: 'Merker' });
+  await expect(badges.getByRole('button', { name: /^Første kast, oppnådd/ })).toBeVisible();
+  await badges.getByRole('button', { name: /^Stamgjest, ikke oppnådd ennå/ }).click();
+  await expect(page.getByRole('dialog', { name: 'Stamgjest' })).toContainText('1 av 10');
+  await page.getByRole('button', { name: 'Lukk' }).click();
+
+  await page
+    .getByRole('navigation', { name: 'Min side' })
+    .getByRole('link', { name: 'Innstillinger' })
+    .click();
+  await expect(page).toHaveURL(/\/medlemsportal\/innstillinger$/);
+  await expect(page.getByRole('checkbox', { name: /Vis meg med navn og bilde/ })).toBeChecked();
+  const myData = page.getByRole('region', { name: 'Dine data' });
+  await expect(myData.getByRole('button', { name: 'Last ned mine data' })).toBeVisible();
+  await myData.getByRole('button', { name: 'Slett kontoen min' }).click();
+  await expect(page.getByRole('dialog', { name: 'Slette kontoen din?' })).toBeVisible();
+  await page.getByRole('button', { name: 'Avbryt' }).click();
+  expect(errors, `page threw: ${errors.join(', ')}`).toEqual([]);
+});
+
+test('the membership card shows the code to scan and an unpaid season', async ({ page }) => {
+  const errors = collectPageErrors(page);
+  await stubSanityWithContent(page);
+  await stubSupabase(page, { isAdmin: false });
+
+  await page.goto(`${MEMBER_PORTAL}/medlemskort`);
+
+  const card = page.getByRole('region', { name: 'Medlemskort' });
+  await expect(card).toContainText('Ingrid Hetland');
+  await expect(card).toContainText('ikke betalt');
+  const code = page.getByRole('img', { name: 'QR-kode for medlemskortet til Ingrid Hetland' });
+  await expect(code.locator('path')).toHaveCount(1);
+  await expect(page.getByText('0123 4567 89ab cdef 0123 4567 89ab cdef')).toBeVisible();
   expect(errors, `page threw: ${errors.join(', ')}`).toEqual([]);
 });
 
@@ -75,7 +203,8 @@ test('the board portal opens on the overview, with the register summarised', asy
   const errors = collectPageErrors(page);
   // Real content, so the festival's localised title reaches the events panel.
   await stubSanityWithContent(page);
-  await stubSupabase(page);
+  // The three-member register these numbers are counted from, without the admin's own row.
+  await stubSupabase(page, { members: MEMBERS });
 
   await page.goto(BOARD_PORTAL);
 
@@ -102,7 +231,7 @@ test('the members tab renders real rows in Norwegian order, filtered from the UR
   page,
 }) => {
   const errors = collectPageErrors(page);
-  await stubSupabase(page);
+  await stubSupabase(page, { members: MEMBERS });
 
   await page.goto(`${BOARD_PORTAL}/medlemmer`);
 
@@ -187,7 +316,7 @@ test('retrying after a blip re-runs the loader and shows the portal', async ({ p
 
   // Revalidating rather than reloading is the behaviour under test: the visitor keeps their
   // place, and the loader runs again against a backend that now answers.
-  await expect(page.getByRole('heading', { level: 1, name: 'Velkommen, Ingrid!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hei, Ingrid!' })).toBeVisible();
 });
 
 // The board portal's gate (src/loaders/requireAdminSession.ts). A signed-in member is not a login
@@ -199,12 +328,12 @@ test('a member who is not an admin falls back to the member portal', async ({ pa
   await page.goto(BOARD_PORTAL);
 
   await expect(page).toHaveURL(`${MEMBER_PORTAL}?reason=not_admin`);
-  await expect(page.getByRole('heading', { level: 1, name: 'Velkommen, Ingrid!' })).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1, name: 'Hei, Ingrid!' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Styreportal' })).toHaveCount(0);
   // #82: the fallback used to be silent. A non-admin now sees why they landed here.
-  await expect(page.getByRole('status')).toHaveText(
-    'Du har ikke administratortilgang til styreportalen.',
-  );
+  await expect(
+    page.getByRole('status').filter({ hasText: 'Du har ikke administratortilgang' }),
+  ).toHaveText('Du har ikke administratortilgang til styreportalen.');
 });
 
 test('an admin who has not entered their code is asked for it', async ({ page }) => {
@@ -217,6 +346,92 @@ test('an admin who has not entered their code is asked for it', async ({ page })
     page.getByRole('heading', { level: 1, name: 'Bekreft at det er deg' }),
   ).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'Sekssifret kode' })).toBeFocused();
+});
+
+// Martin's report (8 Dec): after a correct password, on the code step, the header already greeted
+// him by name as if he were signed in. A password alone is not a sign-in for someone with a
+// second factor, so the header shows only the way to finish it, and nothing about the person,
+// until the code is in.
+test('a password alone shows no name or portal links until the code is entered', async ({
+  page,
+}) => {
+  const errors = collectPageErrors(page);
+  await stubSupabase(page, { signedIn: false, aal: 'aal1', hasFactor: true });
+  const factorId = '22222222-2222-4222-8222-222222222222';
+  const factor = {
+    id: factorId,
+    friendly_name: 'Autentiseringsapp 1',
+    factor_type: 'totp',
+    status: 'verified',
+    created_at: '2026-01-01T09:00:00Z',
+    updated_at: '2026-01-01T09:00:00Z',
+  };
+  await page.route('**://*.supabase.co/auth/v1/token?grant_type=password', (route) => {
+    const session = verifiedSession();
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...session, user: { ...session.user, factors: [factor] } }),
+    });
+  });
+  await page.route('**://*.supabase.co/auth/v1/factors/*/challenge', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        id: 'c1',
+        type: 'totp',
+        expires_at: Math.floor(Date.now() / 1000) + 300,
+      }),
+    }),
+  );
+  await page.route('**://*.supabase.co/auth/v1/factors/*/verify', async (route) => {
+    const raised = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.endsWith('-auth-token'))!;
+      return JSON.parse(localStorage.getItem(key)!);
+    });
+    return route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ ...raised, access_token: AAL2_TOKEN(raised.access_token) }),
+    });
+  });
+
+  await page.goto('/login');
+  await page.getByLabel('E-post').fill(AUTH_USER.email);
+  await page.getByLabel('Passord').fill('riktig-passord');
+  await page.getByRole('button', { name: 'Logg inn', exact: true }).click();
+
+  await expect(page).toHaveURL(/\/to-faktor\?neste=%2Fstyreportal$/);
+  const banner = page.getByRole('banner');
+  await expect(banner.getByRole('link', { name: 'Fullfør innlogging' })).toBeVisible();
+  await expect(banner.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+  await expect(banner.getByText(/Hei, |Ingrid/)).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Styreportal' })).toHaveCount(0);
+  await expect(page.getByRole('link', { name: 'Min side' })).toHaveCount(0);
+
+  await page.getByRole('textbox', { name: 'Sekssifret kode' }).fill('123456');
+  await page.getByRole('button', { name: 'Bekreft' }).click();
+
+  await expect(page).toHaveURL(BOARD_PORTAL);
+  await expect(banner.getByRole('button', { name: 'Hei, Ingrid' })).toBeVisible();
+  await expect(banner.getByRole('link', { name: 'Fullfør innlogging' })).toHaveCount(0);
+  expect(errors, `page threw: ${errors.join(', ')}`).toEqual([]);
+});
+
+test('a session that owes its code shows the way to finish, even on a public page', async ({
+  page,
+}) => {
+  await stubSupabase(page, { aal: 'aal1', hasFactor: true });
+
+  await page.goto('/');
+
+  const banner = page.getByRole('banner');
+  await expect(banner.getByRole('link', { name: 'Fullfør innlogging' })).toHaveAttribute(
+    'href',
+    '/to-faktor',
+  );
+  await expect(banner.getByText(/Hei, /)).toHaveCount(0);
 });
 
 test('a board portal registry failure is a fault, not a fallback', async ({ page }) => {
@@ -234,7 +449,7 @@ test('a board portal registry failure is a fault, not a fallback', async ({ page
 test('the overview survives a missing payment view and says so', async ({ page }) => {
   const errors = collectPageErrors(page);
   await stubSanityWithContent(page);
-  await stubSupabase(page, { fail: { member_season_status: 404 } });
+  await stubSupabase(page, { members: MEMBERS, fail: { member_season_status: 404 } });
 
   await page.goto(BOARD_PORTAL);
 

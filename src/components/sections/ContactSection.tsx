@@ -47,10 +47,9 @@ function without<T>(
  * keystroke. `Input`/`Textarea` already resolve `invalid` over `valid` on their own, so passing
  * both here is enough — a field mid-error from a submit attempt never also shows green.
  *
- * Delivery is a straight insert into `public.contact_messages` (see the migration this shipped
- * with) rather than an email — no provider is chosen yet (#133). No `.select()` on the insert:
- * the table's RLS policy gives an anonymous sender no read grant, so reading the row back
- * would fail even though the insert itself succeeded.
+ * Delivery goes through `public.submit_contact_message()` (migration `…_contact_inbox.sql`),
+ * which validates and rate limits on the server. The new page (`ContactPageRedesign`) replaces
+ * this one when the redesign goes live.
  *
  * `honeypot` (#202) is a field no real visitor can see or reach — zero-size, `tabIndex={-1}`,
  * `aria-hidden` — that a bot filling every input in the DOM will fill anyway. It isn't
@@ -62,6 +61,8 @@ function without<T>(
  */
 export default function ContactSection() {
   const formRef = useRef<HTMLFormElement>(null);
+  // When the form appeared, for the server's "faster than a person" check.
+  const [shownAt] = useState(() => Date.now());
   const [values, setValues] = useState<ContactValues>(EMPTY_VALUES);
   const [honeypot, setHoneypot] = useState('');
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
@@ -136,7 +137,7 @@ export default function ContactSection() {
     setLoading(true);
 
     try {
-      await createContactMessage(result.data);
+      await createContactMessage({ ...result.data, elapsedMs: Date.now() - shownAt });
       setValues(EMPTY_VALUES);
       setValidFields({});
       setSuccess(true);

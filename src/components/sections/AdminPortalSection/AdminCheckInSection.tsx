@@ -1,12 +1,14 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Alert } from '../../ui/Alert';
 import { Button } from '../../ui/Buttons';
 import EmptyState from '../../ui/EmptyState';
+import { IconButton } from '../../ui/IconButton';
 import { Input } from '../../ui/Input';
 import { StatTile } from '../../ui/StatTile';
 import { Tag } from '../../ui/Tag';
 import { linkClassesInherit } from '../../ui/Link';
+import CardScanner from './CardScanner';
 import { formatAdminEventDate, osloDate } from './eventDate';
 import type { AdminEvent } from '../../../sanity/queryHelpers/admin-events';
 import type { AdminSignup } from '../../../supabase/queryHelpers/getEventSignupsForAdmin';
@@ -17,7 +19,8 @@ import {
   undoCheckIn,
   type CheckInEvent,
 } from '../../../supabase/queryHelpers/checkIn';
-import { compareMemberNames, memberMatches } from '../../../utils/membership';
+import { lookupCard, type CardLookup } from '../../../supabase/queryHelpers/membershipCard';
+import { compareMemberNames, currentSeason, memberMatches } from '../../../utils/membership';
 
 type AdminCheckInSectionProps = {
   event: AdminEvent;
@@ -25,6 +28,10 @@ type AdminCheckInSectionProps = {
   checkedIn: string[];
   guests: number;
   signups: AdminSignup[];
+  /** For tests; the real lookup otherwise. */
+  lookup?: (token: string) => Promise<CardLookup | null>;
+  /** `paper`: the new design's door mode (docs/plans/redesign-board-portal.md, decision 7). */
+  look?: 'panel' | 'paper';
 };
 
 const MAX_GUESTS = 10000;
@@ -41,6 +48,8 @@ export default function AdminCheckInSection({
   checkedIn: initialCheckedIn,
   guests: initialGuests,
   signups,
+  lookup = lookupCard,
+  look = 'panel',
 }: AdminCheckInSectionProps) {
   const target: CheckInEvent = useMemo(
     () => ({ id: event._id, date: osloDate(event), category: event.category }),
@@ -50,6 +59,8 @@ export default function AdminCheckInSection({
   const [guests, setGuests] = useState(initialGuests);
   const [query, setQuery] = useState('');
   const [error, setError] = useState<string | null>(null);
+  // The result of the last card scan, so the door sees who it was without reading the list.
+  const [scanned, setScanned] = useState<{ tone: 'success' | 'info'; text: string } | null>(null);
   // Members with a write in flight. Their button is disabled until it settles, so an undo
   // cannot race the check-in it undoes.
   const [pending, setPending] = useState<ReadonlySet<string>>(() => new Set());
@@ -72,8 +83,10 @@ export default function AdminCheckInSection({
     ];
   }, [members, query, signedUp]);
 
-  const toggle = async (member: Member) => {
-    if (pending.has(member.id)) return;
+  const toggle = async (member: Member, fromScan = false): Promise<boolean> => {
+    if (pending.has(member.id)) return false;
+    // A tap in the list makes the last scan's message stale.
+    if (!fromScan) setScanned(null);
     const wasIn = checkedIn.has(member.id);
     const setBusy = (busy: boolean) =>
       setPending((prev) => {
@@ -96,13 +109,59 @@ export default function AdminCheckInSection({
     try {
       if (wasIn) await undoCheckIn(target.id, member.id);
       else await checkInMember(target, member.id);
+      return true;
     } catch {
       flip(wasIn);
       setError(
         `Kunne ikke ${wasIn ? 'angre innsjekken for' : 'sjekke inn'} ${member.name}. Sjekk nettet og prøv igjen.`,
       );
+      return false;
     } finally {
       setBusy(false);
+    }
+  };
+
+  // The lookup is a round trip; by the time it answers, the list may have changed. The card
+  // path reads the newest state and `toggle` through this ref, not the render it started in.
+  const latest = useRef({ checkedIn, pending, toggle });
+  useEffect(() => {
+    latest.current = { checkedIn, pending, toggle };
+  });
+
+  const checkInByCard = async (token: string) => {
+    setError(null);
+    setScanned(null);
+    let found: CardLookup | null;
+    try {
+      found = await lookup(token);
+    } catch {
+      setError('Kunne ikke slå opp medlemskortet. Sjekk nettet og prøv igjen, eller søk på navn.');
+      return;
+    }
+    if (!found) {
+      setError('Fant ingen med den koden. Søk på navn, eller be medlemmet åpne kortet på nytt.');
+      return;
+    }
+    const fullName = `${found.name} ${found.surname}`.trim();
+    if (found.status !== 'active') {
+      setError(`${fullName} er deaktivert og kan ikke sjekkes inn.`);
+      return;
+    }
+    const member = members.find((m) => m.id === found.memberId);
+    if (!member) {
+      // Added to the register after this page loaded.
+      setError(`${fullName} er ikke i listen på denne siden ennå. Last siden på nytt.`);
+      return;
+    }
+    const unpaid = found.seasonPaid ? '' : ` Ikke betalt for ${currentSeason()}.`;
+    const now = latest.current;
+    if (now.checkedIn.has(member.id)) {
+      setScanned({ tone: 'info', text: `${fullName} er allerede sjekket inn.${unpaid}` });
+      return;
+    }
+    if (now.pending.has(member.id)) return;
+    if (await now.toggle(member, true)) {
+      setScanned({ tone: 'success', text: `${fullName} er sjekket inn.${unpaid}` });
     }
   };
 
@@ -150,30 +209,71 @@ export default function AdminCheckInSection({
         </p>
       </div>
 
-      <div className="sm:max-w-aside grid grid-cols-2 gap-2">
-        <StatTile tone="light" value={checkedIn.size} label="Sjekket inn" aria-live="polite" />
-        <div className="flex flex-col gap-2">
-          <StatTile tone="light" value={guests} label="Gjester" aria-live="polite" />
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="tertiary"
-              size="md"
-              aria-label="Én gjest færre"
-              disabled={guests === 0}
-              onClick={() => changeGuests(-1)}
-            >
-              −
-            </Button>
-            <Button
-              variant="tertiary"
-              size="md"
-              aria-label="Én gjest til"
-              onClick={() => changeGuests(1)}
-            >
-              +
-            </Button>
+      {look === 'paper' ? (
+        // One hairline row instead of two tall tiles, so the scanner and search stay above the
+        // fold on a phone.
+        <div className="grid grid-cols-2 border-y border-black/20 dark:border-white/25">
+          <div className="flex flex-col-reverse gap-0.5 py-3">
+            <span className="font-body text-xs tracking-wide uppercase">Sjekket inn</span>
+            <span className="font-heading text-h2 leading-none font-extrabold" aria-live="polite">
+              {checkedIn.size}
+            </span>
+          </div>
+          <div className="flex items-center justify-between gap-2 border-l border-black/20 py-3 pl-4 dark:border-white/25">
+            <div className="flex flex-col-reverse gap-0.5">
+              <span className="font-body text-xs tracking-wide uppercase">Gjester</span>
+              <span className="font-heading text-h2 leading-none font-extrabold" aria-live="polite">
+                {guests}
+              </span>
+            </div>
+            <div className="flex gap-2">
+              <IconButton
+                icon="minus"
+                label="Én gjest færre"
+                variant="outline"
+                disabled={guests === 0}
+                onClick={() => changeGuests(-1)}
+              />
+              <IconButton
+                icon="add"
+                label="Én gjest til"
+                variant="outline"
+                onClick={() => changeGuests(1)}
+              />
+            </div>
           </div>
         </div>
+      ) : (
+        <div className="sm:max-w-aside grid grid-cols-2 gap-2">
+          <StatTile tone="light" value={checkedIn.size} label="Sjekket inn" aria-live="polite" />
+          <div className="flex flex-col gap-2">
+            <StatTile tone="light" value={guests} label="Gjester" aria-live="polite" />
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="tertiary"
+                size="md"
+                aria-label="Én gjest færre"
+                disabled={guests === 0}
+                onClick={() => changeGuests(-1)}
+              >
+                −
+              </Button>
+              <Button
+                variant="tertiary"
+                size="md"
+                aria-label="Én gjest til"
+                onClick={() => changeGuests(1)}
+              >
+                +
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div className="flex flex-col gap-2">
+        <CardScanner onCode={(token) => void checkInByCard(token)} />
+        {scanned && <Alert tone={scanned.tone}>{scanned.text}</Alert>}
       </div>
 
       <Input

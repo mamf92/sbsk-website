@@ -117,4 +117,13 @@ describe('GameCard', () => {
       expect(link.getAttribute('href')).toMatch(/^https:/);
     }
   });
+
+  it('says the discount on the card in the tile layout, and leaves it to the page in the list layout', () => {
+    const { rerender } = render(<GameCard {...baseProps} />);
+    expect(screen.getByText(/Medlemmer får/)).toBeInTheDocument();
+
+    rerender(<GameCard {...baseProps} layout="list" />);
+    expect(screen.queryByText(/Medlemmer får/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /Kjøp hos Outland/ })).toBeInTheDocument();
+  });
 });

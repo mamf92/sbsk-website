@@ -40,7 +40,7 @@ export interface FallbackGame {
 /**
  * The club's own collection, shown until the games are entered in the Studio. Same role as
  * `FALLBACK_HERO` in HomeHeroSection — real content wins the moment `games` from Sanity is
- * non-empty (see `OurGamesSection`).
+ * non-empty (see `toDisplayGames` in `gameCollection.ts`).
  *
  * `bggUrl` is the canonical `/boardgame/<id>/<slug>` page; BGG redirects on the slug, so the id
  * is the part that has to be right. `videoUrl` is a Watch It Played walkthrough where one was

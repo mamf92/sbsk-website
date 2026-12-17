@@ -7,7 +7,7 @@ select tests.seed();
 -- event participants (RSVP)
 select tests.authenticate_as('a@example.no');
 select lives_ok(
-  $$insert into public.event_participants (event_id, supabase_id, name, surname) values ('evt-1', auth.uid(), 'Anna', 'T')$$,
+  $$insert into public.event_participants (event_id, supabase_id) values ('evt-1', auth.uid())$$,
   'an active member signs up for an event'
 );
 select throws_ok(
@@ -15,9 +15,9 @@ select throws_ok(
   '42501', null, 'a member cannot sign someone else up'
 );
 select tests.authenticate_as('b@example.no');
-select is((select count(*)::int from public.event_participants), 1, 'active members see who is coming');
+select is((select count(*)::int from public.event_attendees), 1, 'active members see who is coming');
 select tests.authenticate_as('disabled@example.no');
-select is_empty('select * from public.event_participants', 'a disabled member sees no sign-ups');
+select is_empty('select * from public.event_attendees', 'a disabled member sees no sign-ups');
 select throws_ok(
   $$insert into public.event_participants (event_id, supabase_id) values ('evt-1', auth.uid())$$,
   '42501', null, 'a disabled member cannot sign up'
@@ -64,8 +64,8 @@ select is_empty('select * from public.attendance', 'a member does not see other 
 -- contact messages
 select tests.as_anon();
 select lives_ok(
-  $$insert into public.contact_messages (name, email, message) values ('Ola', 'ola@example.no', 'Hei!')$$,
-  'anyone can send a contact message'
+  $$select public.submit_contact_message('Ola', 'ola@example.no', 'Hei!', 'other', 'nb', '', 9000)$$,
+  'anyone can send a contact message (through submit_contact_message, see 13_contact_inbox)'
 );
 select tests.authenticate_as('admin@example.no', 'aal2');
 select is((select count(*)::int from public.contact_messages), 1, 'an admin at aal2 reads contact messages');

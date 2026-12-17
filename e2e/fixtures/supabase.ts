@@ -1,5 +1,6 @@
 import type { Page, Route } from '@playwright/test';
 import { AUTH_STORAGE_KEY, SUPABASE_URL } from './supabase-env';
+import { CURRENT_LEGAL_VERSION } from '../../src/utils/legal';
 
 // A Supabase stand-in for the e2e suite: a signed-in session in the browser, and a stub that
 // answers PostgREST by *reading the query the app sent* — table, `select`, filters — against
@@ -50,6 +51,10 @@ export const PROFILES = [
     bio: 'Styremedlem og turneringsansvarlig.',
     photo_url: null,
     locale: 'nb',
+    // Set up and accepted: otherwise every member route sends the session to /lag-medlemsprofil.
+    terms_accepted_version: CURRENT_LEGAL_VERSION,
+    terms_accepted_at: '2026-11-01T09:00:00Z',
+    show_in_attendee_lists: true,
   },
 ];
 
@@ -105,6 +110,28 @@ export const MEMBERS = [
   },
 ];
 
+/**
+ * The signed-in user's own register row (an admin, unpaid this season). Separate from `MEMBERS`
+ * so tests can name the other three; `stubSupabase` serves all four by default, because every
+ * member route reads its own row (`getMember`) and the board sees the whole register.
+ */
+export const SELF_MEMBER = {
+  id: 'aaaaaaaa-0000-4000-8000-0000000000aa',
+  name: 'Ingrid',
+  surname: 'Hetland',
+  phone: null,
+  email: AUTH_USER.email,
+  is_admin: true,
+  supabase_id: AUTH_USER.id,
+  status: 'active',
+  member_since: '2025-03-01',
+  disabled_at: null,
+  disabled_reason: null,
+  birth_year: null,
+  created_at: '2025-03-01T09:00:00Z',
+  member_card_token: '0123456789abcdef0123456789abcdef',
+};
+
 type Row = Record<string, unknown>;
 
 /**
@@ -123,6 +150,8 @@ export const SEASON_STATUS = [
 ];
 
 export interface SupabaseStubOptions {
+  /** Rows of `contact_messages` for the board's inbox («Meldinger»). */
+  contactMessages?: Row[];
   /** Seed a session into the browser. False leaves the visitor signed out. */
   signedIn?: boolean;
   /** Status for `GET /auth/v1/user`, which is what `supabase.auth.getUser()` calls. */
@@ -134,6 +163,8 @@ export interface SupabaseStubOptions {
   fail?: Record<string, number>;
   /** What the `member_is_admin()` RPC reports; the header probes it on every load. */
   isAdmin?: boolean;
+  /** What `member_is_active()` reports. False is a member the board has disabled. */
+  isActive?: boolean;
   /**
    * The session's assurance level, carried in the JWT's `aal` claim, and whether the user has
    * a verified TOTP factor. supabase-js computes `getAuthenticatorAssuranceLevel()` from these
@@ -141,13 +172,32 @@ export interface SupabaseStubOptions {
    */
   aal?: 'aal1' | 'aal2';
   hasFactor?: boolean;
+  /** What `my_badges()` returns: the member's badges, earned or not. */
+  badges?: Row[];
 }
+
+/** One earned and one locked badge, so Min side renders both states. */
+export const MY_BADGES: Row[] = [
+  { slug: 'first-roll', kind: 'auto', awarded_at: '2026-10-01T18:00:00Z', progress: 1, target: 1 },
+  { slug: 'regular', kind: 'auto', awarded_at: null, progress: 1, target: 10 },
+];
 
 /** Thrown when the app asks for something the stub cannot honestly answer. */
 class UnsupportedQuery extends Error {}
 
 function base64url(value: object): string {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
+}
+
+/** The `aal` claim of a `Bearer <jwt>` header; null for the publishable key or no header. */
+function tokenAal(authorization: string | undefined): string | null {
+  const payload = authorization?.replace(/^Bearer /, '').split('.')[1];
+  if (!payload) return null;
+  try {
+    return JSON.parse(Buffer.from(payload, 'base64url').toString()).aal ?? null;
+  } catch {
+    return null;
+  }
 }
 
 /**
@@ -226,12 +276,15 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     signedIn = true,
     authStatus = 200,
     profiles = PROFILES,
-    members = MEMBERS,
+    members = [...MEMBERS, SELF_MEMBER],
     seasonStatus = SEASON_STATUS,
     fail = {},
     isAdmin = true,
+    isActive = true,
     aal = 'aal2',
     hasFactor = aal === 'aal2',
+    badges = MY_BADGES,
+    contactMessages = [],
   } = options;
 
   const user = {
@@ -258,8 +311,13 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     member_season_status: seasonStatus,
     admin_event_signups: [],
     event_participants: [],
+    event_attendees: [],
     attendance: [],
     event_headcounts: [],
+    membership_applications: [],
+    contact_messages: contactMessages,
+    contact_message_notes: [],
+    member_badges: [],
   };
 
   // Registered first on purpose: Playwright hands a request to the most recently added matching
@@ -275,9 +333,21 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     const url = new URL(request.url());
     const path = url.pathname.replace('/rest/v1/', '');
 
+    // The second-factor gate (migration 20261208233000): an account with a verified factor gets
+    // nothing from the database until its token is aal2. Read from the request's own token, as
+    // the database does, because the code step swaps the token mid-test.
+    const owesCode = hasFactor && tokenAal(request.headers()['authorization']) !== 'aal2';
+
     if (path.startsWith('rpc/')) {
       const procedure = path.slice('rpc/'.length);
+      if (owesCode && (procedure === 'member_is_admin' || procedure === 'member_is_active')) {
+        return json(route, 200, false);
+      }
+      if (owesCode && procedure === 'my_badges') return json(route, 200, []);
       if (procedure === 'member_is_admin') return json(route, 200, isAdmin);
+      if (procedure === 'member_is_active') return json(route, 200, isActive);
+      if (procedure === 'my_badges') return json(route, 200, badges);
+      if (procedure === 'run_retention') return json(route, 200, {});
       return json(route, 404, { message: `e2e stub has no RPC "${procedure}"` });
     }
 
@@ -297,8 +367,9 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
       });
     }
 
-    const rows = tables[path];
-    if (!rows) return json(route, 404, { message: `e2e stub has no table "${path}"` });
+    const allRows = tables[path];
+    if (!allRows) return json(route, 404, { message: `e2e stub has no table "${path}"` });
+    const rows = owesCode ? [] : allRows;
 
     try {
       const select = url.searchParams.get('select') ?? '*';
@@ -315,7 +386,11 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
       if (request.method() === 'HEAD') {
         return route.fulfill({
           status: 200,
-          headers: { 'content-range': `*/${filtered.length}` },
+          // Exposed, or the browser hides it from a cross-origin fetch and the count reads null.
+          headers: {
+            'content-range': `*/${filtered.length}`,
+            'access-control-expose-headers': 'content-range',
+          },
           body: '',
         });
       }
@@ -374,4 +449,17 @@ export async function stubSupabase(page: Page, options: SupabaseStubOptions = {}
     },
     { key: AUTH_STORAGE_KEY, session, profile: profiles[0], admin: isAdmin },
   );
+}
+
+/** What `POST /auth/v1/verify` returns for a correct code: a fresh aal1 session. */
+export function verifiedSession() {
+  const expiresAt = Math.floor(Date.now() / 1000) + 3600;
+  return {
+    access_token: accessToken(expiresAt, 'aal1'),
+    token_type: 'bearer',
+    expires_in: 3600,
+    expires_at: expiresAt,
+    refresh_token: 'e2e-refresh-token',
+    user: { ...AUTH_USER, factors: [] },
+  };
 }

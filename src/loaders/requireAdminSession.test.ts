@@ -33,7 +33,22 @@ beforeEach(() => {
 describe('requireAdminSession', () => {
   it.each([
     ['signed out', null, false, null, '/login?reason=not_authenticated'],
-    ['a member', user, false, null, '/medlemsportal?reason=not_admin'],
+    [
+      'a member',
+      user,
+      false,
+      { currentLevel: 'aal1', nextLevel: 'aal1' },
+      '/medlemsportal?reason=not_admin',
+    ],
+    // The database does not name anyone an admin before the code (migration 20261208233000), so
+    // the code is asked for first. The other order sent a board member to Min side, and out.
+    [
+      'a board member who owes a code, still unnamed by the database',
+      user,
+      false,
+      { currentLevel: 'aal1', nextLevel: 'aal2' },
+      '/to-faktor?neste=%2Fstyreportal',
+    ],
     [
       'an admin with no authenticator',
       user,
@@ -54,6 +69,12 @@ describe('requireAdminSession', () => {
     getAssurance.mockResolvedValue(assurance);
 
     expect(await locationOf(() => requireAdminSession())).toBe(location);
+  });
+
+  it('does not ask the admin probe before the code is in', async () => {
+    getAssurance.mockResolvedValue({ currentLevel: 'aal1', nextLevel: 'aal2' });
+    await locationOf(() => requireAdminSession());
+    expect(isBoardAdmin).not.toHaveBeenCalled();
   });
 
   it('lets an admin at aal2 through', async () => {
@@ -78,7 +99,14 @@ describe('safeNextPath', () => {
     ['javascript:alert(1)', '/styreportal'],
     [null, '/styreportal'],
     ['', '/styreportal'],
+    ['/ok/\\evil', '/styreportal'],
+    ['/with space', '/styreportal'],
   ])('%s → %s', (input, expected) => {
     expect(safeNextPath(input)).toBe(expected);
+  });
+
+  it("uses the caller's fallback", () => {
+    expect(safeNextPath('//evil.example', '/medlemsportal')).toBe('/medlemsportal');
+    expect(safeNextPath('/kalender', '/medlemsportal')).toBe('/kalender');
   });
 });

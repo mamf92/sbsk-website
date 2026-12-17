@@ -20,6 +20,8 @@ export interface AdminEvent {
   location: string | null;
   slug: string | null;
   hasDetailPage: boolean;
+  /** A festival's days (`_key` is Spillbordet's scope); null for an event. */
+  days?: { _key: string; date: string }[] | null;
 }
 
 const ADMIN_EVENT_PROJECTION = `{
@@ -31,7 +33,8 @@ const ADMIN_EVENT_PROJECTION = `{
   "category": select(_type == "festival" => "festival", category),
   "location": coalesce(location, venue.name, days[0].venue.name),
   "slug": slug.current,
-  "hasDetailPage": select(_type == "festival" => true, hasDetailPage == true)
+  "hasDetailPage": select(_type == "festival" => true, hasDetailPage == true),
+  "days": days[]{ _key, date }
 }`;
 
 // `end >= $from` keeps an event that is under way; festivals compare dates, so `$fromDate`.
@@ -46,6 +49,10 @@ export const ADMIN_EVENTS_BETWEEN_QUERY = `*[
 ] | order(coalesce(eventStartTime, days[0].date) asc)${ADMIN_EVENT_PROJECTION}`;
 
 export const ADMIN_EVENT_BY_ID_QUERY = `*[_id == $id && _type in ["event", "festival"]][0]${ADMIN_EVENT_PROJECTION}`;
+
+export const ADMIN_UPCOMING_EVENTS_BY_ID_QUERY = `*[
+  _id in $ids && _type == "event" && eventEndTime >= $from
+] | order(eventStartTime asc)${ADMIN_EVENT_PROJECTION}`;
 
 const isoDate = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -78,4 +85,17 @@ export async function getCheckInEvents(days = 7, now = new Date()): Promise<Admi
 
 export async function getAdminEvent(id: string): Promise<AdminEvent | null> {
   return client.fetch<AdminEvent | null>(ADMIN_EVENT_BY_ID_QUERY, { id });
+}
+
+/** Upcoming events among `ids`, however far ahead: a member's own sign-ups on Min side. */
+export async function getUpcomingEventsByIds(
+  ids: string[],
+  now = new Date(),
+): Promise<AdminEvent[]> {
+  if (ids.length === 0) return [];
+  const events = await client.fetch<AdminEvent[] | null>(ADMIN_UPCOMING_EVENTS_BY_ID_QUERY, {
+    ids,
+    from: now.toISOString(),
+  });
+  return events ?? [];
 }
