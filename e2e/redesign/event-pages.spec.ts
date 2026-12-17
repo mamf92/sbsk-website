@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { UPCOMING_EVENT, stubSanityWithContent } from '../fixtures/sanity';
 
-// The new event and festival pages, as the /redesign/ preview builds them.
+// The new event and festival pages, as the new-design build shows them.
 
 test.beforeEach(async ({ page }) => {
   await page.route('**://*.supabase.co/**', (route) =>

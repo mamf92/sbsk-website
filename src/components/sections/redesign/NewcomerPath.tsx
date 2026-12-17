@@ -2,11 +2,12 @@ import { Link } from 'react-router-dom';
 import { SectionHeading } from '../../ui/SectionHeading';
 import { buttonClasses } from '../../ui/buttonClasses';
 import ArrowRight from '../../../assets/icons/arrows/arrowright.svg?react';
+import { GAME_NIGHT } from '../../../utils/clubFacts';
 
 const STEPS = [
   {
     title: 'Møt opp',
-    body: 'Annenhver torsdag på Byhaugkafeen fra klokka 17. Ingen påmelding.',
+    body: `${GAME_NIGHT.rhythm} på ${GAME_NIGHT.venue} fra ${GAME_NIGHT.from}. Ingen påmelding.`,
     tilt: '-rotate-2',
   },
   {

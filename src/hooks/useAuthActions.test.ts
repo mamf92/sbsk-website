@@ -20,4 +20,13 @@ describe('destinationAfterSignIn', () => {
       '/lag-medlemsprofil?neste=%2Fkalender',
     );
   });
+
+  it('sends a sign-in that owes an authenticator code to /to-faktor, keeping the next page', () => {
+    const owes = { isAdmin: false, needsOnboarding: false, needsSecondFactor: true };
+    expect(destinationAfterSignIn(owes)).toBe('/to-faktor?neste=%2Fstyreportal');
+    expect(destinationAfterSignIn(owes, '/medlemsportal')).toBe(
+      '/to-faktor?neste=%2Fmedlemsportal',
+    );
+    expect(destinationAfterSignIn(owes, '//evil.example')).toBe('/to-faktor?neste=%2Fstyreportal');
+  });
 });

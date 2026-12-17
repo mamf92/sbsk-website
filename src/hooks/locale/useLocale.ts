@@ -25,12 +25,20 @@ export function useLocale(): { locale: Locale; setLocale: (next: Locale) => void
 /** Whether this page is shown in English when chosen, so the toggle has something to switch. */
 export function useIsTranslatedRoute(): boolean {
   const { pathname } = useLocation();
+  return useIsTranslatedPathname(pathname);
+}
+
+/**
+ * `useIsTranslatedRoute` for a known pathname, or null outside a router (a form rendered on its
+ * own in a unit test), which is never translated.
+ */
+export function useIsTranslatedPathname(pathname: string | null): boolean {
   const shown = useSyncExternalStore(
     subscribeTranslatedContent,
     isTranslatedContentShown,
     isTranslatedContentShown,
   );
-  return i18nEnabled && shown && isTranslatedPath(safeDecode(pathname));
+  return i18nEnabled && shown && pathname !== null && isTranslatedPath(safeDecode(pathname));
 }
 
 /** Mount in a translated page's real content, never in its error or placeholder states. */

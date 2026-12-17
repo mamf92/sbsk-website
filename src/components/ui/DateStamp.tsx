@@ -5,6 +5,7 @@ import {
   osloDateKey,
   weekdayAbbreviation,
 } from '../../utils/eventDateFormat';
+import type { Locale } from '../../utils/locale';
 
 /**
  * A date stamped onto a poster: weekday, a big day number and the month on an orange block,
@@ -15,15 +16,17 @@ export function DateStamp({
   start,
   end,
   className = '',
+  locale = 'nb',
 }: {
   start: Date;
   end?: Date;
   className?: string;
+  locale?: Locale;
 }) {
   const span = end && osloDateKey(end) !== osloDateKey(start);
   const label = span
-    ? `${formatDayLong(start, 'nb')} til ${formatDayLong(end, 'nb')}`
-    : formatDayLong(start, 'nb');
+    ? `${formatDayLong(start, locale)} ${locale === 'en' ? 'to' : 'til'} ${formatDayLong(end, locale)}`
+    : formatDayLong(start, locale);
   return (
     <span
       role="img"
@@ -31,16 +34,16 @@ export function DateStamp({
       className={`bg-orange text-darkestblue border-darkestblue tilt-left-lg flex w-20 flex-col items-center border-2 py-2 shadow-[4px_4px_0_var(--color-darkestblue)] ${className}`}
     >
       <span className="font-heading text-xs font-extrabold tracking-[0.16em] uppercase">
-        {weekdayAbbreviation(start)}
+        {weekdayAbbreviation(start, locale)}
       </span>
       <span className="font-heading text-4xl leading-none font-extrabold">
         {dayOfMonth(start)}
         {span && <span className="text-xl">–{dayOfMonth(end)}</span>}
       </span>
       <span className="font-heading text-xs font-extrabold tracking-[0.16em] uppercase">
-        {span && monthAbbreviation(start) !== monthAbbreviation(end)
-          ? `${monthAbbreviation(start)}–${monthAbbreviation(end)}`
-          : monthAbbreviation(span ? end : start)}
+        {span && monthAbbreviation(start, locale) !== monthAbbreviation(end, locale)
+          ? `${monthAbbreviation(start, locale)}–${monthAbbreviation(end, locale)}`
+          : monthAbbreviation(span ? end : start, locale)}
       </span>
     </span>
   );

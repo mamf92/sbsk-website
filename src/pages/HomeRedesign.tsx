@@ -2,7 +2,7 @@ import { useLoaderData } from 'react-router-dom';
 import type { HomeRedesignData } from '../loaders/home-redesign-loader';
 import { NextEventHero } from '../components/sections/redesign/NextEventHero';
 import { NewcomerPath } from '../components/sections/redesign/NewcomerPath';
-import { NoticeBoard } from '../components/sections/redesign/NoticeBoard';
+import { NoticeBoard, NoticeNote } from '../components/sections/redesign/NoticeBoard';
 import { PosterGrid } from '../components/sections/redesign/UpcomingHighlights';
 import { MemberCorner } from '../components/sections/redesign/MemberCorner';
 import { SectionHeading } from '../components/ui/SectionHeading';
@@ -12,10 +12,11 @@ import { useAuth } from '../hooks/authContext/authContext';
 import { useRsvp } from '../hooks/useRsvp';
 import { useMemberHome } from '../hooks/useMemberHome';
 import { useUnreadPosts } from '../hooks/useUnreadPosts';
-import { memberPortalEnabled } from '../utils/featureFlags';
+import { useFrontPageV1 } from '../hooks/useFrontPageV1';
+import { eventSignupEnabled, memberPortalEnabled } from '../utils/featureFlags';
 import {
   eventHighlights,
-  nextGameNight,
+  isSpecialEvent,
   upcomingEvents,
   visitorAttendance,
   takesClubSignUp,
@@ -24,29 +25,47 @@ import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
 
 /**
  * The new front page (round 3, behind `redesignEnabled`). Answers the first question most
- * visitors have, «when can I just come?», before anything else: the next game night is the hero.
- * Then the way in for newcomers, the club's notice board, and the special events to plan for.
+ * visitors have, «what is on next?», before anything else: the next event of any kind is the hero,
+ * split with the club's latest news (the v1 hero, adopted 10 Dec 2026). Then the way in for newcomers,
+ * the club's notice board, and the special events to plan for.
  *
  * A signed-in member sees the same page with their own state swapped in: a greeting and sign-up
  * on the hero, their card, numbers and badges instead of «Tre trekk», «Ny» on unread posts, and
  * sign-up with who is coming on the posters.
  */
 export default function HomeRedesign() {
-  const { homeHero, posts, postsFailed, events, eventsFailed } =
+  const { homeHero, posts, postsFailed, pinnedPost, events, eventsFailed } =
     useLoaderData() as HomeRedesignData;
+  const v1 = useFrontPageV1();
   const { isAuthenticated, user } = useAuth();
   const member = memberPortalEnabled && isAuthenticated && !!user;
   const now = new Date();
-  const next = nextGameNight(events, now);
+  // «Neste arrangement» is the first event coming up, of any kind (Martin, 4 Dec 2026; on the
+  // default page too since 10 Dec).
+  const next = upcomingEvents(events, now)[0] ?? null;
   const later = upcomingEvents(events, now)
     .filter((event) => event !== next)
     .slice(0, 3);
-  const highlights = eventHighlights(events, now).slice(0, 3);
+  // Name what the next event is. A festival day stands for the whole festival.
+  const festival = next?.festivalDay
+    ? eventHighlights(events, now).find((h) => h.key === `festival:${next.festival?.slug}`)
+    : undefined;
+  // The hero's event is not a poster as well, as the hero's post is not on Oppslagstavla.
+  const highlights = eventHighlights(events, now)
+    .filter((h) => h !== festival && h.event !== next)
+    .slice(0, 3);
+  const headline = next
+    ? festival
+      ? { title: festival.title, end: festival.end, href: festival.href }
+      : { title: isSpecialEvent(next) ? next.title : 'Spillkveld' }
+    : undefined;
 
   const rsvpEvents = [next, ...highlights.map((h) => h.event)].filter(
     (event): event is CalendarEventTypes => !!event && !event.festivalDay,
   );
-  const rsvp = useRsvp(member ? rsvpEvents : []);
+  // Sign-up buttons and «N kommer» only with event sign-up on (src/config/features.ts).
+  const signUp = member && eventSignupEnabled;
+  const rsvp = useRsvp(signUp ? rsvpEvents : []);
   const home = useMemberHome(member);
   const isNew = useUnreadPosts(member);
   const firstName = user?.name?.trim() || home?.me?.name || '';
@@ -60,6 +79,11 @@ export default function HomeRedesign() {
         ? 'Første kveld? Velkommen!'
         : `Kveld nr. ${checkIns + 1} for deg!`;
 
+  // The «Forsidenyhet» post (or the newest) stands beside the next event, and Oppslagstavla
+  // below shows the others, so the same note never appears twice.
+  const frontPost = pinnedPost ?? posts[0] ?? null;
+  const boardPosts = frontPost ? posts.filter((post) => post._id !== frontPost._id) : posts;
+
   return (
     <div className="dark:bg-darkestblue bg-white">
       <h1 className="sr-only">Stavanger Brettspillklubb</h1>
@@ -69,6 +93,18 @@ export default function HomeRedesign() {
         failed={eventsFailed}
         photo={homeHero?.image}
         now={now}
+        headline={headline}
+        note={
+          frontPost ? (
+            <NoticeNote
+              post={frontPost}
+              tilt="tilt-right"
+              lead
+              fresh={isNew(frontPost)}
+              headingLevel={2}
+            />
+          ) : undefined
+        }
         member={
           member
             ? {
@@ -82,7 +118,7 @@ export default function HomeRedesign() {
                   </p>
                 ) : null,
                 actions:
-                  next && takesClubSignUp(next, now) ? (
+                  signUp && next && takesClubSignUp(next, now) ? (
                     <div className="pt-2">
                       <EventSignUp event={next} rsvp={rsvp} size="lg" />
                     </div>
@@ -92,8 +128,17 @@ export default function HomeRedesign() {
             : undefined
         }
       />
-      {member ? <MemberCorner name={fullName} home={home} /> : <NewcomerPath />}
-      <NoticeBoard posts={posts} failed={postsFailed} isNew={isNew} />
+      {/* «Tre trekk» ends in «Bli medlem» and belongs with the member features: /v2/ only
+          (Martin, 15 Dec 2026). */}
+      {member ? (
+        <MemberCorner name={fullName} home={home} />
+      ) : (
+        memberPortalEnabled && !v1 && <NewcomerPath />
+      )}
+      {/* With one post, it stands in the hero and the board would be an empty band. */}
+      {(boardPosts.length > 0 || postsFailed) && (
+        <NoticeBoard posts={boardPosts} failed={postsFailed} isNew={isNew} />
+      )}
       {highlights.length > 0 && (
         <section
           aria-labelledby="hoydepunkter"
@@ -112,12 +157,12 @@ export default function HomeRedesign() {
           <PosterGrid
             highlights={highlights}
             attendance={(h) =>
-              member && h.event && takesClubSignUp(h.event, now)
+              signUp && h.event && takesClubSignUp(h.event, now)
                 ? `${rsvp.attendeesOf(h.event._id).length} kommer`
                 : visitorAttendance(h)
             }
             actions={(h) =>
-              member && h.event && takesClubSignUp(h.event, now) ? (
+              signUp && h.event && takesClubSignUp(h.event, now) ? (
                 <EventSignUp event={h.event} rsvp={rsvp} size="md" />
               ) : undefined
             }

@@ -1,5 +1,7 @@
 import { useLoaderData } from 'react-router-dom';
 import TwoFactorSection from '../components/sections/TwoFactorSection';
+import { TwoFactorSetupRedesign } from '../components/sections/redesign/member/AccountPagesRedesign';
+import { redesignEnabled } from '../utils/featureFlags';
 import type { TwoFactorSetupData } from '../loaders/two-factor-loaders';
 
 /**
@@ -10,6 +12,11 @@ import type { TwoFactorSetupData } from '../loaders/two-factor-loaders';
  */
 export default function TwoFactorSetup() {
   const { enrollment, next, addingBackup } = useLoaderData() as TwoFactorSetupData;
+  if (redesignEnabled) {
+    return (
+      <TwoFactorSetupRedesign enrollment={enrollment} next={next} addingBackup={addingBackup} />
+    );
+  }
 
   return (
     <div className="dark:bg-darkestblue flex h-full min-h-[85vh] w-full flex-col items-center bg-white">

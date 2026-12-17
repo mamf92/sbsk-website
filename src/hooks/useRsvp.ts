@@ -8,6 +8,7 @@ import {
   type EventAttendee,
 } from '../supabase/queryHelpers/eventParticipants';
 import type { AvatarStackPerson } from '../components/ui/AvatarStack';
+import { eventSignupEnabled } from '../utils/featureFlags';
 
 /**
  * Attendance for every event on the page, held in one place rather than per card, because the
@@ -18,6 +19,8 @@ export function useRsvp(events: CalendarEventTypes[]) {
   const [participants, setParticipants] = useState<Record<string, EventAttendee[]>>({});
   const [pending, setPending] = useState<Record<string, boolean>>({});
   const [errors, setErrors] = useState<Record<string, string | null>>({});
+  // Bumped by `reload()`, when a sign-up changed elsewhere (a seat at Spillbordet signs you up).
+  const [version, setVersion] = useState(0);
 
   // `event._id` values, joined into a string so the effect's dependency is stable across
   // re-renders that pass an equal-but-new `events` array — an array itself would never satisfy
@@ -29,7 +32,8 @@ export function useRsvp(events: CalendarEventTypes[]) {
     .join(',');
 
   useEffect(() => {
-    if (!isAuthenticated) {
+    // With event sign-up switched off (src/config/features.ts) nothing is read or shown.
+    if (!isAuthenticated || !eventSignupEnabled) {
       setParticipants({});
       return;
     }
@@ -45,7 +49,7 @@ export function useRsvp(events: CalendarEventTypes[]) {
     return () => {
       cancelled = true;
     };
-  }, [eventIdsKey, isAuthenticated]);
+  }, [eventIdsKey, isAuthenticated, version]);
 
   const attendeesOf = (eventId: string): EventAttendee[] => participants[eventId] ?? [];
 
@@ -54,7 +58,7 @@ export function useRsvp(events: CalendarEventTypes[]) {
 
   async function toggle(eventId: string) {
     const supabaseId = user?.supabase_id;
-    if (!user || !supabaseId || pending[eventId]) return;
+    if (!eventSignupEnabled || !user || !supabaseId || pending[eventId]) return;
 
     const previous = attendeesOf(eventId);
     const leaving = previous.some((p) => p.supabase_id === supabaseId);
@@ -97,13 +101,14 @@ export function useRsvp(events: CalendarEventTypes[]) {
   }
 
   return {
-    loggedIn: isAuthenticated,
+    loggedIn: isAuthenticated && eventSignupEnabled,
     authResolved,
     attendeesOf,
     isAttending,
     toggle,
     pending,
     errors,
+    reload: () => setVersion((v) => v + 1),
   };
 }
 

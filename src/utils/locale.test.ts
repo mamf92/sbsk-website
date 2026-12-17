@@ -59,14 +59,27 @@ describe('the locale store', () => {
 });
 
 describe('isTranslatedPath', () => {
-  it.each(['/board-game-masters', '/arrangementer/hostturnering', '/arrangementer/bgm-xix/'])(
-    '%s is translated',
-    (path) => expect(isTranslatedPath(path)).toBe(true),
-  );
-  it.each(['/', '/kalender', '/arrangementer', '/om-oss', '/arrangementer/a/b'])(
-    '%s is not',
-    (path) => expect(isTranslatedPath(path)).toBe(false),
-  );
+  it.each([
+    '/board-game-masters',
+    '/arrangementer/hostturnering',
+    '/arrangementer/bgm-xix/',
+    '/kontakt-oss',
+    '/medlemsportal',
+    '/medlemsportal/merker',
+    '/medlemsportal/innstillinger',
+    '/medlemsportal/arrangementer/spillkveld',
+    '/login',
+    '/lag-medlemsprofil',
+  ])('%s is translated', (path) => expect(isTranslatedPath(path)).toBe(true));
+  it.each([
+    '/',
+    '/kalender',
+    '/arrangementer',
+    '/om-oss',
+    '/arrangementer/a/b',
+    '/medlemsportal/annet',
+    '/styreportal',
+  ])('%s is not', (path) => expect(isTranslatedPath(path)).toBe(false));
 });
 
 describe('getInitialLocale with the flag off', () => {

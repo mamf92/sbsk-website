@@ -19,7 +19,8 @@ import {
 } from '../../../supabase/queryHelpers/memberAuth';
 import type { Profile } from '../../../supabase/queryHelpers/getProfile';
 import { downloadJson } from '../../../utils/downloadJson';
-import { CODE_INVALID, norwegianErrorMessage } from '../../../utils/errorMessage';
+import { errorMessage } from '../../../utils/errorMessage';
+import { useMemberT } from '../../../i18n';
 
 /** The calls this panel makes; the real ones unless a test passes its own. */
 export type MyDataActions = {
@@ -63,9 +64,43 @@ export default function MyDataPanel({
   profile: Profile;
   actions?: MyDataActions;
 }) {
+  const { t } = useMemberT();
+  return (
+    <Panel title={t('data.title')} className="md:col-span-2">
+      <MyDataControls profile={profile} actions={actions} />
+    </Panel>
+  );
+}
+
+/**
+ * The text and the two buttons, without the panel. The new design's settings list uses the two
+ * halves in rows of their own (`DownloadMyData`, `DeleteMyAccount`).
+ */
+export function MyDataControls({
+  profile,
+  actions = realActions,
+}: {
+  profile: Profile;
+  actions?: MyDataActions;
+}) {
+  return (
+    <DownloadMyData actions={actions}>
+      <DeleteMyAccount profile={profile} actions={actions} />
+    </DownloadMyData>
+  );
+}
+
+/** «Last ned mine data»: what the file holds, and the button. `children` sit beside it. */
+export function DownloadMyData({
+  actions = realActions,
+  children,
+}: {
+  actions?: MyDataActions;
+  children?: React.ReactNode;
+}) {
+  const { t, locale } = useMemberT();
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
-  const [deleting, setDeleting] = useState(false);
 
   const download = async () => {
     setDownloading(true);
@@ -75,8 +110,8 @@ export default function MyDataPanel({
     } catch (err) {
       setDownloadError(
         errorText(err).includes('rate_limited')
-          ? 'Du lastet ned dataene dine for litt siden. Vent ti minutter og prøv igjen.'
-          : norwegianErrorMessage(err, 'Vi fikk ikke laget filen. Prøv igjen.'),
+          ? t('data.rateLimited')
+          : errorMessage(err, t('data.downloadFailed'), locale),
       );
     } finally {
       setDownloading(false);
@@ -84,11 +119,8 @@ export default function MyDataPanel({
   };
 
   return (
-    <Panel title="Dine data" className="md:col-span-2">
-      <p>
-        Last ned en fil med alt klubben har lagret om deg: medlemskap, profil, påmeldinger,
-        innsjekk, merker og betalinger.
-      </p>
+    <>
+      <p>{t('data.intro')}</p>
       {downloadError && <Alert>{downloadError}</Alert>}
       <div className="flex flex-col gap-3 sm:flex-row">
         <Button
@@ -98,12 +130,29 @@ export default function MyDataPanel({
           loading={downloading}
           onClick={() => void download()}
         >
-          Last ned mine data
+          {t('data.download')}
         </Button>
-        <Button type="button" variant="danger" size="md" onClick={() => setDeleting(true)}>
-          Slett kontoen min
-        </Button>
+        {children}
       </div>
+    </>
+  );
+}
+
+/** «Slett kontoen min» and the dialog it opens. */
+export function DeleteMyAccount({
+  profile,
+  actions = realActions,
+}: {
+  profile: Profile;
+  actions?: MyDataActions;
+}) {
+  const { t } = useMemberT();
+  const [deleting, setDeleting] = useState(false);
+  return (
+    <>
+      <Button type="button" variant="danger" size="md" onClick={() => setDeleting(true)}>
+        {t('data.delete.button')}
+      </Button>
       {deleting && (
         <DeleteAccountDialog
           profile={profile}
@@ -111,7 +160,7 @@ export default function MyDataPanel({
           onClose={() => setDeleting(false)}
         />
       )}
-    </Panel>
+    </>
   );
 }
 
@@ -126,6 +175,7 @@ function DeleteAccountDialog({
   actions: MyDataActions;
   onClose: () => void;
 }) {
+  const { t, locale } = useMemberT();
   const navigate = useNavigate();
   const wordId = useId();
   const codeId = useId();
@@ -134,7 +184,9 @@ function DeleteAccountDialog({
   const [code, setCode] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const confirmed = word.trim().toUpperCase() === 'SLETT';
+  const confirmWord = t('data.delete.word');
+  // The word is the visitor's language's; the database always gets its own «SLETT» below.
+  const confirmed = word.trim().toUpperCase() === confirmWord;
 
   // The check comes first: a refused erasure (old sign-in, last admin) must not have removed
   // the photos already.
@@ -156,17 +208,15 @@ function DeleteAccountDialog({
   const fail = async (err: unknown) => {
     const text = errorText(err);
     if (text.includes('last_admin')) {
-      setError(
-        'Du er den siste aktive administratoren. Gjør en annen i styret til administrator først.',
-      );
+      setError(t('data.delete.lastAdmin'));
     } else if (text.includes('reauth_required')) {
       try {
         await askForCode();
       } catch (sendError) {
-        setError(norwegianErrorMessage(sendError, 'Vi fikk ikke sendt koden. Prøv igjen.'));
+        setError(errorMessage(sendError, t('data.delete.sendFailed'), locale));
       }
     } else {
-      setError(norwegianErrorMessage(err, 'Vi fikk ikke slettet kontoen. Prøv igjen.'));
+      setError(errorMessage(err, t('data.delete.failed'), locale));
     }
   };
 
@@ -191,7 +241,7 @@ function DeleteAccountDialog({
     try {
       await actions.verifyCode(profile.email, code);
     } catch (err) {
-      setError(norwegianErrorMessage(err, CODE_INVALID));
+      setError(errorMessage(err, t('data.delete.codeInvalid'), locale));
       setBusy(false);
       return;
     }
@@ -209,7 +259,7 @@ function DeleteAccountDialog({
     try {
       await actions.sendCode(profile.email);
     } catch (err) {
-      setError(norwegianErrorMessage(err, 'Vi fikk ikke sendt koden. Prøv igjen.'));
+      setError(errorMessage(err, t('data.delete.sendFailed'), locale));
     }
   };
 
@@ -221,25 +271,18 @@ function DeleteAccountDialog({
       className="border border-white/50"
       onClick={onClose}
     >
-      Avbryt
+      {t('data.delete.cancel')}
     </Button>
   );
 
   return (
-    <Dialog title="Slette kontoen din?" onClose={onClose}>
+    <Dialog title={t('data.delete.title')} onClose={onClose}>
       {step === 'confirm' ? (
         <form className="flex flex-col gap-4" onSubmit={(e) => void confirm(e)}>
-          <p>
-            Vi sletter profilen, bildet, påmeldingene, innsjekkene og merkene dine, og du står ikke
-            lenger i medlemslisten. Medlemskapet ditt slutter, og innbetalt kontingent refunderes
-            ikke.
-          </p>
-          <p>
-            Betalinger beholder vi i fem år fordi bokføringsloven krever det, men uten kobling til
-            deg. Vil du ha en kopi først, last ned dataene dine før du sletter.
-          </p>
+          <p>{t('data.delete.what')}</p>
+          <p>{t('data.delete.payments')}</p>
           <div className="flex flex-col gap-1">
-            <label htmlFor={wordId}>Skriv SLETT for å bekrefte</label>
+            <label htmlFor={wordId}>{t('data.delete.confirmLabel', { word: confirmWord })}</label>
             <Input
               id={wordId}
               name="confirm"
@@ -257,18 +300,15 @@ function DeleteAccountDialog({
               size="md"
               loading={busy}
             >
-              Slett kontoen min
+              {t('data.delete.button')}
             </Button>
           </div>
         </form>
       ) : (
         <form className="flex flex-col gap-4" onSubmit={(e) => void verify(e)}>
-          <p>
-            For å være sikre på at det er du, har vi sendt en kode til {profile.email}. Skriv den
-            inn for å slette kontoen.
-          </p>
+          <p>{t('data.delete.codeSent', { email: profile.email })}</p>
           <div className="flex flex-col gap-1">
-            <label htmlFor={codeId}>Kode fra e-posten</label>
+            <label htmlFor={codeId}>{t('data.delete.codeLabel')}</label>
             <Input
               id={codeId}
               name="code"
@@ -286,7 +326,7 @@ function DeleteAccountDialog({
             className="self-start"
             onClick={() => void resend()}
           >
-            Send ny kode
+            {t('data.delete.resend')}
           </Button>
           <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
             {cancel}
@@ -296,7 +336,7 @@ function DeleteAccountDialog({
               size="md"
               loading={busy}
             >
-              Slett kontoen min
+              {t('data.delete.button')}
             </Button>
           </div>
         </form>

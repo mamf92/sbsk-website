@@ -12,10 +12,13 @@ import HomeRedesign from './pages/HomeRedesign';
 import { initTheme } from './utils/theme';
 import { initMotion } from './utils/motion';
 import { recoverFromStaleChunks } from './utils/staleChunkReload';
+import { captureInstallPrompt, registerServiceWorker } from './utils/pwa';
 import { restoreGithubPagesRoute } from './utils/githubPagesRedirect';
 import StudioRoute from './pages/StudioRoute';
 import RouteError from './components/sections/RouteError';
 import RouteFallback from './components/sections/RouteFallback';
+import ForwardToV2 from './pages/ForwardToV2';
+import { isV2Build, MEMBER_PATHS, PORTAL_PATHS } from './utils/v2Address';
 import { homeLoader } from './loaders/home-loader';
 import { homeRedesignLoader } from './loaders/home-redesign-loader';
 import { eventsListLoader } from './sanity/queryHelpers/events';
@@ -29,16 +32,25 @@ import {
   adminCheckInEventLoader,
   adminCheckInListLoader,
   adminMembersLoader,
+  adminMessagesLoader,
   adminOverviewLoader,
   adminPortalLoader,
+  boardBandLoader,
 } from './loaders/admin-portal-loaders';
 import { memberPortalLoader } from './loaders/member-portal-loader';
+import { memberEventLoader } from './loaders/member-event-loader';
 import { memberOverviewLoader } from './loaders/member-overview-loader';
 import { memberCardLoader } from './loaders/member-card-loader';
 import { onboardingLoader } from './loaders/onboarding-loader';
 import { twoFactorChallengeLoader, twoFactorSetupLoader } from './loaders/two-factor-loaders';
 import { newPasswordLoader } from './loaders/new-password-loader';
-import { memberPortalEnabled, portalRoutesEnabled, redesignEnabled } from './utils/featureFlags';
+import {
+  badgesEnabled,
+  gameTablesEnabled,
+  memberPortalEnabled,
+  portalRoutesEnabled,
+  redesignEnabled,
+} from './utils/featureFlags';
 
 // Every page below the home page is its own chunk. Lighthouse measured ~58% of the entry bundle
 // unused on the home page (#222) — that was thirteen other pages' markup and component trees,
@@ -59,6 +71,8 @@ const BoardGameMasters = React.lazy(() => import('./pages/BoardGameMasters'));
 const OurGames = React.lazy(() => import('./pages/OurGames'));
 const GamesRedesign = React.lazy(() => import('./pages/GamesRedesign'));
 const AboutUs = React.lazy(() => import('./pages/AboutUs'));
+const AboutUsRedesign = React.lazy(() => import('./pages/AboutUsRedesign'));
+const ContactUsRedesign = React.lazy(() => import('./pages/ContactUsRedesign'));
 const ContactUs = React.lazy(() => import('./pages/ContactUs'));
 const BecomeAMember = React.lazy(() => import('./pages/BecomeAMember'));
 const Event = React.lazy(() => import('./pages/SingleEventPage'));
@@ -73,9 +87,23 @@ const MemberPortal = React.lazy(() => import('./pages/MemberPortal'));
 const MemberOverview = React.lazy(() => import('./pages/MemberOverview'));
 const MemberCard = React.lazy(() => import('./pages/MemberCard'));
 const MemberSettings = React.lazy(() => import('./pages/MemberSettings'));
+const MemberEvent = React.lazy(() => import('./pages/MemberEventPage'));
+const MemberPortalRedesign = React.lazy(() => import('./pages/MemberPortalRedesign'));
+const MemberOverviewRedesign = React.lazy(() => import('./pages/MemberOverviewRedesign'));
+const MemberBadges = React.lazy(() => import('./pages/MemberBadges'));
+const MemberCardRedesign = React.lazy(() => import('./pages/MemberCardRedesign'));
+const MemberSettingsRedesign = React.lazy(() => import('./pages/MemberSettingsRedesign'));
+const LoginRedesign = React.lazy(() => import('./pages/LoginRedesign'));
+const RegisterRedesign = React.lazy(() => import('./pages/RegisterRedesign'));
 const BoardPortal = React.lazy(() => import('./pages/BoardPortal'));
+const BoardPortalRedesign = React.lazy(() => import('./pages/BoardPortalRedesign'));
+const AdminOverviewRedesign = React.lazy(() => import('./pages/AdminOverviewRedesign'));
+const AdminMembersRedesign = React.lazy(() => import('./pages/AdminMembersRedesign'));
+const AdminCheckInListRedesign = React.lazy(() => import('./pages/AdminCheckInListRedesign'));
+const AdminCheckInRedesign = React.lazy(() => import('./pages/AdminCheckInRedesign'));
 const AdminOverview = React.lazy(() => import('./pages/AdminOverview'));
 const AdminMembers = React.lazy(() => import('./pages/AdminMembers'));
+const AdminMessages = React.lazy(() => import('./pages/AdminMessages'));
 const AdminCheckInList = React.lazy(() => import('./pages/AdminCheckInList'));
 const AdminCheckIn = React.lazy(() => import('./pages/AdminCheckIn'));
 const ForgotPassword = React.lazy(() => import('./pages/ForgotPassword'));
@@ -93,6 +121,8 @@ restoreGithubPagesRoute();
 initTheme();
 initMotion();
 recoverFromStaleChunks();
+captureInstallPrompt();
+void registerServiceWorker();
 
 const router = createBrowserRouter(
   [
@@ -116,10 +146,10 @@ const router = createBrowserRouter(
           // provided to render during initial hydration" (#222). Attached here rather than to
           // the shell route for the same reason as the errorElement: a fallback on the route
           // above would replace `<App />` and blank the header and footer on every cold load.
-          hydrateFallbackElement: <RouteFallback />,
+          hydrateFallbackElement: <RouteFallback screen />,
           children: [
-            // The new front page and calendar replace today's only in the /redesign/ preview
-            // build (`VITE_ENABLE_REDESIGN`, see `.github/actions/build-site`).
+            // The new front page and calendar replace the old ones where `newDesign` is on (the MVP and
+            // /v2/; `VITE_ENABLE_REDESIGN`, see src/config/features.ts).
             redesignEnabled
               ? { index: true, element: <HomeRedesign />, loader: homeRedesignLoader }
               : { index: true, element: <Home />, loader: homeLoader },
@@ -143,8 +173,15 @@ const router = createBrowserRouter(
                     currentUrl.pathname !== nextUrl.pathname,
                 }
               : { path: 'våre-spill', element: <OurGames />, loader: ourGamesLoader },
-            { path: 'om-oss', element: <AboutUs />, loader: aboutUsLoader },
-            { path: 'kontakt-oss', element: <ContactUs /> },
+            {
+              path: 'om-oss',
+              element: redesignEnabled ? <AboutUsRedesign /> : <AboutUs />,
+              loader: aboutUsLoader,
+            },
+            {
+              path: 'kontakt-oss',
+              element: redesignEnabled ? <ContactUsRedesign /> : <ContactUs />,
+            },
             { path: 'bli-medlem', element: <BecomeAMember />, loader: becomeAMemberLoader },
             { path: 'arrangementer', element: <Events />, loader: eventsListLoader },
             { path: 'arrangementer/:id', element: <Event />, loader: arrangementLoader },
@@ -187,7 +224,7 @@ const router = createBrowserRouter(
               ? [
                   {
                     path: 'lag-medlemsprofil',
-                    element: <Register />,
+                    element: redesignEnabled ? <RegisterRedesign /> : <Register />,
                     loader: onboardingLoader,
                   },
                   { path: 'personvern', element: <PrivacyPolicy /> },
@@ -197,35 +234,105 @@ const router = createBrowserRouter(
               : []),
             ...(portalRoutesEnabled
               ? [
-                  { path: 'login', element: <Login /> },
+                  { path: 'login', element: redesignEnabled ? <LoginRedesign /> : <Login /> },
                   { path: 'glemt-passord', element: <ForgotPassword /> },
                   { path: 'nytt-passord', element: <NewPassword />, loader: newPasswordLoader },
-                  {
-                    id: 'member-portal',
-                    path: 'medlemsportal',
-                    element: <MemberPortal />,
-                    loader: memberPortalLoader,
-                    children: [
-                      { index: true, element: <MemberOverview />, loader: memberOverviewLoader },
-                      { path: 'medlemskort', element: <MemberCard />, loader: memberCardLoader },
-                      { path: 'innstillinger', element: <MemberSettings /> },
-                    ],
-                  },
+                  // An event's member page with Spillbordet (docs/plans/phase-7-spillbordet.md):
+                  // every event, the level 1 game nights included. New design only, like
+                  // Spillbordet itself; members only (requireMember in the loader).
+                  ...(redesignEnabled && gameTablesEnabled
+                    ? [
+                        {
+                          path: 'medlemsportal/arrangementer/:id',
+                          element: <MemberEvent />,
+                          loader: memberEventLoader,
+                        },
+                      ]
+                    : []),
+                  // Min side in the new design (docs/plans/redesign-member-portal.md) gets its
+                  // own «Merker» tab; the live portal keeps the badges on its overview.
+                  redesignEnabled
+                    ? {
+                        id: 'member-portal',
+                        path: 'medlemsportal',
+                        element: <MemberPortalRedesign />,
+                        loader: memberPortalLoader,
+                        children: [
+                          {
+                            index: true,
+                            element: <MemberOverviewRedesign />,
+                            loader: memberOverviewLoader,
+                          },
+                          ...(badgesEnabled ? [{ path: 'merker', element: <MemberBadges /> }] : []),
+                          {
+                            path: 'medlemskort',
+                            element: <MemberCardRedesign />,
+                            loader: memberCardLoader,
+                          },
+                          { path: 'innstillinger', element: <MemberSettingsRedesign /> },
+                        ],
+                      }
+                    : {
+                        id: 'member-portal',
+                        path: 'medlemsportal',
+                        element: <MemberPortal />,
+                        loader: memberPortalLoader,
+                        children: [
+                          {
+                            index: true,
+                            element: <MemberOverview />,
+                            loader: memberOverviewLoader,
+                          },
+                          {
+                            path: 'medlemskort',
+                            element: <MemberCard />,
+                            loader: memberCardLoader,
+                          },
+                          { path: 'innstillinger', element: <MemberSettings /> },
+                        ],
+                      },
+                  // The board portal in the new design (docs/plans/redesign-board-portal.md):
+                  // same URLs, loaders and gate; the band reads what is waiting on the board.
                   {
                     path: 'styreportal',
-                    element: <BoardPortal />,
-                    loader: adminPortalLoader,
+                    element: redesignEnabled ? <BoardPortalRedesign /> : <BoardPortal />,
+                    loader: redesignEnabled ? boardBandLoader : adminPortalLoader,
                     children: [
-                      { index: true, element: <AdminOverview />, loader: adminOverviewLoader },
-                      { path: 'medlemmer', element: <AdminMembers />, loader: adminMembersLoader },
+                      {
+                        index: true,
+                        element: redesignEnabled ? <AdminOverviewRedesign /> : <AdminOverview />,
+                        loader: adminOverviewLoader,
+                      },
+                      {
+                        path: 'medlemmer',
+                        element: redesignEnabled ? <AdminMembersRedesign /> : <AdminMembers />,
+                        loader: adminMembersLoader,
+                      },
+                      {
+                        // One route for the list and an open message, so opening a message
+                        // keeps the list mounted. Only an action (revalidate) reloads it.
+                        path: 'meldinger/:id?',
+                        element: <AdminMessages />,
+                        loader: adminMessagesLoader,
+                        shouldRevalidate: ({
+                          currentUrl,
+                          nextUrl,
+                          defaultShouldRevalidate,
+                        }: ShouldRevalidateFunctionArgs) =>
+                          currentUrl.pathname === nextUrl.pathname && defaultShouldRevalidate,
+                      },
                       {
                         path: 'innsjekk',
-                        element: <AdminCheckInList />,
+                        element: redesignEnabled ? (
+                          <AdminCheckInListRedesign />
+                        ) : (
+                          <AdminCheckInList />
+                        ),
                         loader: adminCheckInListLoader,
                       },
                       {
                         path: 'innsjekk/:eventId',
-                        element: <AdminCheckIn />,
+                        element: redesignEnabled ? <AdminCheckInRedesign /> : <AdminCheckIn />,
                         loader: adminCheckInEventLoader,
                       },
                     ],
@@ -241,6 +348,14 @@ const router = createBrowserRouter(
                     loader: twoFactorSetupLoader,
                   },
                 ]
+              : []),
+            // The MVP has no sign-in (src/config/features.ts): its old sign-in and member addresses,
+            // bookmarks and emailed links included, open the same page in /v2/.
+            ...(!isV2Build
+              ? [
+                  ...(memberPortalEnabled ? [] : MEMBER_PATHS),
+                  ...(portalRoutesEnabled ? [] : PORTAL_PATHS),
+                ].map((path) => ({ path, element: <ForwardToV2 /> }))
               : []),
             { path: 'studio/*', element: <StudioRoute /> },
             { path: '*', element: <NotFound /> },

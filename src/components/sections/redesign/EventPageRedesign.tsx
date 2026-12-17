@@ -14,12 +14,17 @@ import { SectionHeading } from '../../ui/SectionHeading';
 import { SponsorLine } from '../../ui/Sponsors';
 import { RelatedPosts } from '../../ui/RelatedPosts';
 import { EventSignUp } from './EventSignUp';
+import { GameFloorSection } from './GameFloorSection';
 import { useCalendarLabels, useEventsT } from '../../../i18n';
 import { pickLocale } from '../../../i18n/pickLocale';
 import { useLocale, useTranslatedContent } from '../../../hooks/locale/useLocale';
 import { useAuth } from '../../../hooks/authContext/authContext';
 import { useRsvp } from '../../../hooks/useRsvp';
-import { memberPortalEnabled } from '../../../utils/featureFlags';
+import {
+  eventSignupEnabled,
+  gameTablesEnabled,
+  memberPortalEnabled,
+} from '../../../utils/featureFlags';
 import { countdownLabel } from '../../../utils/eventHighlights';
 import { googleMapsUrl } from '../../../utils/mapUrl';
 import type { IcsEventInput } from '../../../utils/ics';
@@ -73,7 +78,7 @@ export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
   const state = signupState(signup, now);
   const dropIn = state === 'dropIn' || state === 'none';
   const member = memberPortalEnabled && isAuthenticated && !!user;
-  const clubSignUp = member && dropIn;
+  const clubSignUp = member && dropIn && eventSignupEnabled;
   const rsvp = useRsvp(clubSignUp ? [event] : []);
   const signupUrl = safeExternalUrl(signup?.url);
   const canSignUp = state === 'open' && !!signupUrl;
@@ -363,6 +368,16 @@ export function EventPageRedesign({ event }: { event: CalendarEventTypes }) {
           className={`print:hidden ${hasDetails ? 'lg:col-span-2' : ''}`}
         />
       </div>
+
+      {member && gameTablesEnabled && !past && (
+        <div className="max-w-shell text-darkestblue mx-auto px-4 pb-12 sm:px-6 dark:text-white">
+          <GameFloorSection
+            eventId={event._id}
+            signUp={event.signup?.method !== 'spond'}
+            onSignUpChanged={rsvp.reload}
+          />
+        </div>
+      )}
     </div>
   );
 }

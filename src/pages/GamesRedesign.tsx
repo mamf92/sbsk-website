@@ -93,7 +93,6 @@ export default function GamesRedesign() {
   return (
     <div className="dark:bg-darkestblue min-h-[60vh] bg-white">
       <PageTitleBand
-        width="content"
         title={gamesHero?.title || 'Brettspill'}
         intro={
           gamesHero?.subtitle ||
@@ -119,7 +118,7 @@ export default function GamesRedesign() {
         </PaperNote>
       </PageTitleBand>
 
-      <div className="max-w-content text-darkestblue mx-auto flex flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 dark:text-white">
+      <div className="max-w-shell text-darkestblue mx-auto flex flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 dark:text-white">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-x-6">
             <ChipGroup label="Nivå">
