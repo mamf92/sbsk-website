@@ -49,6 +49,9 @@ Motion tokens live there too (`--duration-base`, `--transition-snappy`, `--shado
 which owns the brand's hover/press micro-interaction. An element takes `lift` _instead of_
 `transition-colors`/`transition`, never both. See `docs/DESIGN_LANGUAGE.md`.
 
+Redesigning a page set, or the shell (header, footer, error pages), follows
+`docs/plans/redesign-playbook.md`, designer runthroughs included.
+
 Dark mode is class-based via a custom variant: `@custom-variant dark (&:where(.dark, .dark *))`.
 The `dark` class goes on `<html>`; `src/utils/theme.ts` owns reading, applying and persisting it.
 Style dark states with `dark:` and never toggle the class outside `theme.ts`.
@@ -68,6 +71,10 @@ Imported as React components through SVGR with a `?react` suffix:
 lives in `src/vite-env.d.ts`.
 
 ## Environment
+
+Feature flags: every switch lives in `src/config/features.ts` and is read through
+`src/utils/featureFlags.ts`. Hide unfinished work behind a flag; never rely on one for access
+control. See `docs/FEATURE_FLAGS.md`. The move to stavangerbrettspillklubb.no: `docs/LAUNCH_DOMAIN.md`.
 
 Only `VITE_*` variables reach the client via `import.meta.env` — never put a secret in one.
 `VITE_BASE` is `/` locally and `/sbsk-website/` on Pages; it feeds both Vite's `base` and the

@@ -6,6 +6,7 @@ import { Alert } from '../components/ui/Alert';
 import { PortalTabs } from '../components/ui/PortalTabs';
 import type { MemberPortalData } from '../loaders/member-portal-loader';
 import { useMemberT } from '../i18n';
+import { badgesEnabled } from '../utils/featureFlags';
 import { useTranslatedContent } from '../hooks/locale/useLocale';
 
 /**
@@ -22,7 +23,7 @@ export default function MemberPortalRedesign() {
   const notAdmin = searchParams.get('reason') === 'not_admin';
   const tabs = [
     { to: '/medlemsportal', label: t('tabs.overview'), end: true },
-    { to: '/medlemsportal/merker', label: t('tabs.badges') },
+    ...(badgesEnabled ? [{ to: '/medlemsportal/merker', label: t('tabs.badges') }] : []),
     { to: '/medlemsportal/medlemskort', label: t('tabs.card') },
     { to: '/medlemsportal/innstillinger', label: t('tabs.settings') },
   ];
