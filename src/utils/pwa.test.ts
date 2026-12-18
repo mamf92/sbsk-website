@@ -93,3 +93,13 @@ describe('applyUpdate', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('watchForNewBuild', () => {
+  it('does nothing outside a production build', async () => {
+    const fetchMock = vi.fn();
+    vi.stubGlobal('fetch', fetchMock);
+    const { watchForNewBuild } = await import('./pwa');
+    watchForNewBuild();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+});

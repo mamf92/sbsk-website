@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { pwaEnabled } from './featureFlags';
+import { BUILD_ID } from './buildInfo';
 
 // Everything the page needs to know about the installed-app side of the site: the update
 // prompt and the install prompt. The service worker itself is src/sw.ts.
@@ -9,6 +10,8 @@ import { pwaEnabled } from './featureFlags';
 type Listener = () => void;
 
 let updateReady = false;
+/** The page knows of a new build only through version.json, not from a waiting worker. */
+let learnedFromVersionFile = false;
 let applyUpdateFn: ((reload?: boolean) => Promise<void>) | undefined;
 const updateListeners = new Set<Listener>();
 
@@ -63,6 +66,47 @@ async function removeOwnServiceWorker(): Promise<void> {
   }
 }
 
+/**
+ * Offers a reload when the site has been deployed again since this page loaded. Works with or
+ * without a service worker, which the MVP at the root does not have: GitHub Pages lets a browser
+ * keep `index.html` for 10 minutes, and a tab that stays open never looks again. Asks for
+ * `version.json` (written by vite.config.ts) when the tab comes back to the front and every
+ * 30 minutes while it is open. A failed request says nothing, so offline never shows the toast.
+ */
+export const BUILD_CHECK_MS = 30 * 60 * 1000;
+
+export function watchForNewBuild(): void {
+  if (!import.meta.env.PROD || typeof document === 'undefined') return;
+  if (BUILD_ID === 'lokal' || BUILD_ID === 'dev') return;
+  const check = async () => {
+    if (updateReady) return;
+    try {
+      const url = new URL(
+        'version.json',
+        new URL(import.meta.env.BASE_URL, window.location.origin),
+      );
+      url.searchParams.set('t', String(Date.now()));
+      const response = await fetch(url, { cache: 'no-store' });
+      if (!response.ok) return;
+      const data: unknown = await response.json();
+      const latest = (data as { build?: unknown } | null)?.build;
+      if (typeof latest === 'string' && latest && latest !== BUILD_ID) {
+        learnedFromVersionFile = true;
+        setUpdateReady(true);
+      }
+    } catch {
+      /* offline, or not JSON: stay quiet */
+    }
+  };
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') void check();
+  });
+  window.setInterval(() => {
+    if (document.visibilityState === 'visible') void check();
+  }, BUILD_CHECK_MS);
+  void check();
+}
+
 /** How long to wait for the new worker to take over before reloading anyway. */
 const UPDATE_FALLBACK_MS = 3000;
 
@@ -81,6 +125,9 @@ export function applyUpdate(): void {
     reloaded = true;
     window.location.reload();
   };
+  // No worker waiting (the MVP has none, or the page learned of the new build from version.json):
+  // a plain reload fetches the new index.html.
+  if (learnedFromVersionFile && !applyUpdateFn) return reload();
   navigator.serviceWorker?.addEventListener('controllerchange', reload, { once: true });
   window.setTimeout(reload, UPDATE_FALLBACK_MS);
   // `false`: the plugin does not reload; `reload` above does, once.

@@ -21,7 +21,11 @@ const NAVIGATION_TIMEOUT_MS = 3000;
 const DAY = 24 * 60 * 60;
 
 cleanupOutdatedCaches();
-precacheAndRoute(self.__WB_MANIFEST);
+// `directoryIndex: ''` (off): by default Workbox also answers the bare address (`/v2/`) straight from
+// the precache, cache first, because index.html is in it. That route is registered before the page
+// load route below, so the front page was always the version from the visitor's last update, until
+// they pressed «Oppdater». Page loads must reach the network-first route instead.
+precacheAndRoute(self.__WB_MANIFEST, { directoryIndex: '' });
 
 // A new worker waits until the visitor presses "Oppdater" in the toast (src/utils/pwa.ts).
 self.addEventListener('message', (event) => {
@@ -33,20 +37,32 @@ clientsClaim();
 // later without seeing this.
 registerRoute(({ url }) => url.hostname.endsWith('.supabase.co'), new NetworkOnly());
 
-// Page loads: the network first, then the precached shell. The shell also answers when the host
-// replies 404, which is what GitHub Pages does for every client route (public/404.html is the
-// first-visit workaround; an installed visitor never needs it).
+// Page loads: the network first, then the precached shell. GitHub Pages answers every client route
+// with a 404 (public/404.html is the first-visit workaround), so a non-OK answer is not a reason to
+// use the precached shell yet: ask for the current index.html first. The precached copy is only
+// for when there is no network at all, and may be old.
+async function fetchWithTimeout(url: string): Promise<Response | null> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
+  try {
+    // `no-cache`: ask the server whether the file changed. GitHub Pages lets a browser keep
+    // a page for 10 minutes, which is how a fresh deploy stayed hidden.
+    return await fetch(url, { cache: 'no-cache', signal: controller.signal });
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 registerRoute(
   ({ request, url }) => request.mode === 'navigate' && !url.pathname.includes('/studio'),
   async ({ request }) => {
-    try {
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), NAVIGATION_TIMEOUT_MS);
-      const response = await fetch(request, { signal: controller.signal });
-      clearTimeout(timer);
-      if (response.ok) return response;
-    } catch {
-      /* offline or slow: fall through to the shell */
+    const page = await fetchWithTimeout(request.url);
+    if (page?.ok) return page;
+    if (page) {
+      const shell = await fetchWithTimeout(new URL('index.html', self.registration.scope).href);
+      if (shell?.ok) return shell;
     }
     return (
       (await matchPrecache('index.html')) ??

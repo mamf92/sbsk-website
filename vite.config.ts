@@ -1,3 +1,4 @@
+import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -118,6 +119,35 @@ function retiredServiceWorker(): Plugin {
   };
 }
 
+// The build's own id, written to version.json. A page that has been open for days asks for this
+// file, and offers a reload when it names a newer build (src/utils/pwa.ts, `watchForNewBuild`).
+// The checked-out commit, not GITHUB_SHA: the nightly rebuild checks out an older commit than the
+// one the workflow runs on, and the same code must give the same id.
+function buildId(): string {
+  try {
+    return execSync('git rev-parse HEAD', { stdio: ['ignore', 'pipe', 'ignore'] })
+      .toString()
+      .trim()
+      .slice(0, 7);
+  } catch {
+    return (process.env.GITHUB_SHA ?? 'lokal').slice(0, 7);
+  }
+}
+
+function versionFile(id: string): Plugin {
+  return {
+    name: 'sbsk-version-file',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({
+        type: 'asset',
+        fileName: 'version.json',
+        source: JSON.stringify({ build: id }),
+      });
+    },
+  };
+}
+
 // What the worker never precaches: the Studio-only chunks (filled in by `studioOnlyChunks` once the
 // bundle exists, which is why this stays one shared array) and 404.html. The worker answers every
 // page load with index.html, and the /v2/ build deletes its 404.html (only the root one is served
@@ -135,7 +165,7 @@ export default defineConfig(({ mode, command }) => {
     define: {
       // The commit only, no build time: the nightly rebuild of the same commit must give
       // identical files, or every installed app would be offered an «update» each day.
-      __BUILD_ID__: JSON.stringify((process.env.GITHUB_SHA ?? 'lokal').slice(0, 7)),
+      __BUILD_ID__: JSON.stringify(buildId()),
     },
     plugins: [
       tailwindcss(),
@@ -145,6 +175,7 @@ export default defineConfig(({ mode, command }) => {
       // will live in it. `registerType: 'prompt'`: a new version waits for the visitor's OK.
       studioOnlyChunks(precacheIgnores),
       ...(features.app ? [] : [retiredServiceWorker()]),
+      versionFile(buildId()),
       VitePWA({
         // Off: no worker, no manifest, no precache. `virtual:pwa-register` still resolves.
         disable: !features.app,
