@@ -12,3 +12,16 @@ export const CLUB_EMAIL_HREF = `mailto:${CLUB_EMAIL}`;
 
 /** The club's Facebook group, where most members talk between game nights. */
 export const CLUB_FACEBOOK_URL = 'https://www.facebook.com/groups/1699569943629396';
+
+/**
+ * Spond is where the club sends notices about game nights, changes and events. A visitor joins
+ * the group in the app with this code (shown on /bli-medlem).
+ */
+export const SPOND_GROUP_CODE = 'CAMVT';
+/** Spond's own site, with the app store links. */
+export const SPOND_URL = 'https://www.spond.com/';
+/**
+ * The group's own invite link, once the board has it. While null, /bli-medlem offers Spond's
+ * site instead, and the code does the joining.
+ */
+export const SPOND_GROUP_URL: string | null = null;

@@ -294,5 +294,29 @@
     "ios4": "Trykk «Legg til».",
     "ios5": "Åpne SBSK fra Hjem-skjermen.",
     "iosNote": "På iPhone virker varsler bare når du åpner appen fra Hjem-skjermen. Du trenger iOS 16.4 eller nyere."
+  },
+  "joinPage": {
+    "eyebrow": "Bli medlem",
+    "title": "Bli med i klubben",
+    "lead": "Innmeldingen på nett kommer snart. Til da følger du oss på Spond og kommer innom en spillkveld. Der ordner vi medlemskapet.",
+    "other": {
+      "title": "Andre måter",
+      "nights": "Kom innom en spillkveld. Du trenger ikke melde deg på.",
+      "calendarLink": "Se kalender",
+      "email": "Send oss en e-post"
+    },
+    "spond": {
+      "title": "Følg oss på Spond",
+      "intro": "Vi bruker Spond til beskjeder om klubbkvelder, endringer og arrangementer.",
+      "step1": "Last ned Spond-appen.",
+      "step2": "Registrer deg.",
+      "step3": "Bli med i gruppen med koden:",
+      "copy": "Kopier koden",
+      "copied": "Kopiert!",
+      "failed": "Vi fikk ikke kopiert. Skriv inn koden selv.",
+      "openGroup": "Åpne Spond-gruppen",
+      "openSpond": "Gå til Spond",
+      "newTab": "(åpnes i ny fane)"
+    }
   }
 }

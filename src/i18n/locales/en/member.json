@@ -294,5 +294,29 @@
     "ios4": "Tap “Add”.",
     "ios5": "Open SBSK from your Home Screen.",
     "iosNote": "On iPhone, notifications only work when you open the app from the Home Screen. You need iOS 16.4 or newer."
+  },
+  "joinPage": {
+    "eyebrow": "Join",
+    "title": "Join the club",
+    "lead": "Online sign-up is coming soon. Until then, follow us on Spond and drop by a game night. We sort out the membership there.",
+    "other": {
+      "title": "Other ways",
+      "nights": "Drop by a game night. No sign-up needed.",
+      "calendarLink": "See calendar",
+      "email": "Send us an email"
+    },
+    "spond": {
+      "title": "Follow us on Spond",
+      "intro": "We use Spond for notices about club nights, changes and events.",
+      "step1": "Download the Spond app.",
+      "step2": "Sign up.",
+      "step3": "Join the group with the code:",
+      "copy": "Copy the code",
+      "copied": "Copied!",
+      "failed": "We could not copy it. Type the code yourself.",
+      "openGroup": "Open the Spond group",
+      "openSpond": "Go to Spond",
+      "newTab": "(opens in a new tab)"
+    }
   }
 }

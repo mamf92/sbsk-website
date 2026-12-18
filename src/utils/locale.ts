@@ -43,6 +43,8 @@ const TRANSLATED_PATHS = [
   /^\/(glemt-passord|nytt-passord|to-faktor(\/oppsett)?)\/?$/,
   /^\/login\/?$/,
   /^\/lag-medlemsprofil\/?$/,
+  // Only the Spond page (sign-up off) marks its content; the application form stays Norwegian.
+  /^\/bli-medlem\/?$/,
 ];
 
 export function isTranslatedPath(pathname: string): boolean {
