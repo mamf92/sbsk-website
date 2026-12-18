@@ -44,6 +44,19 @@ describe('JoinViaSpondSection', () => {
     );
   });
 
+  it('opens the club group by default', () => {
+    render(
+      <MemoryRouter initialEntries={['/bli-medlem']}>
+        <JoinViaSpondSection />
+      </MemoryRouter>,
+    );
+    expect(screen.getByRole('link', { name: /Åpne Spond-gruppen/ })).toHaveAttribute(
+      'href',
+      'https://spond.com/invite/CAMVT',
+    );
+    expect(screen.getByText(/se hvem som kommer til spillkvelder/)).toBeInTheDocument();
+  });
+
   it('opens the group once it has an invite link', () => {
     renderPage('https://example.com/group');
     expect(screen.getByRole('link', { name: /Åpne Spond-gruppen/ })).toHaveAttribute(
