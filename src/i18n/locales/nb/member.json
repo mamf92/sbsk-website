@@ -298,7 +298,7 @@
   "joinPage": {
     "eyebrow": "Bli medlem",
     "title": "Bli med i klubben",
-    "lead": "Innmeldingen på nett kommer snart. Til da følger du oss på Spond og kommer innom en spillkveld. Der ordner vi medlemskapet.",
+    "lead": "Innmeldingen på nett kommer snart. Til da følger du oss på Spond og kommer innom en spillkveld.",
     "other": {
       "title": "Andre måter",
       "nights": "Kom innom en spillkveld. Du trenger ikke melde deg på.",
@@ -314,7 +314,7 @@
       "copy": "Kopier koden",
       "copied": "Kopiert!",
       "failed": "Vi fikk ikke kopiert. Skriv inn koden selv.",
-      "openGroup": "Åpne Spond-gruppen",
+      "openGroup": "Last ned/Åpne Spond",
       "openSpond": "Gå til Spond",
       "newTab": "(åpnes i ny fane)"
     }

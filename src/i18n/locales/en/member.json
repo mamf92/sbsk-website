@@ -298,7 +298,7 @@
   "joinPage": {
     "eyebrow": "Join",
     "title": "Join the club",
-    "lead": "Online sign-up is coming soon. Until then, follow us on Spond and drop by a game night. We sort out the membership there.",
+    "lead": "Online sign-up is coming soon. Until then, follow us on Spond and drop by a game night.",
     "other": {
       "title": "Other ways",
       "nights": "Drop by a game night. No sign-up needed.",
@@ -314,7 +314,7 @@
       "copy": "Copy the code",
       "copied": "Copied!",
       "failed": "We could not copy it. Type the code yourself.",
-      "openGroup": "Open the Spond group",
+      "openGroup": "Download/Open Spond",
       "openSpond": "Go to Spond",
       "newTab": "(opens in a new tab)"
     }

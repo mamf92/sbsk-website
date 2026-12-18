@@ -50,7 +50,7 @@ describe('JoinViaSpondSection', () => {
         <JoinViaSpondSection />
       </MemoryRouter>,
     );
-    expect(screen.getByRole('link', { name: /Åpne Spond-gruppen/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Last ned\/Åpne Spond/ })).toHaveAttribute(
       'href',
       'https://spond.com/invite/CAMVT',
     );
@@ -59,7 +59,7 @@ describe('JoinViaSpondSection', () => {
 
   it('opens the group once it has an invite link', () => {
     renderPage('https://example.com/group');
-    expect(screen.getByRole('link', { name: /Åpne Spond-gruppen/ })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: /Last ned\/Åpne Spond/ })).toHaveAttribute(
       'href',
       'https://example.com/group',
     );
