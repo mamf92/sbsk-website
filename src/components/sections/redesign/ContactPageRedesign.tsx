@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Alert, FieldError } from '../../ui/Alert';
+import { Alert } from '../../ui/Alert';
+import { FormField } from '../../ui/FormField';
 import { Button } from '../../ui/Buttons';
 import { ChoiceChips } from '../../ui/ChoiceChips';
 import { Eyebrow } from '../../ui/Eyebrow';
@@ -311,7 +312,7 @@ function ContactSheet({
             )}
           </div>
 
-          <Field
+          <FormField
             id="contact-name"
             label={t('form.name')}
             error={errors.name}
@@ -331,7 +332,7 @@ function ContactSheet({
             }
           />
 
-          <Field
+          <FormField
             id="contact-email"
             label={t('form.email')}
             hint={t('form.emailHint')}
@@ -355,7 +356,7 @@ function ContactSheet({
             }
           />
 
-          <Field
+          <FormField
             id="contact-message"
             label={t('form.message')}
             error={errors.message}
@@ -406,40 +407,6 @@ function ContactSheet({
           </div>
         </form>
       )}
-    </div>
-  );
-}
-
-function Field({
-  id,
-  label,
-  hint,
-  error,
-  input,
-  after,
-}: {
-  id: string;
-  label: string;
-  hint?: string;
-  error?: string;
-  input: React.ReactNode;
-  after?: React.ReactNode;
-}) {
-  return (
-    <div className="flex w-full flex-col gap-2">
-      <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="font-body text-sm">
-          {label}
-        </label>
-        {hint && (
-          <span id={`${id}-hint`} className="font-body text-xs text-gray-500">
-            {hint}
-          </span>
-        )}
-      </div>
-      {input}
-      {error && <FieldError id={`${id}-error`}>{error}</FieldError>}
-      {after}
     </div>
   );
 }

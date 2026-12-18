@@ -1,9 +1,9 @@
 # Image and poster design language
 
 How the club's AI-made images and posters look, and how to get them without the usual AI
-flaws. The admin page (`/styreportal`, «Plakat-prompt») builds the prompt below from the event's
-title, date, time and place and copies it, so the board pastes it into their own AI tool and gets
-a finished poster back. The site never calls an AI API.
+flaws. The board portal (`/styreportal`, «Lag plakat») builds the prompt below from what the board
+types and copies it, so the board pastes it into their own AI tool and gets one finished poster
+back. The site never calls an AI API.
 The prompt lives in `src/utils/posterPrompt.ts`; keep it and this file in step.
 
 ## The look
@@ -27,9 +27,24 @@ The prompt lives in `src/utils/posterPrompt.ts`; keep it and this file in step.
 
 ## The house prompt
 
-The builder writes the instruction to design a finished poster, the exact text lines (`Title:`,
-`Date:`, `Time:`, `Place:`, empty ones left out), then the style, the typography rules and the
-format (portrait A-format 1:1.414, or landscape 16:9/3:2):
+Every field in the form is optional, and an empty one is left out of the prompt, never printed
+as a placeholder. The builder writes, in this order:
+
+1. The instruction to make one finished poster, with the exact text lines in quotes (`Title:`,
+   `Sentence:`, `Date:`, `Time:`, `Place:`). With no text at all it asks for a text-free poster
+   picture with free navy space instead.
+2. «Motiv og stemning», the board's free text, as the motif and mood to show and never to print.
+   The style rules below win where the two conflict.
+3. The style paragraph below.
+4. The typography rules, with a size and colour hierarchy for only the lines that are there.
+5. The format and size: portrait 2:3 (1024 x 1536 px) or landscape 3:2 (1536 x 1024 px) for an
+   image, A4 (210 x 297 mm) for a PDF.
+6. The output rule: exactly ONE file of the chosen type (PNG image by default, or a single-page
+   PDF), no extra proof or artwork-only file, no bleed or crop marks, and no follow-up questions.
+   Without it, agent-style tools returned a print PDF with bleed plus a text-free PNG (18 Dec 2026).
+
+Text tips the form gives the board: a short title and one short sentence work; long sentences
+are often misspelled, so the form warns past 6 words or 40 characters.
 
 > Flat vector-style illustration with a soft paper-like texture, calm and uncluttered. Palette strictly limited to deep navy #002F5F (background, about 60%), darkest navy #031F3B (shadows), warm orange #F29D35 (accent), dark orange #CB7925 (secondary accent) and cream #FAF3E4 (highlights). No other colours. Soft light from the upper left, gentle shadows, no glow, no gradients beyond subtle shading. Straight-on or slightly elevated view, ONE clear focal object, two or three simple supporting shapes that overlap it. Wooden board game pieces (meeples, hexagonal tiles, cards) in simple chunky shapes. No logos, no people, no faces, no watermark. Avoid: dice, boxes of games, horizon lines or landscapes, rows of identical meeples, more than five objects, tiny details.
 

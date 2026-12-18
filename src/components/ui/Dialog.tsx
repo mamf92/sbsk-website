@@ -66,7 +66,7 @@ const panelBase =
 const panelSizes = {
   // Every dialog before the carousel lightbox: a narrow column, padded, centred, and scrolling
   // internally once its content outgrows the viewport.
-  form: 'max-w-form max-h-[calc(100dvh-2rem)] justify-center overflow-y-auto px-6 py-10',
+  form: 'max-w-form max-h-[calc(100dvh-2rem)] justify-center-safe overflow-y-auto px-6 py-10',
   // The lightbox: near-viewport-filling with a small gutter, no internal scroll — the image
   // lays itself out inside a fixed-height panel instead of stacking in a scrolling column.
   full: 'max-w-none h-[calc(100dvh-2rem)] overflow-hidden p-3 md:p-4',

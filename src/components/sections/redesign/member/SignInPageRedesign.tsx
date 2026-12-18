@@ -1,7 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import Check from '../../../../assets/icons/symbols/check.svg?react';
 import { AuthSheet } from '../../../ui/AuthSheet';
-import { MembershipCardFace } from '../../../ui/MembershipCardFace';
 import { linkClassesInherit } from '../../../ui/Link';
 import { LoginForm } from '../../LoginSection';
 import { OnboardingForm } from '../../RegisterSection';
@@ -10,7 +9,6 @@ import { destinationAfterSignIn } from '../../../../hooks/useAuthActions';
 import { useTranslatedContent } from '../../../../hooks/locale/useLocale';
 import { useMemberT } from '../../../../i18n';
 import type { Profile } from '../../../../supabase/queryHelpers/getProfile';
-import { currentSeason } from '../../../../utils/membership';
 import { memberPortalEnabled } from '../../../../utils/featureFlags';
 
 type SignInPageProps =
@@ -20,13 +18,13 @@ type SignInPageProps =
 /**
  * `/login` and `/lag-medlemsprofil` in the new design (docs/plans/redesign-member-portal.md,
  * decision 10): paper on a band, like Bli medlem and Kontakt oss. What Min side gives a member
- * and the card picture on the band, the form on a cream sheet. The forms are today's.
+ * on the band, the form on a cream sheet. No card picture: an empty «Ditt navn» card read as a
+ * broken field and repeated the perk line about the card (Martin, 18 Dec 2026). The forms are today's.
  */
 export function SignInPageRedesign(props: SignInPageProps) {
   const { t } = useMemberT();
   useTranslatedContent();
   const navigate = useNavigate();
-  const season = currentSeason();
   const isLogin = props.kind === 'login';
   const onboarding = props.kind === 'register' && props.profile !== null;
   // The board-only build (portal routes without member sign-up) has no code sign-in to offer.
@@ -62,28 +60,18 @@ export function SignInPageRedesign(props: SignInPageProps) {
             : t('signin.sheetRegister')
       }
       aside={
-        <>
-          {perks.length > 0 && (
-            <ul className="flex flex-col gap-2.5">
-              {perks.map((perk) => (
-                <li key={perk} className="font-body flex items-center gap-3">
-                  <span className="bg-orange text-darkestblue flex size-6 flex-none items-center justify-center">
-                    <Check aria-hidden="true" className="h-4 w-4 fill-current" />
-                  </span>
-                  {perk}
-                </li>
-              ))}
-            </ul>
-          )}
-          <div className="pt-4 pl-2 max-lg:hidden">
-            <MembershipCardFace
-              name=""
-              season={season}
-              heading={t('card.heading', { season })}
-              placeholder={t('signin.cardPlaceholder')}
-            />
-          </div>
-        </>
+        perks.length > 0 ? (
+          <ul className="flex flex-col gap-2.5">
+            {perks.map((perk) => (
+              <li key={perk} className="font-body flex items-center gap-3">
+                <span className="bg-orange text-darkestblue flex size-6 flex-none items-center justify-center">
+                  <Check aria-hidden="true" className="h-4 w-4 fill-current" />
+                </span>
+                {perk}
+              </li>
+            ))}
+          </ul>
+        ) : undefined
       }
     >
       {props.kind === 'login' ? (

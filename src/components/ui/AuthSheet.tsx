@@ -25,7 +25,7 @@ export function AuthSheet({
 }) {
   return (
     <section className="bg-darkblue surface-dark dot-pattern w-full text-white">
-      <div className="max-w-shell mx-auto grid items-start gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-x-12 lg:gap-y-8 lg:py-16">
+      <div className="max-w-shell mx-auto grid items-start gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:grid-rows-[auto_1fr] lg:gap-x-12 lg:gap-y-8 lg:py-16">
         <div className="flex flex-col gap-6 lg:col-start-1 lg:row-start-1">
           <Eyebrow>{eyebrow}</Eyebrow>
           <h1 className="font-heading text-display font-bold">{title}</h1>

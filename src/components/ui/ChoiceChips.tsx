@@ -18,6 +18,11 @@ type ChoiceChipsProps<T extends string> = Omit<
   /** The radio group's `name`. */
   name: string;
   disabled?: boolean;
+  /**
+   * `light` (default) for the white and cream sheets, with navy ink in both themes. `dark` for
+   * a navy surface such as a `Dialog`: white outline chips, the chosen one filled orange.
+   */
+  tone?: 'light' | 'dark';
   ref?: React.Ref<HTMLFieldSetElement>;
 };
 
@@ -30,14 +35,20 @@ const base =
   'peer-focus-visible:outline-focus-ring peer-disabled:cursor-not-allowed peer-disabled:opacity-60';
 
 const states = {
-  off: 'border-darkestblue bg-white text-darkestblue hover:bg-darkestblue/10',
-  on: 'border-darkestblue bg-darkestblue text-white',
+  light: {
+    off: 'border-darkestblue bg-white text-darkestblue hover:bg-darkestblue/10',
+    on: 'border-darkestblue bg-darkestblue text-white',
+  },
+  dark: {
+    off: 'border-white bg-transparent text-white hover:bg-white/10',
+    on: 'border-orange bg-orange text-darkestblue',
+  },
 } as const;
 
 /**
  * A short single choice drawn as chips (Kontakt oss: «Medlemskap · Arrangement · Samarbeid ·
- * Annet»). For a choice that filters a list, use `Segmented` instead. Sits on white or cream;
- * the ink is navy in both themes, because the surfaces it is used on stay light.
+ * Annet»). For a choice that filters a list, use `Segmented` instead. Sits on white or cream
+ * with navy ink in both themes, or on navy with `tone="dark"` (the «Plakat-prompt» dialog).
  */
 export function ChoiceChips<T extends string>({
   legend,
@@ -46,6 +57,7 @@ export function ChoiceChips<T extends string>({
   onChange,
   name,
   disabled = false,
+  tone = 'light',
   className = '',
   ref,
   ...props
@@ -72,7 +84,7 @@ export function ChoiceChips<T extends string>({
               />
               <label
                 htmlFor={optionId}
-                className={[base, states[checked ? 'on' : 'off']].join(' ')}
+                className={[base, states[tone][checked ? 'on' : 'off']].join(' ')}
               >
                 {option.label}
               </label>
