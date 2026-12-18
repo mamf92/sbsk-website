@@ -21,7 +21,7 @@ export const SPOND_GROUP_CODE = 'CAMVT';
 /** Spond's own site, with the app store links. */
 export const SPOND_URL = 'https://www.spond.com/';
 /**
- * The group's own invite link, once the board has it. While null, /bli-medlem offers Spond's
- * site instead, and the code does the joining.
+ * The group's own invite link. If it is ever null, /bli-medlem offers Spond's site instead, and
+ * the code does the joining.
  */
-export const SPOND_GROUP_URL: string | null = null;
+export const SPOND_GROUP_URL: string | null = `https://spond.com/invite/${SPOND_GROUP_CODE}`;
