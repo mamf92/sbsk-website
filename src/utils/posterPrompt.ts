@@ -73,6 +73,19 @@ const OUTPUT: Record<PosterFileType, string> = {
     'illustration and text together. Do not return a separate PNG, proof or artwork-only version.',
 };
 
+/** The same rule for a poster picture with no text, which must not mention drawn text. */
+const OUTPUT_NO_TEXT: Record<PosterFileType, string> = {
+  image:
+    'Output: exactly ONE raster image (PNG) and nothing else. ' +
+    'Do not make a PDF, SVG, vector or print file, and do not return a separate proof.',
+  pdf: 'Output: exactly ONE single-page PDF with the picture and nothing else. Do not return a separate PNG or proof.',
+};
+
+const LAYOUT_NO_TEXT: Record<PosterFormat, string> = {
+  portrait: 'the illustration in the middle, plain navy space above and below it.',
+  landscape: 'the illustration on one side, plain navy space on the other.',
+};
+
 const NO_EXTRAS =
   'Do not add bleed, crop marks or extra margins. ' +
   'Do not ask follow-up questions; make it straight away from this description.';
@@ -155,6 +168,11 @@ export function buildPosterPrompt(details: PosterDetails): string | null {
     );
   parts.push(STYLE);
   if (lines.length) parts.push(typography(lines));
-  parts.push(`${SIZE[file][format]} ${LAYOUT[format]}`, OUTPUT[file], NO_EXTRAS);
+  const hasText = lines.length > 0;
+  parts.push(
+    `${SIZE[file][format]} ${(hasText ? LAYOUT : LAYOUT_NO_TEXT)[format]}`,
+    (hasText ? OUTPUT : OUTPUT_NO_TEXT)[file],
+    NO_EXTRAS,
+  );
   return parts.join(' ');
 }

@@ -28,6 +28,8 @@ describe('buildPosterPrompt', () => {
     expect(prompt).toContain('It has no text');
     expect(prompt).not.toContain('Typography');
     expect(prompt).toContain('"vinterstemning"');
+    expect(prompt).not.toMatch(/text drawn|text in the|text on the|and text together/);
+    expect(buildPosterPrompt({ wishes: 'vinter', file: 'pdf' })).not.toMatch(/and text together/);
   });
 
   it('keeps quotes from breaking out of a line', () => {
