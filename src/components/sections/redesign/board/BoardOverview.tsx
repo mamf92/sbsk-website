@@ -266,7 +266,7 @@ function PosterCard() {
           Lag plakat
         </h2>
         <p className="font-body text-sm text-white/85">
-          Fyll inn tittel, dato og sted, så får du en ferdig prompt i klubbens bildestil.
+          Skriv inn tekst og motiv, så får du en ferdig prompt i klubbens bildestil.
         </p>
       </div>
       <Button variant="primary" size="sm" className="flex-none" onClick={() => setOpen(true)}>
