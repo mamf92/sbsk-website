@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { GameShelfBanner } from './GameShelfBanner';
 import type { BannerGame } from '../../../sanity/queryHelpers/games';
@@ -18,6 +18,8 @@ const renderBanner = (games: BannerGame[]) =>
   );
 
 describe('GameShelfBanner', () => {
+  beforeEach(() => window.localStorage.clear());
+
   it('is one link to Brettspill, named by its tab', () => {
     renderBanner([game('azul'), game('root'), game('catan')]);
     const links = screen.getAllByRole('link');

@@ -62,7 +62,9 @@ export function GameShelfBanner({ games }: { games: BannerGame[] }) {
           {games.map((game, i) => (
             <span
               key={game._id}
-              className={`flex-none py-3.5 sm:py-4${playHint ? 'scroll-hint' : ''}`}
+              className={
+                playHint ? 'scroll-hint flex-none py-3.5 sm:py-4' : 'flex-none py-3.5 sm:py-4'
+              }
             >
               <img
                 src={urlFor(game.image).width(256).height(256).fit('crop').auto('format').url()}
