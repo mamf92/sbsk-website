@@ -32,7 +32,7 @@ export function UpdateToast({ onUpdate }: { onUpdate: () => void }) {
 
   return (
     <div className="fixed inset-x-0 bottom-4 z-50 flex justify-center px-4">
-      <Alert tone="info" className="shadow-2 max-w-form">
+      <Alert tone="info" floating className="max-w-form">
         <span className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <span>Ny versjon av nettsiden er klar.</span>
           <Button size="sm" loading={updating} onClick={handleClick}>
