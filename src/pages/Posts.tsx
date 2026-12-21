@@ -6,6 +6,7 @@ import { PageTitleBand } from '../components/ui/PageTitleBand';
 import { PostCard } from '../components/ui/PostCard';
 import { Button } from '../components/ui/Buttons';
 import { Chip, type ChipCategory } from '../components/ui/Chip';
+import { ChipRow } from '../components/ui/ChipRow';
 import { Divider } from '../components/ui/Divider';
 import EmptyState from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
@@ -146,11 +147,7 @@ export default function Posts() {
         ) : (
           <>
             <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-              <div
-                role="group"
-                aria-label="Kategori"
-                className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-              >
+              <ChipRow role="group" aria-label="Kategori">
                 {FILTERS.map((filter) => (
                   <Chip
                     key={filter.value}
@@ -165,7 +162,7 @@ export default function Posts() {
                     {filter.label}
                   </Chip>
                 ))}
-              </div>
+              </ChipRow>
               <form role="search" className="md:w-72" onSubmit={(event) => event.preventDefault()}>
                 <Input
                   type="search"

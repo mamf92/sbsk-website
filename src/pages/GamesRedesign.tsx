@@ -17,6 +17,7 @@ import {
   filterGames,
   toDisplayGames,
 } from '../components/sections/gameCollection';
+import { ChipRow } from '../components/ui/ChipRow';
 import { BuyConfirmDialog } from '../components/ui/BuyConfirmDialog';
 import { useAuth } from '../hooks/authContext/authContext';
 import { memberPortalEnabled } from '../utils/featureFlags';
@@ -226,13 +227,9 @@ function ChipGroup({ label, children }: { label: string; children: ReactNode }) 
       >
         {label}
       </span>
-      <div
-        role="group"
-        aria-labelledby={labelId}
-        className="-mr-4 flex gap-2 overflow-x-auto pr-4 sm:mr-0 sm:pr-0"
-      >
+      <ChipRow role="group" aria-labelledby={labelId} bleed="right">
         {children}
-      </div>
+      </ChipRow>
     </div>
   );
 }
