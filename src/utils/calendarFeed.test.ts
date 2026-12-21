@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
-import { buildCalendarFeed, calendarFeedUrls } from './calendarFeed';
+import { buildCalendarFeed, buildEventIcsFiles, calendarFeedUrls } from './calendarFeed';
 import { calendarEventIcs } from './eventIcs';
 import { buildIcsCalendar } from './ics';
 
@@ -70,5 +70,37 @@ describe('foldIcsLine', () => {
     for (const part of parts) expect(new TextEncoder().encode(part).length).toBeLessThanOrEqual(75);
     expect(parts.map((p, i) => (i ? p.slice(1) : p)).join('')).toBe(line);
     expect(foldIcsLine('SUMMARY:kort')).toBe('SUMMARY:kort');
+  });
+});
+
+describe('buildEventIcsFiles', () => {
+  const { files, index } = buildEventIcsFiles(
+    [
+      event('next', '2026-12-10T16:00:00Z', '2026-12-10T22:30:00Z'),
+      event('old', '2026-01-08T16:00:00Z', '2026-01-08T22:30:00Z'),
+      { ...event('bgm:day.1', '2027-01-29T09:00:00Z', '2027-01-29T22:00:00Z'), festivalDay: true },
+    ],
+    SITE,
+  );
+
+  it('writes a file for every event, past ones too, named by its safe id', () => {
+    expect(files.map((file) => file.fileName)).toEqual([
+      'ics/next.ics',
+      'ics/old.ics',
+      'ics/bgm-day_1.ics',
+    ]);
+  });
+
+  it('lists each id with the times in its file', () => {
+    expect(JSON.parse(index)).toMatchObject({
+      next: '2026-12-10T16:00:00.000Z/2026-12-10T22:30:00.000Z',
+      'bgm-day.1': '2027-01-29T09:00:00.000Z/2027-01-29T22:00:00.000Z',
+    });
+  });
+
+  it('holds the feed entry under the event name, and is no refreshing feed', () => {
+    expect(files[0].source).toContain('UID:next@sbsk.no');
+    expect(files[0].source).toContain('X-WR-CALNAME:SBSK: next');
+    expect(files[0].source).not.toContain('REFRESH-INTERVAL');
   });
 });

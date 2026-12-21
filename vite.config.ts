@@ -8,7 +8,12 @@ import { VitePWA } from 'vite-plugin-pwa';
 import { buildContentSecurityPolicy, type CspOptions } from './src/security/csp.ts';
 import { resolveFeatures } from './src/config/features.ts';
 import { calendarLoader } from './src/loaders/calendar-loader.ts';
-import { CALENDAR_FEED_FILE, buildCalendarFeed } from './src/utils/calendarFeed.ts';
+import {
+  CALENDAR_FEED_FILE,
+  buildCalendarFeed,
+  buildEventIcsFiles,
+} from './src/utils/calendarFeed.ts';
+import { EVENT_ICS_INDEX } from './src/utils/eventIcsFiles.ts';
 
 // GitHub Pages cannot set response headers, so the Content-Security-Policy has to ride in the
 // HTML. It is injected here rather than written into index.html by hand because it depends on
@@ -57,6 +62,10 @@ function calendarFeed(siteUrl: string): Plugin {
           fileName: CALENDAR_FEED_FILE,
           source: buildCalendarFeed(events, siteUrl),
         });
+        // One file per event, for «Apple Kalender» on iPhone (src/utils/eventIcsFiles.ts).
+        const { files, index } = buildEventIcsFiles(events, siteUrl);
+        for (const file of files) this.emitFile({ type: 'asset', ...file });
+        this.emitFile({ type: 'asset', fileName: EVENT_ICS_INDEX, source: index });
       } catch (error) {
         this.warn(`${CALENDAR_FEED_FILE} skipped: ${String(error)}`);
       }

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AddToCalendar } from './AddToCalendar';
 import * as ics from '../../utils/ics';
+import * as icsIndex from '../../utils/eventIcsIndex';
 
 const event = {
   title: 'Spillkveld',
@@ -35,8 +36,46 @@ describe('AddToCalendar', () => {
     render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
     await userEvent.click(screen.getByRole('button'));
     await userEvent.click(screen.getByRole('menuitem', { name: 'Apple Kalender' }));
-    expect(spy).toHaveBeenCalledWith(event, 'x.ics');
+    expect(spy).toHaveBeenCalledWith(event, 'x.ics', undefined);
     expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+  });
+
+  it('gives Apple Calendar the prebuilt file when the build has one', async () => {
+    vi.spyOn(icsIndex, 'loadEventIcsIndex').mockResolvedValue(
+      new Map([['abc', '2026-12-03T16:00:00.000Z/2026-12-03T21:00:00.000Z']]),
+    );
+    const spy = vi.spyOn(ics, 'openInAppleCalendar').mockImplementation(() => {});
+    const withId = { ...event, uid: 'abc' };
+    render(<AddToCalendar event={withId} filename="x.ics" label="Legg i kalenderen" />);
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Apple Kalender' }));
+    expect(spy).toHaveBeenCalledWith(withId, 'x.ics', expect.stringMatching(/\/ics\/abc\.ics$/));
+  });
+
+  it('makes the file in the page when the prebuilt one has other times', async () => {
+    vi.spyOn(icsIndex, 'loadEventIcsIndex').mockResolvedValue(
+      new Map([['abc', '2026-12-03T17:00:00.000Z/2026-12-03T21:00:00.000Z']]),
+    );
+    const spy = vi.spyOn(ics, 'openInAppleCalendar').mockImplementation(() => {});
+    const withId = { ...event, uid: 'abc' };
+    render(<AddToCalendar event={withId} filename="x.ics" label="Legg i kalenderen" />);
+    await userEvent.click(screen.getByRole('button'));
+    await userEvent.click(screen.getByRole('menuitem', { name: 'Apple Kalender' }));
+    expect(spy).toHaveBeenCalledWith(withId, 'x.ics', undefined);
+  });
+
+  it('sends Google to the app first on Android, with the web page as fallback', async () => {
+    vi.spyOn(ics, 'isAndroidBrowser').mockReturnValue(true);
+    render(<AddToCalendar event={event} filename="x.ics" label="Legg i kalenderen" />);
+    await userEvent.click(screen.getByRole('button'));
+    const link = screen.getByRole('menuitem', { name: 'Google Kalender' });
+    const href = link.getAttribute('href')!;
+    expect(href).toMatch(/^intent:\/\/calendar\.google\.com\/calendar\/render\?/);
+    expect(href).toContain('package=com.google.android.calendar');
+    expect(href).toContain(
+      `S.browser_fallback_url=${encodeURIComponent('https://calendar.google.com/calendar/render?')}`,
+    );
+    expect(link).not.toHaveAttribute('target');
   });
 
   it('offers only the file choices for a whole programme', async () => {

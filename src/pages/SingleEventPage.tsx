@@ -117,6 +117,8 @@ function EventPage({ event }: { event: CalendarEventTypes }) {
     start,
     end,
     url: window.location.href,
+    // The calendar feed's id for the event, so iPhone gets its prebuilt file (eventIcsFiles.ts).
+    uid: event._id,
   };
 
   const keyInfo = (
