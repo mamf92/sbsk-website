@@ -30,7 +30,7 @@ export interface CalendarEventTypes {
   category: 'spillkveld' | 'turnering' | 'annet';
   eventSlug?: string;
   location?: string;
-  /** «Vis under Spesielle arrangementer»: a game night the board picked out for a poster. */
+  /** «Vis under Kommende høydepunkter»: a game night the board picked out for a poster. */
   highlight?: boolean;
   /** «Beskjed på forsiden»: a short line such as «Avlyst» shown on the new front page's hero. */
   frontPageNotice?: string;

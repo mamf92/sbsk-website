@@ -94,13 +94,13 @@ export default function CalendarRedesign() {
             isMine={signUp ? (event) => rsvp.isAttending(event._id) : undefined}
           />
           <section
-            aria-labelledby="spesielle"
+            aria-labelledby="hoydepunkter"
             className="max-w-shell mx-auto flex flex-col gap-6 px-4 py-10 sm:px-6 lg:py-12"
           >
             <SectionHeading
-              id="spesielle"
+              id="hoydepunkter"
               kicker="Sett av datoen"
-              title="Spesielle arrangementer"
+              title="Kommende høydepunkter"
             />
             {highlights.length > 0 ? (
               <PosterGrid
@@ -119,7 +119,7 @@ export default function CalendarRedesign() {
               />
             ) : (
               <p className="font-body text-darkestblue dark:text-white">
-                Ingen spesielle arrangementer er lagt inn ennå.
+                Ingen høydepunkter er lagt inn ennå.
               </p>
             )}
             <p className="font-body text-darkestblue flex flex-wrap items-center gap-x-3 gap-y-1 border-t border-current pt-4 text-sm dark:text-white">

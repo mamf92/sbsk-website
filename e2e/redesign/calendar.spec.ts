@@ -28,7 +28,7 @@ test.describe('visitor', () => {
     await expect(
       board.getByRole('link', { name: new RegExp(UPCOMING_TOURNAMENT.title) }),
     ).toHaveAttribute('href', /\/kalender\/alle\?arrangement=event-tournament$/);
-    const special = page.getByRole('region', { name: 'Spesielle arrangementer' });
+    const special = page.getByRole('region', { name: 'Kommende høydepunkter' });
     await expect(special.getByRole('heading', { name: UPCOMING_TOURNAMENT.title })).toBeVisible();
     await expect(special.getByRole('link', { name: 'Søk i alle arrangementer' })).toBeVisible();
   });

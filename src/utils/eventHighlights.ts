@@ -27,7 +27,7 @@ export function isGameNight(event: CalendarEventTypes): boolean {
 
 /**
  * Special: a festival day, a tournament or «annet» event, or a game night the board ticked
- * «Vis under Spesielle arrangementer» on (a themed night such as Julespillkveld). An image or
+ * «Vis under Kommende høydepunkter» on (a themed night such as Julespillkveld). An image or
  * an own page does not make a game night special: the board gives ordinary nights images too
  * (Dec 2026), and then every night became a poster.
  */
