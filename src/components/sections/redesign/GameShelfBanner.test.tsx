@@ -44,7 +44,8 @@ describe('GameShelfBanner', () => {
     expect(row?.className).toContain('overflow-x-auto');
     expect(row?.className).toContain('sm:flex-wrap');
     row?.querySelectorAll(':scope > span').forEach((box) => {
-      expect(box.className).toContain('scroll-hint');
+      expect(box.classList.contains('scroll-hint')).toBe(true);
+      expect(box.classList.contains('flex-none')).toBe(true);
     });
     expect(screen.getByText('Våre spill').className).toContain('max-sm:sr-only');
   });
