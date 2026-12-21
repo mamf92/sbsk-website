@@ -115,10 +115,7 @@ const renderPage = () =>
 describe('HomeRedesign', () => {
   it('opens on the game banner, one link to Brettspill', () => {
     renderPage();
-    expect(screen.getByRole('link', { name: 'Se alle spillene våre' })).toHaveAttribute(
-      'href',
-      '/våre-spill',
-    );
+    expect(screen.getByRole('link', { name: 'Våre spill' })).toHaveAttribute('href', '/våre-spill');
   });
 
   it('makes the next event the hero', () => {
