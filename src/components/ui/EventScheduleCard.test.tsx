@@ -66,7 +66,7 @@ describe('EventScheduleCard', () => {
 
     await userEvent.click(screen.getByRole('menuitem', { name: /ics/ }));
 
-    expect(downloadIcsSpy).toHaveBeenCalledWith(ics_event, 'Dag 1 av BGM.ics', undefined);
+    expect(downloadIcsSpy).toHaveBeenCalledWith(ics_event, 'Dag 1 av BGM.ics');
     downloadIcsSpy.mockRestore();
   });
 

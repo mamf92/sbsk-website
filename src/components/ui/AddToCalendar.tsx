@@ -285,7 +285,7 @@ export function AddToCalendar({
               className={row}
               onClick={() => {
                 close();
-                downloadIcs(event, filename, prebuiltFile());
+                downloadIcs(event, filename);
               }}
             >
               {labels.file}

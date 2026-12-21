@@ -148,19 +148,7 @@ function icsText(event: IcsEventInput | IcsEventInput[]): string {
 export function downloadIcs(
   event: IcsEventInput | IcsEventInput[],
   filename = 'arrangement.ics',
-  fileUrl?: string,
 ): void {
-  // The prebuilt file on our site, when there is one: a real file with the right type, which
-  // iPhone browsers save as a calendar file rather than as an unnamed download.
-  if (fileUrl) {
-    const link = document.createElement('a');
-    link.href = fileUrl;
-    link.download = filename;
-    document.body.appendChild(link);
-    link.click();
-    link.remove();
-    return;
-  }
   const blob = new Blob([icsText(event)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
@@ -207,33 +195,18 @@ export function openInAppleCalendar(
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }
 
-/** How long to wait for Safari to take over before falling back to a subscription. */
-export const SAFARI_HANDOFF_MS = 2500;
-
 /**
- * Other iPhone browsers cannot pass a single event to Calendar: only Safari can. So the file is
- * first sent to Safari with `x-safari-https://`, which iOS opens in Safari, where Calendar's
- * «Add» sheet appears for this one event. The scheme is not documented by Apple and some apps
- * block it (Instagram), so if this page is still in front after a moment, the same file goes
- * out as `webcal://`, which Calendar offers to subscribe to.
+ * Other iPhone browsers cannot pass a single event to Calendar: only Safari can. So browsers
+ * such as Vivaldi, Chrome and Firefox send the file to Safari with `x-safari-https://`, which iOS
+ * opens in Safari, where Calendar's «Add» sheet appears for this one event. The scheme is not
+ * documented by Apple. Facebook's and Instagram's built-in browsers block it, so they get the
+ * same file as `webcal://`, which Calendar offers to subscribe to. No timed fallback: a
+ * `webcal:` opened from a timer has lost the tap that allows it, and could also stack on top of
+ * a browser's own «Open in Safari?» question.
  */
 function handToSafari(fileUrl: string): void {
-  let left = false;
-  const leave = () => {
-    left = true;
-  };
-  document.addEventListener('visibilitychange', leave, { once: true });
-  window.addEventListener('pagehide', leave, { once: true });
-  window.addEventListener('blur', leave, { once: true });
-  window.location.assign(fileUrl.replace(/^https?:/, 'x-safari-https:'));
-  setTimeout(() => {
-    document.removeEventListener('visibilitychange', leave);
-    window.removeEventListener('pagehide', leave);
-    window.removeEventListener('blur', leave);
-    if (!left && document.visibilityState === 'visible') {
-      window.location.assign(fileUrl.replace(/^https?:/, 'webcal:'));
-    }
-  }, SAFARI_HANDOFF_MS);
+  const blocked = /FBAN|FBAV|FB_IAB|Instagram/.test(navigator.userAgent);
+  window.location.assign(fileUrl.replace(/^https?:/, blocked ? 'webcal:' : 'x-safari-https:'));
 }
 
 /**
