@@ -109,8 +109,7 @@ export default function GamesRedesign() {
           ) : (
             <>
               <span>
-                Medlemmer får <strong>{SPONSOR.discountPercent} % rabatt</strong> hos {SPONSOR.name}
-                .
+                Medlemmer får <strong>rabatt</strong> hos {SPONSOR.name}.
               </span>
               <TextLink to={heroLink.url}>{heroLink.label}</TextLink>
             </>
