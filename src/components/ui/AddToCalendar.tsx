@@ -9,7 +9,8 @@ import {
   googleCalendarUrl,
   outlookCalendarUrl,
 } from '../../utils/calendarLinks';
-import { eventIcsUrl, loadEventIcsIndex } from '../../utils/eventIcsIndex';
+import { eventIcsTimes } from '../../utils/eventIcsFiles';
+import { eventIcsUrl, loadEventIcsIndex, type EventIcsIndex } from '../../utils/eventIcsIndex';
 import {
   downloadIcs,
   isAndroidBrowser,
@@ -90,9 +91,13 @@ export function AddToCalendar({
   const menuId = React.useId();
   const single = Array.isArray(event) ? undefined : event;
   const linked = single ?? span;
-  // The ids with a prebuilt .ics file on our site, asked for when the menu first opens, so the
-  // tap on «Apple Kalender» can use the real file on iPhone (see `openInAppleCalendar`).
-  const prebuilt = React.useRef<Set<string>>(new Set());
+  // The ids with a prebuilt .ics file on our site, so the tap on «Apple Kalender» can use the
+  // real file on iPhone (see `openInAppleCalendar`). Asked for on mount, not on open: the tap
+  // reads it at once and must not miss it on a slow connection.
+  const prebuilt = React.useRef<EventIcsIndex>(new Map());
+  React.useEffect(() => {
+    void loadEventIcsIndex().then((ids) => (prebuilt.current = ids));
+  }, []);
   const googleWeb = linked ? googleCalendarUrl(linked) : undefined;
   const android = isAndroidBrowser();
 
@@ -129,7 +134,6 @@ export function AddToCalendar({
   }
 
   function openMenu(focusFirst: boolean) {
-    void loadEventIcsIndex().then((ids) => (prebuilt.current = ids));
     place();
     setOpen(true);
     if (focusFirst) requestAnimationFrame(() => focusRow(0));
@@ -236,12 +240,12 @@ export function AddToCalendar({
               className={row}
               onClick={() => {
                 close();
+                // A file from the last build is used only while its times match the event
+                // shown: the page reads Sanity live, the files are rebuilt nightly.
                 const uid = single?.uid;
-                openInAppleCalendar(
-                  event,
-                  filename,
-                  uid && prebuilt.current.has(uid) ? eventIcsUrl(uid) : undefined,
-                );
+                const current =
+                  uid !== undefined && prebuilt.current.get(uid) === eventIcsTimes(single!);
+                openInAppleCalendar(event, filename, current ? eventIcsUrl(uid) : undefined);
               }}
             >
               {labels.apple}

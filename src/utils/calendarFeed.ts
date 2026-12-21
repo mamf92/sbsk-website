@@ -1,7 +1,7 @@
 import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
 import { calendarEventIcs } from './eventIcs';
-import { buildIcs, buildIcsCalendar } from './ics';
-import { eventIcsFileName } from './eventIcsFiles';
+import { buildIcsCalendar } from './ics';
+import { eventIcsFileName, eventIcsTimes } from './eventIcsFiles';
 
 /** The subscription feed's file name, at the root of each build (`/kalender.ics`). */
 export const CALENDAR_FEED_FILE = 'kalender.ics';
@@ -49,21 +49,29 @@ export function calendarFeedUrls(siteUrl: string) {
 }
 
 /**
- * One .ics file per feed entry, each served from our own address. On iPhone a link to a real
+ * One .ics file per event, each served from our own address. On iPhone a link to a real
  * `text/calendar` file is what opens Calendar's «Add» sheet: a file made in the page (a `blob:`
  * or `data:` link) only downloads, and fails outright in the installed app and in Chrome. Also
- * returns `index`, the ids that have a file, which the menu reads to know when it can link one.
+ * returns `index`, each id with a file and the times in it: the page reads Sanity live, but the
+ * files are only as fresh as the last build, so the menu uses a file only while its times still
+ * match the event shown.
+ *
+ * Every event gets a file, not only the feed's 90 days: Chrome on iPhone subscribes to the file
+ * (`webcal://`), and a subscription whose file disappears keeps failing to refresh. Each file is
+ * named after its event, which is what a subscription shows as its calendar's name.
  * Not under `kalender/`: GitHub Pages would then answer the `/kalender` route with a redirect.
  */
 export function buildEventIcsFiles(
   events: CalendarEventTypes[],
   siteUrl: string,
-  now = new Date(),
 ): { files: { fileName: string; source: string }[]; index: string } {
-  const entries = feedEntries(events, siteUrl, now).filter((entry) => entry.uid);
+  const entries = events
+    .map((event) => calendarEventIcs(event, siteUrl))
+    .filter((entry): entry is typeof entry & { uid: string } => Boolean(entry.uid));
   const files = entries.map((entry) => ({
-    fileName: eventIcsFileName(entry.uid!),
-    source: buildIcs(entry),
+    fileName: eventIcsFileName(entry.uid),
+    source: buildIcsCalendar([entry], { name: `SBSK: ${entry.title}` }),
   }));
-  return { files, index: JSON.stringify(entries.map((entry) => entry.uid)) };
+  const index = Object.fromEntries(entries.map((entry) => [entry.uid, eventIcsTimes(entry)]));
+  return { files, index: JSON.stringify(index) };
 }

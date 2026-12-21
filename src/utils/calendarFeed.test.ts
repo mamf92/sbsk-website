@@ -81,16 +81,26 @@ describe('buildEventIcsFiles', () => {
       { ...event('bgm:day.1', '2027-01-29T09:00:00Z', '2027-01-29T22:00:00Z'), festivalDay: true },
     ],
     SITE,
-    NOW,
   );
 
-  it('writes one file per feed entry, named by its safe id, and lists the ids', () => {
-    expect(files.map((file) => file.fileName)).toEqual(['ics/next.ics', 'ics/bgm-day_1.ics']);
-    expect(JSON.parse(index)).toEqual(['next', 'bgm-day.1']);
+  it('writes a file for every event, past ones too, named by its safe id', () => {
+    expect(files.map((file) => file.fileName)).toEqual([
+      'ics/next.ics',
+      'ics/old.ics',
+      'ics/bgm-day_1.ics',
+    ]);
   });
 
-  it('holds the same entry as the feed, so the two update each other', () => {
+  it('lists each id with the times in its file', () => {
+    expect(JSON.parse(index)).toMatchObject({
+      next: '2026-12-10T16:00:00.000Z/2026-12-10T22:30:00.000Z',
+      'bgm-day.1': '2027-01-29T09:00:00.000Z/2027-01-29T22:00:00.000Z',
+    });
+  });
+
+  it('holds the feed entry under the event name, and is no refreshing feed', () => {
     expect(files[0].source).toContain('UID:next@sbsk.no');
-    expect(files[0].source).not.toContain('X-WR-CALNAME');
+    expect(files[0].source).toContain('X-WR-CALNAME:SBSK: next');
+    expect(files[0].source).not.toContain('REFRESH-INTERVAL');
   });
 });

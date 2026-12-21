@@ -94,8 +94,8 @@ function vevent(event: IcsEventInput, stamp: string): string[] {
 export interface IcsFeedOptions {
   name: string;
   description?: string;
-  /** ISO 8601 duration, e.g. `PT12H`. */
-  refresh: string;
+  /** ISO 8601 duration, e.g. `PT12H`. Without it, the file only names its calendar. */
+  refresh?: string;
 }
 
 /**
@@ -123,8 +123,9 @@ export function buildIcsCalendar(events: IcsEventInput[], feed?: IcsFeedOptions)
               ]
             : []),
           'X-WR-TIMEZONE:Europe/Oslo',
-          `REFRESH-INTERVAL;VALUE=DURATION:${feed.refresh}`,
-          `X-PUBLISHED-TTL:${feed.refresh}`,
+          ...(feed.refresh
+            ? [`REFRESH-INTERVAL;VALUE=DURATION:${feed.refresh}`, `X-PUBLISHED-TTL:${feed.refresh}`]
+            : []),
         ]
       : []),
     ...events.flatMap((event) => vevent(event, stamp)),

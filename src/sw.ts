@@ -56,7 +56,12 @@ async function fetchWithTimeout(url: string): Promise<Response | null> {
 }
 
 registerRoute(
-  ({ request, url }) => request.mode === 'navigate' && !url.pathname.includes('/studio'),
+  // A prebuilt .ics file (src/utils/eventIcsFiles.ts) goes straight to the network: Safari must
+  // get the calendar file itself, never the app shell in its place.
+  ({ request, url }) =>
+    request.mode === 'navigate' &&
+    !url.pathname.includes('/studio') &&
+    !url.pathname.endsWith('.ics'),
   async ({ request }) => {
     const page = await fetchWithTimeout(request.url);
     if (page?.ok) return page;
