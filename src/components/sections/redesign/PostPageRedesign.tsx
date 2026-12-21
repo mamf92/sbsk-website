@@ -2,7 +2,8 @@ import * as React from 'react';
 import { PortableText } from '@portabletext/react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import type { PostTypes } from '../../../sanity/queryHelpers/posts';
-import { components } from '../../../sanity/editors/portableTextComponents';
+import { printComponents } from '../../../sanity/editors/printPortableTextComponents';
+import { arrangePostContent } from '../../../sanity/editors/arrangePostContent';
 import { Carousel } from '../../ui/Carousel';
 import { EventHeroBand } from '../../ui/EventHeroBand';
 import { Eyebrow } from '../../ui/Eyebrow';
@@ -78,11 +79,16 @@ export function PostPageRedesign({ post, more }: { post: PostTypes; more: PostTy
         <article aria-label={post.title} className="flex max-w-[68ch] min-w-0 flex-col gap-6">
           {post.carousel && post.carousel.length > 0 && (
             // Keyed by post, so moving to another post starts its photos from the first.
-            <Carousel key={post._id} images={post.carousel} label={`Bilder fra «${post.title}»`} />
+            <Carousel
+              key={post._id}
+              images={post.carousel}
+              label={`Bilder fra «${post.title}»`}
+              frame="print"
+            />
           )}
           {post.content?.length ? (
             <div className="sbsk-rt font-body flow-root text-lg">
-              <PortableText value={post.content} components={components} />
+              <PortableText value={arrangePostContent(post.content)} components={printComponents} />
             </div>
           ) : null}
           {(links.length > 0 || relatedPath) && (

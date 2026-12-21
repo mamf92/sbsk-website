@@ -664,7 +664,7 @@ export function EventRow({
             <div className="flex min-w-0 flex-[1_1_100%] flex-col gap-0.5 sm:flex-1">
               <span className="text-darkestorange dark:text-orange text-xs font-bold tracking-[0.06em] uppercase">
                 {past ? 'Har vært · ' : ''}
-                {event.festivalDay ? 'Festival' : AGENDA_LABEL[event.category]}
+                {AGENDA_LABEL[event.category]}
               </span>
               <h3 className="font-heading text-base leading-snug font-bold sm:text-lg">
                 <Highlighted text={event.title} query={highlight} />

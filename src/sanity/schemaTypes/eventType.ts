@@ -74,6 +74,15 @@ export const eventType = defineType({
       validation: (rule) => rule.max(60),
     }),
     defineField({
+      title: 'Vis under «Spesielle arrangementer»',
+      name: 'highlight',
+      type: 'boolean',
+      description:
+        'Gjelder bare spillkvelder. På: spillkvelden får en egen plakat under «Spesielle arrangementer» i kalenderen og på forsiden, for eksempel julespillkvelden. Av: den vises bare i datoraden. Turneringer og «Annet» vises der alltid.',
+      initialValue: false,
+      hidden: ({ document }) => document?.category !== 'spillkveld',
+    }),
+    defineField({
       title: 'Bilde',
       name: 'image',
       type: 'image',

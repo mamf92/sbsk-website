@@ -17,7 +17,7 @@ const STEPS = [
   },
   {
     title: 'Bli medlem',
-    body: 'Liker du det, blir du medlem: turneringer, festivalen og rabatt hos partnerne våre.',
+    body: 'Liker du det, blir du medlem: turneringer som Board Game Masters og rabatt hos partnerne våre.',
     tilt: '',
   },
 ];

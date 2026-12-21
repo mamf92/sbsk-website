@@ -30,6 +30,8 @@ export interface CalendarEventTypes {
   category: 'spillkveld' | 'turnering' | 'annet';
   eventSlug?: string;
   location?: string;
+  /** «Vis under Spesielle arrangementer»: a game night the board picked out for a poster. */
+  highlight?: boolean;
   /** «Beskjed på forsiden»: a short line such as «Avlyst» shown on the new front page's hero. */
   frontPageNotice?: string;
   links?: { label: string; url: string }[];
@@ -80,6 +82,7 @@ const EVENT_ROW_PROJECTION = `
   location,
   links,
   hasDetailPage,
+  highlight,
   frontPageNotice,
   "signup": select(
     defined(signup.method) => signup{ method, url, opens, closes },
@@ -122,6 +125,7 @@ const EVENT_DETAIL_PROJECTION = `{
   location,
   links,
   hasDetailPage,
+  highlight,
   frontPageNotice,
   "signup": select(
     defined(signup.method) => signup${SIGNUP_PROJECTION},

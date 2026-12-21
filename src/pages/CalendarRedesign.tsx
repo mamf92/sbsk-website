@@ -7,6 +7,7 @@ import { PosterGrid } from '../components/sections/redesign/UpcomingHighlights';
 import { EventSignUp } from '../components/sections/redesign/EventSignUp';
 import { SubscribeCalendar } from '../components/sections/redesign/SubscribeCalendar';
 import { SectionHeading } from '../components/ui/SectionHeading';
+import { TextLink } from '../components/ui/TextLink';
 import { buttonClasses } from '../components/ui/buttonClasses';
 import { useAuth } from '../hooks/authContext/authContext';
 import { useRsvp } from '../hooks/useRsvp';
@@ -45,10 +46,13 @@ export default function CalendarRedesign() {
     <div className="dark:bg-darkestblue bg-white">
       <PageTitleBand
         title="Kalender"
-        intro="Spillkveld annenhver torsdag. Turneringer, julespill og festivalen innimellom."
+        intro="Spillkveld annenhver torsdag. Turneringer og julespill innimellom."
         actions={
           <>
-            <SubscribeCalendar />
+            <div className="flex flex-col items-start gap-2">
+              <SubscribeCalendar />
+              <TextLink to="/kalender/alle">Alle arrangementer</TextLink>
+            </div>
             {member && mineCount > 0 && (
               <Link
                 to="/kalender/alle?kategori=mine"

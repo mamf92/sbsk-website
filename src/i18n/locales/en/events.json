@@ -114,8 +114,8 @@
     },
     "signupSoon": "Sign-up opens soon",
     "past": "This event is over",
-    "festivalCategory": "Festival",
-    "festivalWhole": "Add the whole festival to your calendar",
+    "festivalCategory": "Event",
+    "festivalWhole": "Add the whole event to your calendar",
     "programmeComing": "The programme is coming. It will be posted here when it is ready.",
     "days_one": "{{count}} day",
     "days_other": "{{count}} days",
@@ -177,6 +177,6 @@
       "unknown": "Something went wrong. Please try again."
     },
     "dayLabel": "Choose a day",
-    "clearedDay": "Each day has its own tables. They are cleared after the festival."
+    "clearedDay": "Each day has its own tables. They are cleared after the event."
   }
 }

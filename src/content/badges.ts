@@ -57,7 +57,7 @@ export const BADGES: Record<string, BadgeText> = {
   masters: {
     name: { nb: 'Masters-deltaker', en: 'Masters participant' },
     description: { nb: 'Vært på Board Game Masters.', en: 'Been to Board Game Masters.' },
-    unit: { nb: 'festival', en: 'festival' },
+    unit: { nb: 'turnering', en: 'tournament' },
   },
   'streak-4': {
     name: { nb: 'Trofast', en: 'Faithful' },
