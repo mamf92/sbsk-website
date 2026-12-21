@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
 import { GameShelfBanner } from './GameShelfBanner';
 import type { BannerGame } from '../../../sanity/queryHelpers/games';
@@ -18,6 +18,8 @@ const renderBanner = (games: BannerGame[]) =>
   );
 
 describe('GameShelfBanner', () => {
+  beforeEach(() => window.localStorage.clear());
+
   it('is one link to Brettspill, named by its tab', () => {
     renderBanner([game('azul'), game('root'), game('catan')]);
     const links = screen.getAllByRole('link');
@@ -44,7 +46,8 @@ describe('GameShelfBanner', () => {
     expect(row?.className).toContain('overflow-x-auto');
     expect(row?.className).toContain('sm:flex-wrap');
     row?.querySelectorAll(':scope > span').forEach((box) => {
-      expect(box.className).toContain('scroll-hint');
+      expect(box.classList.contains('scroll-hint')).toBe(true);
+      expect(box.classList.contains('flex-none')).toBe(true);
     });
     expect(screen.getByText('Våre spill').className).toContain('max-sm:sr-only');
   });
