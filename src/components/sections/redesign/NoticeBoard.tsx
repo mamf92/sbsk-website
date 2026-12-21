@@ -48,7 +48,8 @@ export function NoticeBoard({
           </p>
         )}
         {lead && (
-          <ul className="grid gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-4">
+          // `items-start`: a note is as tall as its own content, not stretched to the lead's height.
+          <ul className="grid items-start gap-x-6 gap-y-8 md:grid-cols-2 lg:grid-cols-4">
             <Note post={lead} tilt={TILTS[0]} lead fresh={isNew?.(lead)} />
             {rest.slice(0, 6).map((post, i) => (
               <Note
@@ -152,12 +153,16 @@ export function NoticeNote({
         </span>{' '}
         · {formatDate(new Date(post.publishedAt), 'nb')}
       </span>
-      <Heading className={`font-heading font-extrabold ${lead && !hero ? 'text-h2' : 'text-h3'}`}>
+      {/* A small note cuts a long title and subtitle with an ellipsis, so it never grows past the
+          lead. The whole note is the link, so only the lead carries «Les hele». */}
+      <Heading
+        className={`font-heading font-extrabold ${lead && !hero ? 'text-h2' : 'text-h3'} ${lead ? '' : 'line-clamp-3'}`}
+      >
         {post.title}
       </Heading>
       {post.subtitle && (
         <p
-          className={`font-body ${hero ? 'line-clamp-2 text-base' : lead ? 'text-lg' : 'text-sm'}`}
+          className={`font-body ${hero ? 'line-clamp-2 text-base' : lead ? 'text-lg' : 'line-clamp-4 text-sm'}`}
         >
           {post.subtitle}
         </p>
