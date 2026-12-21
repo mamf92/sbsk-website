@@ -91,6 +91,6 @@ test('the game banner leads to Brettspill and keeps the date above the fold', as
   await expect(date).toBeVisible();
   const box = await date.boundingBox();
   expect(box!.y + box!.height).toBeLessThanOrEqual(900);
-  await page.getByRole('link', { name: 'Se alle spillene våre' }).click();
+  await page.getByRole('link', { name: 'Våre spill' }).click();
   await expect(page).toHaveURL(/\/v%C3%A5re-spill$|\/våre-spill$/);
 });
