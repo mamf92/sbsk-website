@@ -12,6 +12,12 @@ type CarouselProps = Omit<React.HTMLAttributes<HTMLElement>, 'children'> & {
   initialIndex?: number;
   /** Names the region for assistive tech. Defaults to a generic label. */
   label?: string;
+  /**
+   * `print`: the photo sits on cream paper with an orange hard shadow and the caption is written
+   * on the paper, the same frame `PhotoPrint` gives an inline photo. `hairline` (default): a
+   * black or white hairline and a tinted caption strip.
+   */
+  frame?: 'hairline' | 'print';
 };
 
 // Layout-driven, not photo-driven, unlike `SanityImage`'s own aspect clamp: the box has to stay
@@ -28,7 +34,18 @@ function clampIndex(index: number, length: number) {
 }
 
 export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
-  ({ className = '', images, initialIndex = 0, label = 'Bildekarusell', ...props }, ref) => {
+  (
+    {
+      className = '',
+      images,
+      initialIndex = 0,
+      label = 'Bildekarusell',
+      frame = 'hairline',
+      ...props
+    },
+    ref,
+  ) => {
+    const print = frame === 'print';
     const [index, setIndex] = React.useState(() => clampIndex(initialIndex, images.length));
     const [lightboxOpen, setLightboxOpen] = React.useState(false);
     const count = images.length;
@@ -218,8 +235,16 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
         className={['flex max-h-[80vh] w-full flex-col gap-2 lg:max-h-[60vh]', className].join(' ')}
         {...props}
       >
-        <figure className="flex min-h-0 flex-col border border-black dark:border-white">
-          <div className="relative aspect-[3/2] min-h-0 w-full shrink">
+        <figure
+          className={
+            print
+              ? 'bg-cream text-darkestblue surface-light flex min-h-0 flex-col gap-2 border border-black p-2 shadow-[var(--shadow-accent-2)] sm:p-3'
+              : 'flex min-h-0 flex-col border border-black dark:border-white'
+          }
+        >
+          <div
+            className={`relative aspect-[3/2] min-h-0 w-full shrink ${print ? 'border border-black' : ''}`}
+          >
             <button
               type="button"
               aria-label={imageLabel}
@@ -246,8 +271,18 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
             {arrowControls}
           </div>
           {current.caption || credit ? (
-            <figcaption className="shrink-0 border-t border-black bg-current/10 px-3 py-2 text-sm dark:border-white">
-              {current.caption ? <span className="block">{current.caption}</span> : null}
+            <figcaption
+              className={
+                print
+                  ? 'font-body shrink-0 px-1 pb-0.5 text-sm'
+                  : 'shrink-0 border-t border-black bg-current/10 px-3 py-2 text-sm dark:border-white'
+              }
+            >
+              {current.caption ? (
+                <span className={`block ${print ? 'font-heading font-bold' : ''}`}>
+                  {current.caption}
+                </span>
+              ) : null}
               {credit ? <span className="mt-0.5 block text-xs opacity-80">{credit}</span> : null}
             </figcaption>
           ) : null}

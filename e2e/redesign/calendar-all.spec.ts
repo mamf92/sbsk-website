@@ -33,7 +33,9 @@ test('a category chip filters the list', async ({ page }) => {
   await page.goto('/kalender/alle?kategori=turnering');
   await expect(page.getByRole('button', { name: 'Turnering', pressed: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: UPCOMING_TOURNAMENT.title })).toBeVisible();
-  await expect(page.getByText(/^1 treff/)).toBeVisible();
+  // Board Game Masters' days are tournament days too: there is no «Festival» filter.
+  await expect(page.getByText(/^4 treff/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Festival' })).toHaveCount(0);
 });
 
 test('past events open behind a button', async ({ page }) => {

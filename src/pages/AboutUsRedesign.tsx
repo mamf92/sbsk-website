@@ -110,7 +110,7 @@ export default function AboutUsRedesign() {
             </InfoRow>
             <InfoRow label="Medlemskap">
               <span className="flex flex-col items-start gap-1">
-                Turneringer, festivalen og rabatt hos partnerne våre.
+                Turneringer som Board Game Masters og rabatt hos partnerne våre.
                 <TextLink to="/bli-medlem">Bli medlem</TextLink>
               </span>
             </InfoRow>

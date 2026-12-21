@@ -26,14 +26,15 @@ export function isGameNight(event: CalendarEventTypes): boolean {
 }
 
 /**
- * Special: a festival day, a tournament or «annet» event, or a game night the editors marked
- * out with its own page or its own image (a themed night such as Julespillkveld). An ordinary
- * game night, with neither, is routine.
+ * Special: a festival day, a tournament or «annet» event, or a game night the board ticked
+ * «Vis under Kommende høydepunkter» on (a themed night such as Julespillkveld). An image or
+ * an own page does not make a game night special: the board gives ordinary nights images too
+ * (Dec 2026), and then every night became a poster.
  */
 export function isSpecialEvent(event: CalendarEventTypes): boolean {
   if (event.festivalDay) return true;
   if (event.category !== 'spillkveld') return true;
-  return !!event.hasDetailPage || !!event.image;
+  return !!event.highlight;
 }
 
 /** The next game night that has not ended, or else the next event of any kind. */
@@ -99,7 +100,7 @@ export function eventHighlights(events: CalendarEventTypes[], now: Date): Highli
         location: event.location,
         href: `/arrangementer/${event.festival.slug}`,
         image: event.festival.image ?? null,
-        label: event.festival.series === 'bgm' ? KIND_LABEL.turnering : undefined,
+        label: festivalLabel(event.festival.series),
       };
       festivals.set(event.festival.slug, highlight);
       out.push(highlight);
@@ -132,9 +133,18 @@ export function takesClubSignUp(event: CalendarEventTypes, now: Date): boolean {
   return state === 'dropIn' || state === 'none';
 }
 
-/** The label a poster or row carries for its kind. */
+/**
+ * The label a poster or row carries for its kind. A multi-day event («Storarrangement» in the
+ * Studio, `festival` in code) is never called «Festival» on the site: the club says
+ * «turnering» (Martin, 21 Dec 2026). Board Game Masters is a «Turnering», any other
+ * multi-day event is «Annet».
+ */
+export function festivalLabel(series: 'bgm' | 'annet' | undefined): string {
+  return series === 'bgm' ? KIND_LABEL.turnering : KIND_LABEL.annet;
+}
+
 export const KIND_LABEL: Record<HighlightKind, string> = {
-  festival: 'Festival',
+  festival: 'Turnering',
   turnering: 'Turnering',
   annet: 'Annet',
   spillkveld: 'Spillkveld',

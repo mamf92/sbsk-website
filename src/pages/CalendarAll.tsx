@@ -29,13 +29,12 @@ import {
 } from '../utils/monthGrid';
 import ArrowLeft from '../assets/icons/arrows/arrowleft.svg?react';
 
-type Kategori = 'alle' | 'spillkveld' | 'turnering' | 'festival' | 'annet' | 'mine';
+type Kategori = 'alle' | 'spillkveld' | 'turnering' | 'annet' | 'mine';
 
 const FILTERS: { value: Kategori; label: string; chip: ChipCategory }[] = [
   { value: 'alle', label: 'Alle', chip: 'neutral' },
   { value: 'spillkveld', label: 'Spillkveld', chip: 'spillkveldKalender' },
   { value: 'turnering', label: 'Turnering', chip: 'turnering' },
-  { value: 'festival', label: 'Festival', chip: 'arrangementer' },
   { value: 'annet', label: 'Annet', chip: 'annet' },
 ];
 const KATEGORIER = new Set<string>([...FILTERS.map((f) => f.value), 'mine']);
@@ -84,7 +83,9 @@ export default function CalendarAll() {
   // transition, so binding the input straight to `q` would drop fast keystrokes. «Nullstill»
   // clears both.
   const [text, setText] = useState(q);
-  const rawKategori = params.get('kategori') ?? 'alle';
+  // «Festival» was a filter until Dec 2026; the club only says «turnering», and Board Game
+  // Masters' days are tournament days, so an old link lands there.
+  const rawKategori = params.get('kategori')?.replace(/^festival$/, 'turnering') ?? 'alle';
   const kategori = (
     KATEGORIER.has(rawKategori) && (rawKategori !== 'mine' || mineFilter) ? rawKategori : 'alle'
   ) as Kategori;
@@ -131,9 +132,8 @@ export default function CalendarAll() {
     .sort((a, b) => +new Date(a.eventStartTime) - +new Date(b.eventStartTime))
     .filter((event) => {
       if (kategori === 'alle') return true;
-      if (kategori === 'festival') return !!event.festivalDay;
       if (kategori === 'mine') return !event.festivalDay && rsvp.isAttending(event._id);
-      return event.category === kategori && !event.festivalDay;
+      return event.category === kategori;
     })
     .filter((event) => !q.trim() || haystacks.get(event._id)?.includes(q.trim().toLowerCase()));
   const isPast = (event: CalendarEventTypes) => new Date(event.eventEndTime) < now;

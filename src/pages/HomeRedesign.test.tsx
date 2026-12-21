@@ -92,6 +92,7 @@ beforeEach(() => {
       event('Spillkveld', '2026-12-10T16:00:00Z'),
       event('Julespillkveld', '2026-12-17T16:00:00Z', {
         hasDetailPage: true,
+        highlight: true,
         eventSlug: 'jul',
       }),
       event('Vårturnering', '2027-03-13T09:00:00Z', { category: 'turnering' }),
@@ -223,7 +224,11 @@ describe('HomeRedesign', () => {
       ...loaderData,
       events: [
         event('Vårturnering', '2026-11-28T10:00:00Z', { category: 'turnering' }),
-        event('Julespillkveld', '2026-12-17T16:00:00Z', { hasDetailPage: true, eventSlug: 'jul' }),
+        event('Julespillkveld', '2026-12-17T16:00:00Z', {
+          hasDetailPage: true,
+          highlight: true,
+          eventSlug: 'jul',
+        }),
       ],
     };
     renderPage();

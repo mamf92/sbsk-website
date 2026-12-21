@@ -719,6 +719,11 @@ The first piece of the round 3 look, adopted on `/bli-medlem`. Three tokens, all
 
 - `--color-cream` (`bg-cream`): a form or note that reads as a printed sheet on a dark band.
   Light in both themes; put `surface-light` on the blocks inside it, not on the sheet itself.
+  **Cream is for paper, never for a card** (Martin, 21 Dec 2026): a photo print (`PhotoPrint`,
+  `Polaroid`, `Carousel frame="print"`) and a sheet or note that is not a link. A card a visitor
+  clicks (`PostCard`, the Oppslagstavla note, `EventPosterCard`, «Siste innlegg») stays white
+  with the dark hard shadow, its kind shown by the dot or tag, not by the fill. Keep cream rare:
+  it is not a page or section background.
 - `--shadow-4` / `--shadow-accent-4`: a 10px hard offset for a sheet or card that rests on a
   band. It never lifts, so it is not part of the lift utilities.
 - `dot-pattern`: the faint white dot grid on a dark brand fill.

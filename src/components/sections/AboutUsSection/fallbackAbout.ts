@@ -50,7 +50,7 @@ export const FALLBACK_CLUB_STORY = [
   `${GAME_NIGHT.rhythm} møtes vi på ${GAME_NIGHT.venue} fra ${GAME_NIGHT.from} for å spille ` +
     'brettspill. Du trenger ikke melde deg på, og du trenger ikke kunne spillene fra før: noen ' +
     'ved bordet forklarer gjerne reglene. Ta med et eget spill om du vil.',
-  'Klubben arrangerer også turneringer og festivalen Board Game Masters. Medlemmer får rabatt ' +
+  'Klubben arrangerer også turneringer, blant annet Board Game Masters. Medlemmer får rabatt ' +
     'hos partnerne våre.',
 ];
 

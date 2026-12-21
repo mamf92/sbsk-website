@@ -35,6 +35,7 @@ const past = event({
 const jul = event({
   _id: 'jul',
   hasDetailPage: true,
+  highlight: true,
   eventSlug: 'julespillkveld',
   eventStartTime: new Date('2026-12-17T16:00:00Z'),
   eventEndTime: new Date('2026-12-17T21:00:00Z'),
@@ -78,14 +79,16 @@ describe('isSpecialEvent', () => {
     expect(isSpecialEvent(night)).toBe(false);
   });
 
-  it('treats tournaments, festival days and game nights with their own page as special', () => {
+  it('treats tournaments, festival days and game nights the board ticked as special', () => {
     expect(isSpecialEvent(cup)).toBe(true);
     expect(isSpecialEvent(bgmFri)).toBe(true);
     expect(isSpecialEvent(jul)).toBe(true);
   });
 
-  it('treats a game night with its own image as special', () => {
-    expect(isSpecialEvent({ ...night, image: { asset: { _ref: 'image-x' } } })).toBe(true);
+  it('keeps a game night routine even with its own image or page, unless ticked', () => {
+    expect(isSpecialEvent({ ...night, image: { asset: { _ref: 'image-x' } } })).toBe(false);
+    expect(isSpecialEvent({ ...night, hasDetailPage: true })).toBe(false);
+    expect(isSpecialEvent({ ...night, highlight: true })).toBe(true);
   });
 });
 
@@ -143,7 +146,7 @@ describe('takesClubSignUp', () => {
 });
 
 describe('eventHighlights labels', () => {
-  it('tags a Board Game Masters festival «Turnering»', () => {
+  it('tags Board Game Masters «Turnering» and never «Festival»', () => {
     const day = event({
       _id: 'bgm-day',
       category: 'turnering',
@@ -155,6 +158,6 @@ describe('eventHighlights labels', () => {
       ...day,
       festival: { slug: 'x', name: 'Sommerspillhelg', series: 'annet' as const },
     };
-    expect(eventHighlights([other], NOW)[0].label).toBeUndefined();
+    expect(eventHighlights([other], NOW)[0].label).toBe('Annet');
   });
 });

@@ -77,7 +77,9 @@ describe('FestivalPageRedesign', () => {
     expect(screen.getByRole('heading', { name: '4 dager' })).toBeInTheDocument();
     expect(screen.getByText(/Programmet kommer/)).toBeInTheDocument();
     expect(screen.queryByRole('link', { name: 'Se programmet' })).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Legg hele festivalen i kalenderen' })).toBeVisible();
+    expect(
+      screen.getByRole('button', { name: 'Legg hele arrangementet i kalenderen' }),
+    ).toBeVisible();
   });
 
   it('shows prices, questions and the contact address', () => {
@@ -89,7 +91,7 @@ describe('FestivalPageRedesign', () => {
 
   it('with a programme, lets the days switch the sessions shown', () => {
     renderPage(withProgramme, '/arrangementer/x?dag=1');
-    expect(screen.getByText('Festival')).toBeInTheDocument();
+    expect(screen.getByText('Arrangement')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Meld deg på/ })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Se programmet' })).toHaveAttribute('href', '#program');
     expect(screen.getByText('Fri spilling')).toBeInTheDocument();
