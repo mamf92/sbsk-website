@@ -69,11 +69,10 @@ beforeEach(() => {
 });
 
 describe('GamesRedesign', () => {
-  it('shows the title band, the discount once, and every game', async () => {
+  it('shows the title band and every game, with no discount banner for visitors', async () => {
     renderPage();
     expect(await screen.findByRole('heading', { name: 'Brettspill', level: 1 })).toBeVisible();
-    expect(screen.getAllByText(/Medlemmer får/)).toHaveLength(1);
-    expect(screen.getByRole('link', { name: /Bli medlem/ })).toHaveAttribute('href', '/bli-medlem');
+    expect(screen.queryByText(/Medlemmer får/)).not.toBeInTheDocument();
     expect(screen.getByText('Tie Break')).toBeInTheDocument();
     expect(screen.getByText('Storgruppe')).toBeInTheDocument();
   });
