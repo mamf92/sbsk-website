@@ -97,6 +97,9 @@ beforeEach(() => {
       event('Vårturnering', '2027-03-13T09:00:00Z', { category: 'turnering' }),
     ],
     eventsFailed: false,
+    bannerGames: [
+      { _id: 'g1', title: 'Azul', image: { asset: { _ref: 'image-abc-256x256-jpg' } } },
+    ],
   };
 });
 
@@ -110,6 +113,14 @@ const renderPage = () =>
   );
 
 describe('HomeRedesign', () => {
+  it('opens on the game banner, one link to Brettspill', () => {
+    renderPage();
+    expect(screen.getByRole('link', { name: 'Se alle spillene våre' })).toHaveAttribute(
+      'href',
+      '/våre-spill',
+    );
+  });
+
   it('makes the next event the hero', () => {
     renderPage();
     const hero = screen.getByRole('region', { name: 'Neste arrangement' });

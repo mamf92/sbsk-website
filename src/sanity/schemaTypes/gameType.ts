@@ -32,6 +32,14 @@ export const gameType = defineType({
       options: { hotspot: true },
     }),
     defineField({
+      title: 'Vis i forsidebanneret',
+      name: 'showInBanner',
+      type: 'boolean',
+      description:
+        'Spill med haken på står først i stripen med spillesker øverst på forsiden. Uten haker velger siden selv blant spillene med bilde.',
+      initialValue: false,
+    }),
+    defineField({
       title: 'Vanskelighetsgrad',
       name: 'difficulty',
       type: 'number',

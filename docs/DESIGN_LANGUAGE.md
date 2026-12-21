@@ -743,6 +743,14 @@ Shared pieces in `src/components/ui/`: `SectionHeading` (band title with the div
 `DateStamp` and `EventPosterCard`. Which events get a poster is decided once, in
 `src/utils/eventHighlights.ts`.
 
+Spillhylla (Dec 2026, banner E): the front page opens on a `darkestblue` strip of the club's
+own game boxes under the header (`GameShelfBanner`), each a white-edged square at a `tilt-*`
+angle on `--shadow-paper-2`, a black shadow that shows on any dark band. The whole strip is one
+link to Brettspill, named by its orange tab «Se alle spillene våre», which hangs half over the
+hero. Rows wrap instead of scroll, so no box is cut at the edge. Editors tick «Vis i
+forsidebanneret» on a game to put it first. Beside the next event, `NoticeNote hero` is the lead
+note without the excerpt and with an `h3`-size title, so the date keeps the eye.
+
 Later pages in the same look (`docs/plans/redesign-*.md`): `PageTitleBand` takes an optional
 `art` image in the house style (docs/IMAGE_DESIGN_LANGUAGE.md), faded into the band on the right
 on a wide screen and a short strip under the text on a phone; `PaperNote` is a short cream note on

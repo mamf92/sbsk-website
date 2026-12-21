@@ -1,5 +1,11 @@
 import { expect, test } from '@playwright/test';
-import { POSTS, UPCOMING_TOURNAMENT, stubSanityWithContent } from '../fixtures/sanity';
+import {
+  DATASET,
+  GAME_LIGHT,
+  POSTS,
+  UPCOMING_TOURNAMENT,
+  stubSanityWithContent,
+} from '../fixtures/sanity';
 
 // The new front page, as the new-design build shows it (VITE_ENABLE_REDESIGN on).
 
@@ -66,4 +72,25 @@ test('the page has one main landmark and no horizontal scroll on a phone', async
       ),
     );
   expect(overflow).toBeLessThanOrEqual(1);
+});
+
+test('the game banner leads to Brettspill and keeps the date above the fold', async ({ page }) => {
+  // A game with a box picture, so the banner under the header has something to show.
+  const withBox = DATASET.map((doc) =>
+    doc === GAME_LIGHT
+      ? { ...GAME_LIGHT, image: { _type: 'image', asset: { _ref: 'image-box-256x256-jpg' } } }
+      : doc,
+  );
+  await page.unroute('**://*.sanity.io/**');
+  await stubSanityWithContent(page, withBox);
+  // A 900 px tall laptop screen.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto('/');
+  const hero = page.getByRole('region', { name: 'Neste arrangement' });
+  const date = hero.locator('.text-poster');
+  await expect(date).toBeVisible();
+  const box = await date.boundingBox();
+  expect(box!.y + box!.height).toBeLessThanOrEqual(900);
+  await page.getByRole('link', { name: 'Se alle spillene våre' }).click();
+  await expect(page).toHaveURL(/\/v%C3%A5re-spill$|\/våre-spill$/);
 });
