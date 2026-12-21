@@ -29,7 +29,7 @@ const BENEFITS = [
   'Meld deg på turneringer og arrangementer',
   'Medlemskort med QR-kode til innsjekk',
   'Samle merker for kvelder og turneringer',
-  '15 % rabatt hos Outland',
+  'Rabatt hos Outland',
 ];
 
 const STEPS = ['Send inn', 'Styret legger deg til', 'Lag profil'];
