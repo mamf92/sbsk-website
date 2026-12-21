@@ -99,13 +99,21 @@ describe('opening the event in Apple Calendar on iPhone', () => {
     expect(assign).toHaveBeenCalledWith(file);
   });
 
-  it('hands Chrome and in-app browsers the same file as webcal://', () => {
-    for (const ua of [UA.chromeIos, UA.facebookIos]) {
-      as(ua);
-      stubLocation();
-      openInAppleCalendar(event, 'x.ics', file);
-      expect(assign).toHaveBeenCalledWith('webcal://mamf92.github.io/sbsk-website/ics/abc.ics');
-    }
+  it('sends Vivaldi and Chrome to Safari, which can add the one event', () => {
+    as(UA.chromeIos);
+    stubLocation();
+    openInAppleCalendar(event, 'x.ics', file);
+    expect(assign).toHaveBeenCalledWith(
+      'x-safari-https://mamf92.github.io/sbsk-website/ics/abc.ics',
+    );
+    expect(assign).toHaveBeenCalledTimes(1);
+  });
+
+  it('subscribes from Facebook and Instagram, which block the way to Safari', () => {
+    as(UA.facebookIos);
+    stubLocation();
+    openInAppleCalendar(event, 'x.ics', file);
+    expect(assign).toHaveBeenCalledWith('webcal://mamf92.github.io/sbsk-website/ics/abc.ics');
   });
 
   it('opens a file made in the page when the build has none', () => {

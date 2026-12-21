@@ -185,15 +185,28 @@ export function openInAppleCalendar(
     return;
   }
   if (fileUrl) {
-    window.location.assign(
-      isIosSafariOrInstalledApp() ? fileUrl : fileUrl.replace(/^https?:/, 'webcal:'),
-    );
+    if (isIosSafariOrInstalledApp()) window.location.assign(fileUrl);
+    else handToSafari(fileUrl);
     return;
   }
   const blob = new Blob([icsText(event)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   window.location.assign(url);
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * Other iPhone browsers cannot pass a single event to Calendar: only Safari can. So browsers
+ * such as Vivaldi, Chrome and Firefox send the file to Safari with `x-safari-https://`, which iOS
+ * opens in Safari, where Calendar's «Add» sheet appears for this one event. The scheme is not
+ * documented by Apple. Facebook's and Instagram's built-in browsers block it, so they get the
+ * same file as `webcal://`, which Calendar offers to subscribe to. No timed fallback: a
+ * `webcal:` opened from a timer has lost the tap that allows it, and could also stack on top of
+ * a browser's own «Open in Safari?» question.
+ */
+function handToSafari(fileUrl: string): void {
+  const blocked = /FBAN|FBAV|FB_IAB|Instagram/.test(navigator.userAgent);
+  window.location.assign(fileUrl.replace(/^https?:/, blocked ? 'webcal:' : 'x-safari-https:'));
 }
 
 /**
