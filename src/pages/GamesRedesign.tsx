@@ -9,7 +9,6 @@ import { Button } from '../components/ui/Buttons';
 import { Chip } from '../components/ui/Chip';
 import EmptyState from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
-import { TextLink } from '../components/ui/TextLink';
 import {
   DIFFICULTIES,
   PLAYER_BUCKETS,
@@ -84,11 +83,6 @@ export default function GamesRedesign() {
 
   // Always the bundled art: it is painted on the band's navy with the left half empty for the
   // title. A Studio photo (made for the old full-bleed hero) would sit under white text.
-  // An editor's own hero links still show; an internal one replaces «Bli medlem».
-  const heroLink = gamesHero?.links?.find((link) => link.url?.startsWith('/')) ?? {
-    label: 'Bli medlem',
-    url: '/bli-medlem',
-  };
 
   return (
     <div className="dark:bg-darkestblue min-h-[60vh] bg-white">
@@ -100,21 +94,14 @@ export default function GamesRedesign() {
         }
         art={gamesHeroArt}
       >
-        <PaperNote icon={<Tag aria-hidden="true" className="h-4 w-4 flex-none" />}>
-          {member ? (
+        {member && (
+          <PaperNote icon={<Tag aria-hidden="true" className="h-4 w-4 flex-none" />}>
             <span>
               Du får <strong>{SPONSOR.discountPercent} % rabatt</strong> hos {SPONSOR.name}. Koden
               kopieres når du trykker «Kjøp».
             </span>
-          ) : (
-            <>
-              <span>
-                Medlemmer får <strong>rabatt</strong> hos {SPONSOR.name}.
-              </span>
-              <TextLink to={heroLink.url}>{heroLink.label}</TextLink>
-            </>
-          )}
-        </PaperNote>
+          </PaperNote>
+        )}
       </PageTitleBand>
 
       <div className="max-w-shell text-darkestblue mx-auto flex flex-col gap-6 px-4 py-6 sm:px-6 lg:py-8 dark:text-white">

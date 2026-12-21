@@ -232,17 +232,9 @@ export function GameCard({
               <ExternalLink aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
             </a>
           )}
-          {!list && (
+          {!list && member && (
             <p className="m-0 text-center text-sm text-gray-500 dark:text-gray-300">
-              {member ? (
-                'Rabattkoden legges inn automatisk i kassen'
-              ) : (
-                <>
-                  Medlemmer får{' '}
-                  <b className="text-darkestorange dark:text-orange font-heading">rabatt</b> hos{' '}
-                  {sponsor}
-                </>
-              )}
+              Rabattkoden legges inn automatisk i kassen
             </p>
           )}
           {/* Two on one row under the full-width buy link, never three across (#223): at the
@@ -265,7 +257,7 @@ export function GameCard({
                     className: 'min-w-11 flex-1',
                   })}
                 >
-                  <BoardGameGeek aria-hidden="true" className="h-5 w-auto fill-current" />
+                  <BoardGameGeek aria-hidden="true" className="h-7 w-auto fill-current" />
                 </a>
               )}
               {videoHref && (

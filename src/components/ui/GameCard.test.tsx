@@ -118,12 +118,12 @@ describe('GameCard', () => {
     }
   });
 
-  it('says the discount on the card in the tile layout, and leaves it to the page in the list layout', () => {
+  it('shows no discount text to visitors, in either layout', () => {
     const { rerender } = render(<GameCard {...baseProps} />);
-    expect(screen.getByText(/Medlemmer får/)).toBeInTheDocument();
+    expect(screen.queryByText(/rabatt/i)).not.toBeInTheDocument();
 
     rerender(<GameCard {...baseProps} layout="list" />);
-    expect(screen.queryByText(/Medlemmer får/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/rabatt/i)).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Kjøp hos Outland/ })).toBeInTheDocument();
   });
 });
