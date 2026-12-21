@@ -7,6 +7,7 @@ import { MonthGrid, Legend } from '../components/sections/redesign/MonthGrid';
 import { SubscribeCalendar } from '../components/sections/redesign/SubscribeCalendar';
 import { Button } from '../components/ui/Buttons';
 import { Chip, type ChipCategory } from '../components/ui/Chip';
+import { ChipRow } from '../components/ui/ChipRow';
 import { Divider } from '../components/ui/Divider';
 import EmptyState from '../components/ui/EmptyState';
 import { Input } from '../components/ui/Input';
@@ -323,11 +324,7 @@ export default function CalendarAll() {
 
       <div className="dark:bg-darkestblue sticky top-0 z-10 border-b border-black bg-white dark:border-white">
         <div className="max-w-content mx-auto flex flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div
-            role="group"
-            aria-label="Kategori"
-            className="-mx-4 flex gap-2 overflow-x-auto px-4 sm:mx-0 sm:flex-wrap sm:px-0"
-          >
+          <ChipRow role="group" aria-label="Kategori">
             {filters.map((filter) => (
               <Chip
                 key={filter.value}
@@ -340,7 +337,7 @@ export default function CalendarAll() {
                 {filter.label}
               </Chip>
             ))}
-          </div>
+          </ChipRow>
           <Segmented
             label="Visning"
             options={[
