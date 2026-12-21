@@ -10,6 +10,13 @@ type AlertProps = React.HTMLAttributes<HTMLDivElement> & {
   size?: 'sm' | 'md';
   /** Defaults to `error`, the only tone this had until #180. */
   tone?: AlertTone;
+  /**
+   * A message that floats over the page rather than sitting in a form: the update toast.
+   * Cream paper, a black hairline and the orange hard shadow of the paper notes, so it never
+   * melts into a `darkblue` card or a white section scrolling behind it, in either theme.
+   * It hugs its content from `sm` up; on a phone it keeps the full width.
+   */
+  floating?: boolean;
 };
 
 const toneConfig = {
@@ -63,10 +70,15 @@ const toneConfig = {
  * strong, brand-consistent anchor instead.)
  */
 export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert(
-  { size = 'md', tone = 'error', className = '', children, ...props },
+  { size = 'md', tone = 'error', floating = false, className = '', children, ...props },
   ref,
 ) {
   const { Glyph, role, border, tab } = toneConfig[tone];
+  // Floating swaps the frame wholesale instead of layering classes over it, because two
+  // border colours or two widths on one element resolve by stylesheet order, not by intent.
+  const frame = floating
+    ? 'bg-cream surface-light w-full border border-black shadow-[var(--shadow-accent-2)] sm:w-fit'
+    : `${border} w-full bg-white`;
   const sm = size === 'sm';
 
   return (
@@ -74,8 +86,8 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert
       ref={ref}
       role={role}
       className={[
-        border,
-        'font-body text-darkestblue flex w-full items-stretch rounded-none border bg-white',
+        frame,
+        'font-body text-darkestblue flex items-stretch rounded-none border',
         sm ? 'text-sm' : 'text-base',
         className,
       ]

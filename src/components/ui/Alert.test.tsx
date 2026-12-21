@@ -106,3 +106,17 @@ describe('FieldError', () => {
     expect(screen.getByRole('alert')).toHaveAttribute('id', 'postcode-error');
   });
 });
+
+describe('Alert floating', () => {
+  it('swaps the white frame for cream paper that hugs its content from sm up', () => {
+    render(
+      <Alert tone="info" floating>
+        x
+      </Alert>,
+    );
+    const cls = screen.getByRole('status').className.split(' ');
+    expect(cls).toEqual(expect.arrayContaining(['bg-cream', 'border-black', 'sm:w-fit']));
+    expect(cls).not.toContain('bg-white');
+    expect(cls).not.toContain('border-darkblue');
+  });
+});
