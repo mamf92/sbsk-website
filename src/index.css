@@ -762,6 +762,35 @@
   }
 }
 
+/* «This strip scrolls»: a sideways row of boxes nudges left and back once, about a second in
+   all, shortly after the page opens, so a visitor sees there is more to swipe. It plays once and
+   then stands still. Only below `sm`, where the row scrolls. Reduced motion skips it; the half-cut boxes at both edges still say «more». */
+@utility scroll-hint {
+  @media (width < 40rem) {
+    @variant motion-safe {
+      animation: sbsk-scroll-hint 1s ease-in-out 0.6s 1 both;
+    }
+  }
+}
+
+@keyframes sbsk-scroll-hint {
+  40% {
+    translate: -2.5rem 0;
+  }
+  100% {
+    translate: 0 0;
+  }
+}
+
+/* A row you swipe through needs no visible scrollbar: the cut boxes at the edges carry the cue. */
+@utility scrollbar-none {
+  scrollbar-width: none;
+
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
 @keyframes sbsk-hero-drift {
   to {
     translate: 0 25%;

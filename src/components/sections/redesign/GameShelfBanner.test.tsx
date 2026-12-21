@@ -22,7 +22,7 @@ describe('GameShelfBanner', () => {
     renderBanner([game('azul'), game('root'), game('catan')]);
     const links = screen.getAllByRole('link');
     expect(links).toHaveLength(1);
-    expect(links[0]).toHaveAccessibleName('Se alle spillene våre');
+    expect(links[0]).toHaveAccessibleName('Våre spill');
     expect(links[0]).toHaveAttribute('href', '/våre-spill');
   });
 
@@ -36,6 +36,17 @@ describe('GameShelfBanner', () => {
       expect(img.className).toMatch(/tilt-(left|right)/);
       expect(img.className).toContain('tilt-straighten');
     });
+  });
+
+  it('is one swipe row on a phone with a one-off nudge, and hides the tab there', () => {
+    const { container } = renderBanner([game('azul'), game('root')]);
+    const row = container.querySelector('a > span');
+    expect(row?.className).toContain('overflow-x-auto');
+    expect(row?.className).toContain('sm:flex-wrap');
+    row?.querySelectorAll(':scope > span').forEach((box) => {
+      expect(box.className).toContain('scroll-hint');
+    });
+    expect(screen.getByText('Våre spill').className).toContain('max-sm:sr-only');
   });
 
   it('renders nothing without games', () => {
