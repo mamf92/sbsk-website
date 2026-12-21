@@ -1,6 +1,7 @@
 import { useLoaderData } from 'react-router-dom';
 import type { HomeRedesignData } from '../loaders/home-redesign-loader';
 import { NextEventHero } from '../components/sections/redesign/NextEventHero';
+import { GameShelfBanner } from '../components/sections/redesign/GameShelfBanner';
 import { NewcomerPath } from '../components/sections/redesign/NewcomerPath';
 import { NoticeBoard, NoticeNote } from '../components/sections/redesign/NoticeBoard';
 import { PosterGrid } from '../components/sections/redesign/UpcomingHighlights';
@@ -34,7 +35,7 @@ import type { CalendarEventTypes } from '../sanity/queryHelpers/events';
  * sign-up with who is coming on the posters.
  */
 export default function HomeRedesign() {
-  const { homeHero, posts, postsFailed, pinnedPost, events, eventsFailed } =
+  const { homeHero, posts, postsFailed, pinnedPost, events, eventsFailed, bannerGames } =
     useLoaderData() as HomeRedesignData;
   const v1 = useFrontPageV1();
   const { isAuthenticated, user } = useAuth();
@@ -87,6 +88,9 @@ export default function HomeRedesign() {
   return (
     <div className="dark:bg-darkestblue bg-white">
       <h1 className="sr-only">Stavanger Brettspillklubb</h1>
+      {/* Spillhylla: the club's own games as a strip of boxes, so the page opens on what we
+          play (Leif's «kjedelig» feedback, banner E, 21 Dec 2026). */}
+      <GameShelfBanner games={bannerGames} />
       <NextEventHero
         next={next}
         later={later}
@@ -100,6 +104,7 @@ export default function HomeRedesign() {
               post={frontPost}
               tilt="tilt-right"
               lead
+              hero
               fresh={isNew(frontPost)}
               headingLevel={2}
             />

@@ -294,6 +294,9 @@
   /* A sheet resting on a band rather than a pressable surface: never lifts, so it is not part
      of the lift utilities. Used by the Bli medlem form card. */
   --shadow-4: 10px 10px 0 var(--hard-shadow-color);
+  /* Paper dropped on a dark band, whatever the theme: a black shadow at 40%, because the band's
+     own colour as a shadow would vanish into it. The game boxes on the front page's banner. */
+  --shadow-paper-2: 4px 4px 0 rgb(0 0 0 / 0.4);
 
   /* The accent pair is the library's, and is deliberately not what `surface-dark` uses: an
      orange shadow under a `variant="primary"` button is orange-on-orange, so the button reads

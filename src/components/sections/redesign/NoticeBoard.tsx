@@ -96,12 +96,18 @@ export function NoticeNote({
   post,
   tilt,
   lead = false,
+  hero = false,
   fresh = false,
   headingLevel = 3,
 }: {
   post: PostTypes;
   tilt: string;
   lead?: boolean;
+  /**
+   * The lead note as it stands beside the next event: the lead's photo and «Les hele», but a
+   * smaller title, the subtitle cut at two lines and no excerpt, so the date keeps the eye.
+   */
+  hero?: boolean;
   fresh?: boolean;
   /** The title's heading level; a note directly under the page's `h1` wants `2`. */
   headingLevel?: 2 | 3;
@@ -117,7 +123,7 @@ export function NoticeNote({
         .auto('format')
         .url()
     : null;
-  const text = lead && !image ? postExcerpt(post, 300) : '';
+  const text = lead && !hero && !image ? postExcerpt(post, 300) : '';
   return (
     <Link
       to={`/innlegg/${post.slug.current}`}
@@ -146,11 +152,15 @@ export function NoticeNote({
         </span>{' '}
         · {formatDate(new Date(post.publishedAt), 'nb')}
       </span>
-      <Heading className={`font-heading font-extrabold ${lead ? 'text-h2' : 'text-h3'}`}>
+      <Heading className={`font-heading font-extrabold ${lead && !hero ? 'text-h2' : 'text-h3'}`}>
         {post.title}
       </Heading>
       {post.subtitle && (
-        <p className={`font-body ${lead ? 'text-lg' : 'text-sm'}`}>{post.subtitle}</p>
+        <p
+          className={`font-body ${hero ? 'line-clamp-2 text-base' : lead ? 'text-lg' : 'text-sm'}`}
+        >
+          {post.subtitle}
+        </p>
       )}
       {text && <p className="font-body text-sm opacity-90">{text}</p>}
       {lead && (

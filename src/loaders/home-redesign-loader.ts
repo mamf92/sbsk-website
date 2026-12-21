@@ -2,21 +2,24 @@ import { homeHeroLoader } from '../sanity/queryHelpers/home-hero';
 import { frontPagePostLoader, postsLoader } from '../sanity/queryHelpers/posts';
 import { upcomingEventsLoader } from '../sanity/queryHelpers/events';
 import { calendarFestivalsLoader } from '../sanity/queryHelpers/festivals';
+import { bannerGamesLoader } from '../sanity/queryHelpers/games';
 import { festivalDayRows } from '../utils/festival';
 import { settle } from './settle';
 
 /**
  * The new front page (behind `redesignEnabled`). Same split as `homeLoader`: the hero photo,
  * the posts and the events are independent, so one failing does not take the others down.
- * Festival days join the events as rows, so a festival can be the next highlight.
+ * Festival days join the events as rows, so a festival can be the next highlight. The banner's
+ * game boxes are fetched the same way: without them the page simply has no banner.
  */
 export async function homeRedesignLoader() {
-  const [hero, posts, pinned, events, festivals] = await Promise.all([
+  const [hero, posts, pinned, events, festivals, games] = await Promise.all([
     settle(homeHeroLoader().then((result) => result.homeHero)),
     settle(postsLoader().then((result) => result.posts)),
     settle(frontPagePostLoader()),
     settle(upcomingEventsLoader()),
     settle(calendarFestivalsLoader()),
+    settle(bannerGamesLoader()),
   ]);
 
   return {
@@ -31,6 +34,8 @@ export async function homeRedesignLoader() {
       ? []
       : [...(events.data ?? []), ...(festivals.data ?? []).flatMap(festivalDayRows)],
     eventsFailed: events.failed,
+    /** The boxes on the banner under the header. None (or a failed fetch) hides the banner. */
+    bannerGames: games.data ?? [],
   };
 }
 

@@ -5,6 +5,7 @@ const postsLoader = vi.fn();
 const frontPagePostLoader = vi.fn();
 const upcomingEventsLoader = vi.fn();
 const calendarFestivalsLoader = vi.fn();
+const bannerGamesLoader = vi.fn();
 
 vi.mock('../sanity/queryHelpers/home-hero', () => ({ homeHeroLoader: () => homeHeroLoader() }));
 vi.mock('../sanity/queryHelpers/posts', () => ({
@@ -18,6 +19,10 @@ vi.mock('../sanity/queryHelpers/festivals', () => ({
   calendarFestivalsLoader: () => calendarFestivalsLoader(),
 }));
 
+vi.mock('../sanity/queryHelpers/games', () => ({
+  bannerGamesLoader: () => bannerGamesLoader(),
+}));
+
 const { homeRedesignLoader } = await import('./home-redesign-loader');
 
 beforeEach(() => {
@@ -26,6 +31,7 @@ beforeEach(() => {
   postsLoader.mockResolvedValue({ posts: [{ _id: 'p' }] });
   frontPagePostLoader.mockResolvedValue({ _id: 'pinned' });
   upcomingEventsLoader.mockResolvedValue([{ _id: 'e' }]);
+  bannerGamesLoader.mockResolvedValue([{ _id: 'g', title: 'Azul', image: {} }]);
   calendarFestivalsLoader.mockResolvedValue([
     {
       _id: 'bgm',
@@ -44,6 +50,14 @@ describe('homeRedesignLoader', () => {
     expect(data.posts).toHaveLength(1);
     expect(data.events.map((e) => e._id)).toEqual(['e', 'bgm:fre']);
     expect(data.eventsFailed).toBe(false);
+    expect(data.bannerGames.map((g) => g._id)).toEqual(['g']);
+  });
+
+  it('drops the banner, not the page, when the games fail', async () => {
+    bannerGamesLoader.mockRejectedValue(new Error('down'));
+    const data = await homeRedesignLoader();
+    expect(data.bannerGames).toEqual([]);
+    expect(data.events).toHaveLength(2);
   });
 
   it('keeps the posts when the events fail', async () => {
