@@ -1,7 +1,8 @@
-import { useLayoutEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { BannerGame } from '../../../sanity/queryHelpers/games';
 import { urlFor } from '../../../sanity/sanityImageUrl';
+import { recordScrollHintPlay, shouldPlayScrollHint } from '../../../utils/scrollHintLimit';
 import ArrowRight from '../../../assets/icons/arrows/arrowright.svg?react';
 
 /** Each box sits a little crooked, in a repeating pattern so neighbours never lean the same way. */
@@ -22,7 +23,7 @@ const TILTS = [
  * Its name is «Våre spill», the text of the orange tab.
  *
  * On a phone (below `sm`) the strip is one row you swipe: three whole boxes with half a box cut at
- * each edge, and a one-off nudge (`scroll-hint`) so it is clear the row scrolls. The tab is only
+ * each edge, and a nudge (`scroll-hint`, first two visits only) so it is clear the row scrolls. The tab is only
  * for screen readers there, so nothing competes with «Neste arrangement» (Martin, 21 Dec 2026).
  *
  * From `sm` up the boxes wrap: a row holds as many whole boxes as the screen fits, centred, the
@@ -30,6 +31,12 @@ const TILTS = [
  */
 export function GameShelfBanner({ games }: { games: BannerGame[] }) {
   const rowRef = useRef<HTMLSpanElement>(null);
+  // The nudge plays on the first two visits only, then the row stands still (localStorage).
+  const [playHint] = useState(shouldPlayScrollHint);
+
+  useEffect(() => {
+    if (playHint && games.length > 0) recordScrollHintPlay();
+  }, [playHint, games.length]);
 
   // Start half a box in, so the first box is cut at the left edge as the last one is at the
   // right. From `sm` up the row wraps and does not overflow, so the offset does nothing there.
@@ -53,7 +60,10 @@ export function GameShelfBanner({ games }: { games: BannerGame[] }) {
           className="flex scrollbar-none gap-x-3 overflow-x-auto overscroll-x-contain sm:h-36 sm:flex-wrap sm:justify-center sm:gap-x-5 sm:overflow-hidden sm:px-6 lg:h-40"
         >
           {games.map((game, i) => (
-            <span key={game._id} className="scroll-hint flex-none py-3.5 sm:py-4">
+            <span
+              key={game._id}
+              className={`${playHint ? 'scroll-hint' : ''}flex-none py-3.5 sm:py-4`}
+            >
               <img
                 src={urlFor(game.image).width(256).height(256).fit('crop').auto('format').url()}
                 alt=""

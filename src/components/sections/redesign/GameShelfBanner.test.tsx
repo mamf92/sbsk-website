@@ -49,6 +49,13 @@ describe('GameShelfBanner', () => {
     expect(screen.getByText('Våre spill').className).toContain('max-sm:sr-only');
   });
 
+  it('stops the nudge after two visits', () => {
+    window.localStorage.setItem('sbsk:scroll-hint-plays', '2');
+    const { container } = renderBanner([game('azul')]);
+    expect(container.querySelector('.scroll-hint')).toBeNull();
+    window.localStorage.removeItem('sbsk:scroll-hint-plays');
+  });
+
   it('renders nothing without games', () => {
     const { container } = renderBanner([]);
     expect(container).toBeEmptyDOMElement();
