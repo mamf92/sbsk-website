@@ -98,6 +98,13 @@ export function AddToCalendar({
   React.useEffect(() => {
     void loadEventIcsIndex().then((ids) => (prebuilt.current = ids));
   }, []);
+  // A file from the last build is used only while its times match the event shown: the page
+  // reads Sanity live, the files are rebuilt nightly.
+  function prebuiltFile(): string | undefined {
+    const uid = single?.uid;
+    if (!uid || prebuilt.current.get(uid) !== eventIcsTimes(single)) return undefined;
+    return eventIcsUrl(uid);
+  }
   const googleWeb = linked ? googleCalendarUrl(linked) : undefined;
   const android = isAndroidBrowser();
 
@@ -240,12 +247,7 @@ export function AddToCalendar({
               className={row}
               onClick={() => {
                 close();
-                // A file from the last build is used only while its times match the event
-                // shown: the page reads Sanity live, the files are rebuilt nightly.
-                const uid = single?.uid;
-                const current =
-                  uid !== undefined && prebuilt.current.get(uid) === eventIcsTimes(single!);
-                openInAppleCalendar(event, filename, current ? eventIcsUrl(uid) : undefined);
+                openInAppleCalendar(event, filename, prebuiltFile());
               }}
             >
               {labels.apple}
@@ -283,7 +285,7 @@ export function AddToCalendar({
               className={row}
               onClick={() => {
                 close();
-                downloadIcs(event, filename);
+                downloadIcs(event, filename, prebuiltFile());
               }}
             >
               {labels.file}

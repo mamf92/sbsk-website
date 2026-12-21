@@ -1,5 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildIcs, isAndroidBrowser, isIosSafariOrInstalledApp, openInAppleCalendar } from './ics';
+import {
+  SAFARI_HANDOFF_MS,
+  buildIcs,
+  downloadIcs,
+  isAndroidBrowser,
+  isIosSafariOrInstalledApp,
+  openInAppleCalendar,
+} from './ics';
 
 describe('buildIcs', () => {
   it('builds a well-formed VEVENT with CRLF line endings', () => {
@@ -99,13 +106,30 @@ describe('opening the event in Apple Calendar on iPhone', () => {
     expect(assign).toHaveBeenCalledWith(file);
   });
 
-  it('hands Chrome and in-app browsers the same file as webcal://', () => {
+  it('sends Vivaldi, Chrome and in-app browsers to Safari, then subscribes if Safari never opened', () => {
+    vi.useFakeTimers();
     for (const ua of [UA.chromeIos, UA.facebookIos]) {
       as(ua);
       stubLocation();
       openInAppleCalendar(event, 'x.ics', file);
-      expect(assign).toHaveBeenCalledWith('webcal://mamf92.github.io/sbsk-website/ics/abc.ics');
+      expect(assign).toHaveBeenCalledWith(
+        'x-safari-https://mamf92.github.io/sbsk-website/ics/abc.ics',
+      );
+      vi.advanceTimersByTime(SAFARI_HANDOFF_MS);
+      expect(assign).toHaveBeenLastCalledWith('webcal://mamf92.github.io/sbsk-website/ics/abc.ics');
     }
+    vi.useRealTimers();
+  });
+
+  it('does not subscribe once Safari has taken over', () => {
+    vi.useFakeTimers();
+    as(UA.chromeIos);
+    stubLocation();
+    openInAppleCalendar(event, 'x.ics', file);
+    window.dispatchEvent(new Event('blur'));
+    vi.advanceTimersByTime(SAFARI_HANDOFF_MS);
+    expect(assign).toHaveBeenCalledTimes(1);
+    vi.useRealTimers();
   });
 
   it('opens a file made in the page when the build has none', () => {
@@ -143,5 +167,23 @@ describe('isAndroidBrowser', () => {
     expect(isAndroidBrowser()).toBe(false);
     as(UA.safari);
     expect(isAndroidBrowser()).toBe(false);
+  });
+});
+
+describe('downloadIcs', () => {
+  it('downloads the prebuilt file itself when there is one', () => {
+    const clicked: string[] = [];
+    const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+      this: HTMLAnchorElement,
+    ) {
+      clicked.push(`${this.href} ${this.download}`);
+    });
+    downloadIcs(
+      { title: 'x', start: new Date(), end: new Date() },
+      'x.ics',
+      'https://mamf92.github.io/sbsk-website/ics/abc.ics',
+    );
+    expect(clicked).toEqual(['https://mamf92.github.io/sbsk-website/ics/abc.ics x.ics']);
+    click.mockRestore();
   });
 });
