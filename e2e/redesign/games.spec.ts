@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 test('the title band, the discount note and the games from Sanity', async ({ page }) => {
   await page.goto('/våre-spill');
   await expect(page.getByRole('heading', { name: 'Brettspill', level: 1 })).toBeVisible();
-  await expect(page.getByText(/Medlemmer får 15 % rabatt/)).toHaveCount(1);
+  await expect(page.getByText(/Medlemmer får rabatt/)).toHaveCount(1);
   const list = page.getByRole('region', { name: 'Spillene' });
   await expect(list.getByRole('heading', { name: GAME_LIGHT.title })).toBeVisible();
   await expect(list.getByRole('heading', { name: GAME_HEAVY.title })).toBeVisible();

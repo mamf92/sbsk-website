@@ -239,10 +239,8 @@ export function GameCard({
               ) : (
                 <>
                   Medlemmer får{' '}
-                  <b className="text-darkestorange dark:text-orange font-heading">
-                    {discountPercent}&thinsp;% rabatt
-                  </b>{' '}
-                  hos {sponsor}
+                  <b className="text-darkestorange dark:text-orange font-heading">rabatt</b> hos{' '}
+                  {sponsor}
                 </>
               )}
             </p>
