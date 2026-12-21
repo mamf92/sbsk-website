@@ -163,22 +163,63 @@ export function downloadIcs(
 
 /**
  * Hands the event to the system calendar. On iPhone and iPad a download (`<a download>`) only
- * saves the file to Files, but opening a `text/calendar` URL as a page makes Safari show its
- * «Add to Calendar» sheet. Elsewhere this is the plain download: macOS Safari opens it in
- * Calendar, other browsers save it. Browser-only.
+ * saves the file to Files. What opens Calendar's «Add» sheet is Safari opening a real
+ * `text/calendar` file from a web address, so `fileUrl`, the event's prebuilt file on our own
+ * site, is used whenever there is one:
+ * - Safari and the installed app open it as a page, which shows the sheet.
+ * - Other iPhone browsers (Chrome, Firefox) and in-app browsers (Facebook, Instagram) cannot pass
+ *   a file to Calendar, so they get the same file as `webcal://`, which Calendar opens itself
+ *   and offers to subscribe to. The event then sits in a small calendar of its own.
+ * Without a prebuilt file, Safari opens one made in the page, which works in Safari only.
+ * Elsewhere this is the plain download: no computer browser can open a calendar app directly.
+ * Browser-only.
  */
 export function openInAppleCalendar(
   event: IcsEventInput | IcsEventInput[],
   filename = 'arrangement.ics',
+  fileUrl?: string,
 ): void {
   if (!isIosLike()) {
     downloadIcs(event, filename);
+    return;
+  }
+  if (fileUrl) {
+    window.location.assign(
+      isIosSafariOrInstalledApp() ? fileUrl : fileUrl.replace(/^https?:/, 'webcal:'),
+    );
     return;
   }
   const blob = new Blob([icsText(event)], { type: 'text/calendar;charset=utf-8' });
   const url = URL.createObjectURL(blob);
   window.location.assign(url);
   setTimeout(() => URL.revokeObjectURL(url), 60_000);
+}
+
+/**
+ * On an iPhone or iPad: Safari itself, or this site installed on the home screen. Not Chrome,
+ * Firefox, Edge or Opera (their own tokens), nor an app's built-in browser, which leaves out
+ * Safari's `Safari/` token or adds its own (Facebook's `FBAN`, Instagram, Google's `GSA`).
+ */
+export function isIosSafariOrInstalledApp(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const standalone =
+    (navigator as Navigator & { standalone?: boolean }).standalone === true ||
+    (typeof window !== 'undefined' && window.matchMedia?.('(display-mode: standalone)').matches);
+  if (standalone) return true;
+  const ua = navigator.userAgent;
+  return (
+    /Safari\//.test(ua) &&
+    !/CriOS|FxiOS|EdgiOS|OPiOS|OPT\/|GSA\/|FBAN|FBAV|FB_IAB|Instagram|LinkedInApp|Snapchat|Line\//.test(
+      ua,
+    )
+  );
+}
+
+/** An Android phone's own browser, not an app's built-in one (`; wv)`), which cannot open apps. */
+export function isAndroidBrowser(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent;
+  return /Android/.test(ua) && !/; wv\)|FBAN|FBAV|FB_IAB|Instagram/.test(ua);
 }
 
 /** iPhone, iPad, and iPadOS pretending to be a Mac (it reports touch points, a Mac does not). */

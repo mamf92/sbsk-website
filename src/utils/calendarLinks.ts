@@ -60,3 +60,17 @@ export function outlookCalendarUrl(event: IcsEventInput): string {
   if (event.location) params.set('location', event.location);
   return `https://outlook.live.com/calendar/0/deeplink/compose?${params}`;
 }
+
+/**
+ * The same Google link, for an Android phone's browser: an Android intent that opens the Google
+ * Calendar app's new-event screen when the app is installed, and Google's web page when it is
+ * not (Chrome then follows `browser_fallback_url`). This is how the widely used
+ * add-to-calendar-button library hands Google links to the app.
+ */
+export function googleCalendarAndroidUrl(webUrl: string): string {
+  return (
+    `intent://${webUrl.replace(/^https:\/\//, '')}` +
+    '#Intent;scheme=https;package=com.google.android.calendar;' +
+    `S.browser_fallback_url=${encodeURIComponent(webUrl)};end`
+  );
+}

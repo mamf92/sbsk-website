@@ -1,5 +1,5 @@
-import { describe, expect, it } from 'vitest';
-import { buildIcs } from './ics';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { buildIcs, isAndroidBrowser, isIosSafariOrInstalledApp, openInAppleCalendar } from './ics';
 
 describe('buildIcs', () => {
   it('builds a well-formed VEVENT with CRLF line endings', () => {
@@ -53,5 +53,95 @@ describe('buildIcs', () => {
 
     const uid = (ics: string) => ics.match(/UID:(.+)/)?.[1];
     expect(uid(a)).not.toBe(uid(b));
+  });
+});
+
+const UA = {
+  safari:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1',
+  chromeIos:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) CriOS/131.0.6778.73 Mobile/15E148 Safari/604.1',
+  facebookIos:
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 [FBAN/FBIOS;FBAV/495.0.0.0]',
+  androidChrome:
+    'Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
+  androidWebView:
+    'Mozilla/5.0 (Linux; Android 15; Pixel 9; wv) AppleWebKit/537.36 (KHTML, like Gecko) Version/4.0 Chrome/131.0.0.0 Mobile Safari/537.36',
+};
+
+function as(ua: string) {
+  vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua);
+}
+
+describe('opening the event in Apple Calendar on iPhone', () => {
+  const event = {
+    title: 'Spillkveld',
+    start: new Date('2026-12-03T16:00:00Z'),
+    end: new Date('2026-12-03T21:00:00Z'),
+  };
+  const file = 'https://mamf92.github.io/sbsk-website/ics/abc.ics';
+  let assign: ReturnType<typeof vi.fn>;
+
+  function stubLocation() {
+    assign = vi.fn();
+    vi.stubGlobal('location', { ...window.location, assign, href: window.location.href });
+  }
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  });
+
+  it('opens the prebuilt file as a page in Safari, which shows the Add sheet', () => {
+    as(UA.safari);
+    stubLocation();
+    openInAppleCalendar(event, 'x.ics', file);
+    expect(assign).toHaveBeenCalledWith(file);
+  });
+
+  it('hands Chrome and in-app browsers the same file as webcal://', () => {
+    for (const ua of [UA.chromeIos, UA.facebookIos]) {
+      as(ua);
+      stubLocation();
+      openInAppleCalendar(event, 'x.ics', file);
+      expect(assign).toHaveBeenCalledWith('webcal://mamf92.github.io/sbsk-website/ics/abc.ics');
+    }
+  });
+
+  it('opens a file made in the page when the build has none', () => {
+    as(UA.safari);
+    stubLocation();
+    vi.stubGlobal('URL', { ...URL, createObjectURL: () => 'blob:x', revokeObjectURL: () => {} });
+    openInAppleCalendar(event, 'x.ics');
+    expect(assign).toHaveBeenCalledWith('blob:x');
+  });
+
+  it('tells Safari from other browsers', () => {
+    as(UA.safari);
+    expect(isIosSafariOrInstalledApp()).toBe(true);
+    as(UA.chromeIos);
+    expect(isIosSafariOrInstalledApp()).toBe(false);
+    as(UA.facebookIos);
+    expect(isIosSafariOrInstalledApp()).toBe(false);
+  });
+
+  it('counts the installed home-screen app as Safari', () => {
+    as(UA.facebookIos);
+    Object.defineProperty(navigator, 'standalone', { value: true, configurable: true });
+    expect(isIosSafariOrInstalledApp()).toBe(true);
+    delete (navigator as Navigator & { standalone?: boolean }).standalone;
+  });
+});
+
+describe('isAndroidBrowser', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("is true in Chrome on Android, false in an app's built-in browser and on iPhone", () => {
+    as(UA.androidChrome);
+    expect(isAndroidBrowser()).toBe(true);
+    as(UA.androidWebView);
+    expect(isAndroidBrowser()).toBe(false);
+    as(UA.safari);
+    expect(isAndroidBrowser()).toBe(false);
   });
 });

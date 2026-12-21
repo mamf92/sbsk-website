@@ -4,8 +4,18 @@ import { Button } from './Buttons';
 import { IconButton } from './IconButton';
 import type { ButtonSize, ButtonVariant } from './buttonClasses';
 import { NB_CALENDAR_LABELS, type AddToCalendarLabels } from './calendarLabels';
-import { googleCalendarUrl, outlookCalendarUrl } from '../../utils/calendarLinks';
-import { downloadIcs, openInAppleCalendar, type IcsEventInput } from '../../utils/ics';
+import {
+  googleCalendarAndroidUrl,
+  googleCalendarUrl,
+  outlookCalendarUrl,
+} from '../../utils/calendarLinks';
+import { eventIcsUrl, loadEventIcsIndex } from '../../utils/eventIcsIndex';
+import {
+  downloadIcs,
+  isAndroidBrowser,
+  openInAppleCalendar,
+  type IcsEventInput,
+} from '../../utils/ics';
 
 type AddToCalendarProps = {
   /**
@@ -80,6 +90,11 @@ export function AddToCalendar({
   const menuId = React.useId();
   const single = Array.isArray(event) ? undefined : event;
   const linked = single ?? span;
+  // The ids with a prebuilt .ics file on our site, asked for when the menu first opens, so the
+  // tap on «Apple Kalender» can use the real file on iPhone (see `openInAppleCalendar`).
+  const prebuilt = React.useRef<Set<string>>(new Set());
+  const googleWeb = linked ? googleCalendarUrl(linked) : undefined;
+  const android = isAndroidBrowser();
 
   const hint = <span className="block text-xs font-normal opacity-80">{labels.wholeHint}</span>;
 
@@ -114,6 +129,7 @@ export function AddToCalendar({
   }
 
   function openMenu(focusFirst: boolean) {
+    void loadEventIcsIndex().then((ids) => (prebuilt.current = ids));
     place();
     setOpen(true);
     if (focusFirst) requestAnimationFrame(() => focusRow(0));
@@ -220,7 +236,12 @@ export function AddToCalendar({
               className={row}
               onClick={() => {
                 close();
-                openInAppleCalendar(event, filename);
+                const uid = single?.uid;
+                openInAppleCalendar(
+                  event,
+                  filename,
+                  uid && prebuilt.current.has(uid) ? eventIcsUrl(uid) : undefined,
+                );
               }}
             >
               {labels.apple}
@@ -230,8 +251,9 @@ export function AddToCalendar({
                 <a
                   role="menuitem"
                   className={row}
-                  href={googleCalendarUrl(linked)}
-                  target="_blank"
+                  // On Android the app opens if it is installed, else the same web page.
+                  href={android ? googleCalendarAndroidUrl(googleWeb!) : googleWeb}
+                  target={android ? undefined : '_blank'}
                   rel="noopener noreferrer"
                   onClick={() => close()}
                 >
