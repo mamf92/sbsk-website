@@ -12,8 +12,9 @@ type AlertProps = React.HTMLAttributes<HTMLDivElement> & {
   tone?: AlertTone;
   /**
    * A message that floats over the page rather than sitting in a form: the update toast.
-   * Cream paper, a black hairline and the orange hard shadow of the paper notes, so it never
-   * melts into a `darkblue` card or a white section scrolling behind it, in either theme.
+   * Framed like a card (`PostCard`): white, a black hairline and the theme's hard shadow, so
+   * it reads as one object over a `darkblue` band or a white section. White, not cream: cream
+   * is for static images and paper notes, cards stay white (Martin, 21 Dec 2026).
    * It hugs its content from `sm` up; on a phone it keeps the full width.
    */
   floating?: boolean;
@@ -77,7 +78,7 @@ export const Alert = React.forwardRef<HTMLDivElement, AlertProps>(function Alert
   // Floating swaps the frame wholesale instead of layering classes over it, because two
   // border colours or two widths on one element resolve by stylesheet order, not by intent.
   const frame = floating
-    ? 'bg-cream surface-light w-full border border-black shadow-[var(--shadow-accent-2)] sm:w-fit'
+    ? 'w-full border border-black bg-white shadow-[var(--shadow-2)] sm:w-fit'
     : `${border} w-full bg-white`;
   const sm = size === 'sm';
 
