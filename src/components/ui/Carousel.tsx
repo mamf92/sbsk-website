@@ -338,20 +338,7 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
             size="media"
             title={label}
             headerEnd={
-              <div className="flex shrink-0 items-center gap-3">
-                {hasControls ? (
-                  // The visible position. The ticks are left out here: a counter is what
-                  // photo viewers show, and it stays one line however many photos there are.
-                  // The live region in `tickRow` is the screen-reader half.
-                  <span
-                    aria-hidden="true"
-                    className="font-heading text-sm text-white/80 tabular-nums"
-                  >
-                    {index + 1} / {count}
-                  </span>
-                ) : null}
-                <IconButton icon="close" label="Lukk" onClick={closeLightbox} />
-              </div>
+              <IconButton icon="close" label="Lukk" variant="filled" onClick={closeLightbox} />
             }
             onClose={closeLightbox}
             onKeyDown={onKeyDown}
@@ -365,9 +352,11 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
           >
             <div
               onClick={closeOnScrim}
+              // `mt-auto` here and `mb-auto` on the ticks centre photo, ticks and caption as one
+              // group, so the ticks sit right under the photo, not at the bottom of the screen.
               // On a phone the arrows sit over the photo's edges, as they do inline. From `md`
               // the gutter holds them, so they sit beside the photo on the scrim instead.
-              className="relative flex min-h-0 flex-1 items-center justify-center md:px-16 md:py-2"
+              className="relative mt-auto flex min-h-0 items-center justify-center md:px-16 md:py-2"
             >
               <img
                 src={lightbox.src}
@@ -384,22 +373,22 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
                     ? `min(100%, ${LIGHTBOX_MAX_WIDTH}, ${lightbox.naturalWidth}px)`
                     : `min(100%, ${LIGHTBOX_MAX_WIDTH})`,
                 }}
-                className="shadow-overlay max-h-full touch-pan-y object-contain"
+                className="shadow-overlay max-h-[calc(100dvh-10rem)] touch-pan-y object-contain"
               />
               {arrowControls}
             </div>
-            {current.caption || credit ? (
-              <p className="mx-auto max-w-[65ch] shrink-0 text-center text-sm text-white/80">
-                {current.caption}
-                {current.caption && credit ? ' — ' : null}
-                {credit}
-              </p>
-            ) : null}
-            {hasControls ? (
-              <p className="sr-only" role="status">
-                {`Bilde ${index + 1} av ${count}${current.alt ? ': ' + current.alt : ''}`}
-              </p>
-            ) : null}
+            {/* The same square ticks as inline, so the viewer shows position the way the
+                page does (Martin, 22 Dec). Its live region is the screen-reader half. */}
+            <div className="mb-auto flex flex-col gap-2">
+              {tickRow}
+              {current.caption || credit ? (
+                <p className="mx-auto max-w-[65ch] shrink-0 text-center text-sm text-white/80">
+                  {current.caption}
+                  {current.caption && credit ? ' — ' : null}
+                  {credit}
+                </p>
+              ) : null}
+            </div>
           </Dialog>
         ) : null}
       </section>
