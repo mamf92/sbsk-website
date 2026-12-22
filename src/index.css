@@ -159,6 +159,11 @@
   /* The modal scrim. Paints on `::backdrop`, which no utility can reach, so it is consumed
      by the `.sbsk-dialog::backdrop` rule below rather than as a `bg-*` class. */
   --color-overlay-scrim: rgb(255 255 255 / 0.7);
+  /* The photo viewer's scrim (`Dialog size="media"`). Dark in both themes, as photo viewers
+     are everywhere: a light scrim washes out the photo's own blacks. Opaque, because any page
+     text showing through reads as noise beside the photo. A step darker than darkestblue,
+     not black, so it still reads as the club's navy. */
+  --color-media-scrim: rgb(2 16 31);
   --color-toggle-bg: var(--color-darkestblue);
   --color-toggle-text: var(--color-white);
 
@@ -388,6 +393,14 @@
 
 .dark .sbsk-dialog::backdrop {
   background-color: var(--color-overlay-scrim, rgb(0 47 95 / 0.7));
+}
+
+/* Doubled class so it outranks the `.dark` rule above in both themes. No blur: the scrim is
+   opaque, so a blur under it would only cost paint time. */
+.sbsk-dialog.sbsk-dialog-media::backdrop,
+.dark .sbsk-dialog.sbsk-dialog-media::backdrop {
+  background-color: var(--color-media-scrim, rgb(2 16 31));
+  backdrop-filter: none;
 }
 
 /* Loading. The brand had no answer for this and each screen invented one: a swapped button

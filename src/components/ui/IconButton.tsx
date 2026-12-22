@@ -6,11 +6,12 @@ import arrowLeft from '../../assets/icons/arrows/arrowleft.svg?react';
 import arrowRight from '../../assets/icons/arrows/arrowright.svg?react';
 import add from '../../assets/icons/symbols/add.svg?react';
 import minus from '../../assets/icons/symbols/minus.svg?react';
+import close from '../../assets/icons/symbols/close.svg?react';
 
 import { iconButtonClasses } from './iconButtonClasses';
 import type { IconButtonSize, IconButtonVariant } from './iconButtonClasses';
 
-const icons = { sun, moon, calendarAdd, arrowLeft, arrowRight, add, minus } as const;
+const icons = { sun, moon, calendarAdd, arrowLeft, arrowRight, add, minus, close } as const;
 
 export type IconButtonIcon = keyof typeof icons;
 

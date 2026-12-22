@@ -170,6 +170,39 @@ describe('Carousel', () => {
       expect(within(dialog).getByRole('img', { name: 'Bilde 2' })).toBeInTheDocument();
     });
 
+    it('shows the position as a counter and closes on a click on the scrim, not the photo', async () => {
+      const user = userEvent.setup();
+      render(<Carousel images={photos(3)} />);
+
+      await user.click(screen.getByRole('button', { name: 'Vis «Bilde 1» i full størrelse' }));
+      const dialog = screen.getByRole('dialog');
+      expect(within(dialog).getByText('1 / 3')).toBeInTheDocument();
+
+      // A click on the photo itself keeps the viewer open.
+      await user.click(within(dialog).getByRole('img', { name: 'Bilde 1' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      // The empty layer around it closes it.
+      await user.click(dialog);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
+    it('closes on a scrim tap that follows a swipe on the photo', async () => {
+      render(<Carousel images={photos(3)} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Vis «Bilde 1» i full størrelse' }));
+      const dialog = screen.getByRole('dialog');
+      const photo = within(dialog).getByRole('img', { name: 'Bilde 1' });
+
+      fireEvent.pointerDown(photo, { clientX: 200, clientY: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(photo, { clientX: 100, clientY: 0, pointerType: 'touch' });
+      fireEvent.click(within(dialog).getByRole('img', { name: 'Bilde 2' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      fireEvent.pointerDown(dialog, { pointerType: 'touch' });
+      fireEvent.click(dialog);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     it('does not open on a mouse drag across the image', () => {
       render(<Carousel images={photos(3)} />);
       const image = screen.getByRole('button', { name: 'Vis «Bilde 1» i full størrelse' });

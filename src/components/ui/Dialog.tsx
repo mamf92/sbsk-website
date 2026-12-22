@@ -11,9 +11,12 @@ type DialogProps = Omit<
   /**
    * `'form'` (default) is the narrow, centred, padded panel every existing caller wants.
    * `'full'` is near-viewport-filling with no internal scroll — for content that has to lay
-   * itself out, like the carousel lightbox, rather than stack in a scrolling column.
+   * itself out rather than stack in a scrolling column.
+   * `'media'` is the photo viewer: no panel at all. The dialog covers the viewport, transparent,
+   * over a dark scrim (`--color-media-scrim`), so the photo itself is the only surface and
+   * keeps its own size instead of being stretched to a full-screen box.
    */
-  size?: 'form' | 'full';
+  size?: 'form' | 'full' | 'media';
   /**
    * A dialog is modal whenever it is rendered. Callers that mount it conditionally
    * (`{showForm && <Dialog …>}`) can leave this alone; callers that keep it mounted
@@ -56,9 +59,12 @@ function unlockPageScroll() {
 // `sbsk-dialog` is the hook for the `::backdrop` rule in src/index.css — the scrim and its
 // blur cannot be expressed as utilities on this element, because they paint on a pseudo.
 // `shadow-overlay` is the system's one soft shadow and is reserved for exactly this.
-const panelBase =
-  'sbsk-dialog bg-darkblue surface-dark shadow-overlay ' +
-  'm-auto flex w-[calc(100vw-1rem)] flex-col gap-3 rounded-none border-0 text-white';
+const panelBase = 'sbsk-dialog surface-dark flex flex-col gap-3 rounded-none border-0 text-white';
+
+// The navy panel the `form` and `full` sizes sit on. Kept out of `panelBase` because `media`
+// has no panel, and a `bg-transparent` layered over `bg-darkblue` would win or lose by emit
+// order rather than by intent (see the note on `panelSizes`).
+const panelSurface = 'bg-darkblue shadow-overlay m-auto w-[calc(100vw-1rem)] ';
 
 // A lookup map, not two competing `max-w-*`/`px-*` strings concatenated — Tailwind resolves
 // conflicting utilities by emit order, not by which one is listed last in a template literal,
@@ -66,10 +72,18 @@ const panelBase =
 const panelSizes = {
   // Every dialog before the carousel lightbox: a narrow column, padded, centred, and scrolling
   // internally once its content outgrows the viewport.
-  form: 'max-w-form max-h-[calc(100dvh-2rem)] justify-center-safe overflow-y-auto px-6 py-10',
+  form:
+    panelSurface +
+    'max-w-form max-h-[calc(100dvh-2rem)] justify-center-safe overflow-y-auto px-6 py-10',
   // The lightbox: near-viewport-filling with a small gutter, no internal scroll — the image
   // lays itself out inside a fixed-height panel instead of stacking in a scrolling column.
-  full: 'max-w-none h-[calc(100dvh-2rem)] overflow-hidden p-3 md:p-4',
+  full: panelSurface + 'max-w-none h-[calc(100dvh-2rem)] overflow-hidden p-3 md:p-4',
+  // The photo viewer. `sbsk-dialog-media` swaps the scrim for the dark one in src/index.css.
+  // `max-h-none`/`max-w-none` undo the UA's `<dialog>` caps so the layer really covers the
+  // viewport and a click anywhere off the photo lands on it.
+  media:
+    'sbsk-dialog-media m-0 h-dvh max-h-none w-screen max-w-none overflow-hidden ' +
+    'bg-transparent p-3 md:px-6 md:py-4',
 } as const;
 
 /**
@@ -147,7 +161,14 @@ export const Dialog = React.forwardRef<HTMLDialogElement, DialogProps>(function 
       <div className="flex items-center justify-between gap-4">
         {/* h2, not h1: every route already has an h1, and a dialog opening on top of it
             must not mint a second one. */}
-        <h2 id={titleId} className="font-heading text-h2 font-bold text-white">
+        <h2
+          id={titleId}
+          className={
+            size === 'media'
+              ? 'font-heading min-w-0 truncate text-base font-bold text-white md:text-lg'
+              : 'font-heading text-h2 font-bold text-white'
+          }
+        >
           {title}
         </h2>
         {headerEnd}
