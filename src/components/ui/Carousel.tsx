@@ -356,6 +356,12 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
             onClose={closeLightbox}
             onKeyDown={onKeyDown}
             onClick={closeOnScrim}
+            // Any new press starts a new gesture, so a swipe flag left over from a swipe whose
+            // click landed on the photo (and so was never consumed) can't swallow this tap.
+            // The photo's own `onPointerDown` runs first and resets it the same way.
+            onPointerDown={() => {
+              didSwipe.current = false;
+            }}
           >
             <div
               onClick={closeOnScrim}

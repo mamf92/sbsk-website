@@ -187,6 +187,22 @@ describe('Carousel', () => {
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
     });
 
+    it('closes on a scrim tap that follows a swipe on the photo', async () => {
+      render(<Carousel images={photos(3)} />);
+      fireEvent.click(screen.getByRole('button', { name: 'Vis «Bilde 1» i full størrelse' }));
+      const dialog = screen.getByRole('dialog');
+      const photo = within(dialog).getByRole('img', { name: 'Bilde 1' });
+
+      fireEvent.pointerDown(photo, { clientX: 200, clientY: 0, pointerType: 'touch' });
+      fireEvent.pointerUp(photo, { clientX: 100, clientY: 0, pointerType: 'touch' });
+      fireEvent.click(within(dialog).getByRole('img', { name: 'Bilde 2' }));
+      expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+      fireEvent.pointerDown(dialog, { pointerType: 'touch' });
+      fireEvent.click(dialog);
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+
     it('does not open on a mouse drag across the image', () => {
       render(<Carousel images={photos(3)} />);
       const image = screen.getByRole('button', { name: 'Vis «Bilde 1» i full størrelse' });
