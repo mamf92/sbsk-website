@@ -170,13 +170,16 @@ describe('Carousel', () => {
       expect(within(dialog).getByRole('img', { name: 'Bilde 2' })).toBeInTheDocument();
     });
 
-    it('shows the position as a counter and closes on a click on the scrim, not the photo', async () => {
+    it('shows the position as square ticks and closes on a click on the scrim, not the photo', async () => {
       const user = userEvent.setup();
       render(<Carousel images={photos(3)} />);
 
       await user.click(screen.getByRole('button', { name: 'Vis «Bilde 1» i full størrelse' }));
       const dialog = screen.getByRole('dialog');
-      expect(within(dialog).getByText('1 / 3')).toBeInTheDocument();
+      expect(within(dialog).getByRole('button', { name: 'Bilde 1 av 3' })).toHaveAttribute(
+        'aria-pressed',
+        'true',
+      );
 
       // A click on the photo itself keeps the viewer open.
       await user.click(within(dialog).getByRole('img', { name: 'Bilde 1' }));

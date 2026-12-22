@@ -29,6 +29,11 @@ const variants = {
   // A hairline box in the surface's ink, for controls that must read as buttons without a
   // pointer to hover them (the door's guest stepper on a phone).
   outline: 'bg-transparent text-current border-2 border-current',
+  // A navy square that keeps its fill on hover, for controls on a near-black layer such as
+  // the photo viewer's scrim: a `ghost` box has no fill, so on hover only the shadow showed
+  // and the lifted square looked like a hole in the background. Same fill as the viewer's
+  // arrows (`Button` `tertiary`).
+  filled: 'border-0 bg-darkblue text-white',
   // The header's filled square, the same fills as `Button`'s `toggle` (see buttonClasses.ts).
   toggle:
     'border-0 bg-darkestblue text-white not-disabled:hover:bg-darkblue ' +
