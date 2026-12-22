@@ -368,12 +368,18 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
                 onPointerUp={onImagePointerUp}
                 // Never wider than the cap, and never wider than the file: a small photo is
                 // shown at its own size rather than blown up.
+                // Height: `10rem` leaves room for the header, ticks and one caption line so
+                // the group can be centred. `100%` is the fallback when a long caption or
+                // wrapped ticks need more: the stage is a flex item in a fixed-height column,
+                // so its shrunk height is definite and the photo shrinks with it instead of
+                // running under the controls.
                 style={{
+                  maxHeight: 'min(100%, calc(100dvh - 10rem))',
                   maxWidth: lightbox.naturalWidth
                     ? `min(100%, ${LIGHTBOX_MAX_WIDTH}, ${lightbox.naturalWidth}px)`
                     : `min(100%, ${LIGHTBOX_MAX_WIDTH})`,
                 }}
-                className="shadow-overlay max-h-[calc(100dvh-10rem)] touch-pan-y object-contain"
+                className="shadow-overlay touch-pan-y object-contain"
               />
               {arrowControls}
             </div>
