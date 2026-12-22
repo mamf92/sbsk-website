@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Link } from './Link';
 import { Button } from './Buttons';
+import { IconButton } from './IconButton';
 import { Dialog } from './Dialog';
 import { clampAspect, cropUrl, hotspotPosition } from '../../utils/sanityImage';
 import type { SanityImageValue } from './SanityImage';
@@ -33,6 +34,34 @@ function clampIndex(index: number, length: number) {
   return Math.min(Math.max(index, 0), Math.max(length - 1, 0));
 }
 
+// The photo viewer's width cap on a wide screen. A photo stretched edge to edge on a 27-inch
+// monitor is bigger than the eye takes in at once and shows every compression artefact; the
+// usual desktop viewer (Flickr, Google Photos, Medium) leaves the photo a margin of dark
+// scrim instead. Below this the cap is the viewport itself.
+const LIGHTBOX_MAX_WIDTH = '72rem';
+const LIGHTBOX_SIZES = `(min-width: 768px) min(${LIGHTBOX_MAX_WIDTH}, 100vw - 10rem), 100vw`;
+
+/**
+ * The viewer's sources for one photo: its own shape (clamped to the band `SanityImage` uses),
+ * never wider than the file. Shared by the `<img>` and the neighbour preload, so the preload
+ * fetches exactly the candidate the browser will pick when the reader pages there.
+ */
+function lightboxSources(image: SanityImageValue) {
+  const dimensions = image.asset?.metadata?.dimensions;
+  const naturalAspect =
+    dimensions?.aspectRatio ??
+    (dimensions?.width && dimensions?.height ? dimensions.width / dimensions.height : undefined);
+  const aspect = clampAspect(naturalAspect);
+  const widths = [960, 1440, 1920]
+    .map((width) => (dimensions?.width ? Math.min(width, dimensions.width) : width))
+    .filter((width, i, all) => all.indexOf(width) === i);
+  return {
+    src: cropUrl(image, 1920, aspect),
+    srcSet: widths.map((width) => `${cropUrl(image, width, aspect)} ${width}w`).join(', '),
+    naturalWidth: dimensions?.width,
+  };
+}
+
 export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
   (
     {
@@ -56,6 +85,19 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
     const dragStart = React.useRef<{ x: number; y: number; type: string } | null>(null);
     const didSwipe = React.useRef(false);
 
+    // Warm the photos either side while the viewer is open, so the arrow keys page to a photo
+    // that is already there instead of an empty box filling in.
+    React.useEffect(() => {
+      if (!lightboxOpen || count < 2) return;
+      for (const offset of [-1, 1]) {
+        const { src, srcSet } = lightboxSources(images[(index + offset + count) % count]);
+        const preload = new Image();
+        preload.sizes = LIGHTBOX_SIZES;
+        preload.srcset = srcSet;
+        preload.src = src;
+      }
+    }, [lightboxOpen, index, images, count]);
+
     if (count === 0) return null;
 
     const current = images[index];
@@ -63,6 +105,18 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
     const prev = () => setIndex((i) => (i - 1 + count) % count);
     const next = () => setIndex((i) => (i + 1) % count);
     const closeLightbox = () => setLightboxOpen(false);
+    // A click on the scrim around the photo closes the viewer, as every desktop photo viewer
+    // does. Only a click on the empty layer itself: one on the photo, a button or the caption
+    // has a different target. A touch swipe that lifts off the photo can land its click here,
+    // so a swipe still in flight is consumed rather than read as "close".
+    const closeOnScrim = (event: React.MouseEvent) => {
+      if (event.target !== event.currentTarget) return;
+      if (didSwipe.current) {
+        didSwipe.current = false;
+        return;
+      }
+      closeLightbox();
+    };
 
     const onKeyDown = (event: React.KeyboardEvent) => {
       if (!hasControls) return;
@@ -113,18 +167,7 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
       .map((width) => (dimensions?.width ? Math.min(width, dimensions.width) : width))
       .filter((width, i, all) => all.indexOf(width) === i);
 
-    // The lightbox shows the photo at its own shape, clamped to the same band `SanityImage`
-    // uses — `MAIN_ASPECT` is a fixed strip aspect the inline carousel needs so a reader
-    // paging through photos of different ratios doesn't see the box resize under them; a
-    // full-screen view has no such neighbour to stay level with, so it can show the actual
-    // photo instead of a second 3:2 crop of it.
-    const naturalAspect =
-      dimensions?.aspectRatio ??
-      (dimensions?.width && dimensions?.height ? dimensions.width / dimensions.height : undefined);
-    const lightboxAspect = clampAspect(naturalAspect);
-    const lightboxCandidates = [960, 1440, 1920]
-      .map((width) => (dimensions?.width ? Math.min(width, dimensions.width) : width))
-      .filter((width, i, all) => all.indexOf(width) === i);
+    const lightbox = lightboxSources(current);
 
     const creditUrl = safeExternalUrl(current.imageSourceUrl);
     const credit =
@@ -292,38 +335,63 @@ export const Carousel = React.forwardRef<HTMLElement, CarouselProps>(
 
         {lightboxOpen ? (
           <Dialog
-            size="full"
+            size="media"
             title={label}
             headerEnd={
-              <Button type="button" variant="tertiary" size="sm" onClick={closeLightbox}>
-                Lukk
-              </Button>
+              <div className="flex shrink-0 items-center gap-3">
+                {hasControls ? (
+                  // The visible position. The ticks are left out here: a counter is what
+                  // photo viewers show, and it stays one line however many photos there are.
+                  // The live region in `tickRow` is the screen-reader half.
+                  <span
+                    aria-hidden="true"
+                    className="font-heading text-sm text-white/80 tabular-nums"
+                  >
+                    {index + 1} / {count}
+                  </span>
+                ) : null}
+                <IconButton icon="close" label="Lukk" onClick={closeLightbox} />
+              </div>
             }
             onClose={closeLightbox}
             onKeyDown={onKeyDown}
+            onClick={closeOnScrim}
           >
-            <div className="relative flex min-h-0 flex-1 items-center justify-center">
+            <div
+              onClick={closeOnScrim}
+              // On a phone the arrows sit over the photo's edges, as they do inline. From `md`
+              // the gutter holds them, so they sit beside the photo on the scrim instead.
+              className="relative flex min-h-0 flex-1 items-center justify-center md:px-16 md:py-2"
+            >
               <img
-                src={cropUrl(current, 1920, lightboxAspect)}
-                srcSet={lightboxCandidates
-                  .map((width) => `${cropUrl(current, width, lightboxAspect)} ${width}w`)
-                  .join(', ')}
-                sizes="100vw"
+                src={lightbox.src}
+                srcSet={lightbox.srcSet}
+                sizes={LIGHTBOX_SIZES}
                 alt={current.alt ?? ''}
                 decoding="async"
-                style={{ objectPosition: hotspotPosition(current) }}
                 onPointerDown={onImagePointerDown}
                 onPointerUp={onImagePointerUp}
-                className="max-h-full max-w-full touch-pan-y object-contain"
+                // Never wider than the cap, and never wider than the file: a small photo is
+                // shown at its own size rather than blown up.
+                style={{
+                  maxWidth: lightbox.naturalWidth
+                    ? `min(100%, ${LIGHTBOX_MAX_WIDTH}, ${lightbox.naturalWidth}px)`
+                    : `min(100%, ${LIGHTBOX_MAX_WIDTH})`,
+                }}
+                className="shadow-overlay max-h-full touch-pan-y object-contain"
               />
               {arrowControls}
             </div>
-            {tickRow}
             {current.caption || credit ? (
-              <p className="shrink-0 text-center text-sm text-white/80">
+              <p className="mx-auto max-w-[65ch] shrink-0 text-center text-sm text-white/80">
                 {current.caption}
                 {current.caption && credit ? ' — ' : null}
                 {credit}
+              </p>
+            ) : null}
+            {hasControls ? (
+              <p className="sr-only" role="status">
+                {`Bilde ${index + 1} av ${count}${current.alt ? ': ' + current.alt : ''}`}
               </p>
             ) : null}
           </Dialog>
