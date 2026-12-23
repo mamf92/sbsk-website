@@ -28,4 +28,12 @@ describe('PersonCard', () => {
     expect(container.querySelector('img')).toHaveAttribute('src', 'https://example.test/anne.jpg');
     expect(screen.queryByText('AB')).not.toBeInTheDocument();
   });
+
+  it('keeps the bio line breaks Studio typed, with blank lines collapsed', () => {
+    render(<PersonCard name="Anne Berg" bio={'Mobil: 12345678\n\nE-post: anne@example.test'} />);
+
+    const bio = screen.getByText(/Mobil: 12345678/);
+    expect(bio.textContent).toBe('Mobil: 12345678\nE-post: anne@example.test');
+    expect(bio).toHaveClass('whitespace-pre-line');
+  });
 });

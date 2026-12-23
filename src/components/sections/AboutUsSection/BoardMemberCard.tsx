@@ -36,7 +36,11 @@ export function BoardMemberCard({ name, role, bio, imageUrl }: BoardMemberCardPr
         {role ? (
           <span className="text-xs font-bold tracking-[0.06em] uppercase">{role}</span>
         ) : null}
-        {bio ? <p className="font-body mt-1 line-clamp-3 text-sm">{bio}</p> : null}
+        {bio ? (
+          <p className="font-body mt-1 line-clamp-3 text-sm break-words whitespace-pre-line">
+            {bio.trim().replace(/\n\s*\n/g, '\n')}
+          </p>
+        ) : null}
       </div>
       <div className="w-1/2 shrink-0">
         {imageUrl ? (
